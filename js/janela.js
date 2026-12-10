@@ -52,31 +52,45 @@
   rua.position.set(-0.12, 0.07, -0.55);
   jan.add(rua);
 
-  // ---------- o homem da janela ----------
-  const PELE = 0xe4e0d2, homem = new THREE.Group();
-  const corpo = new THREE.Group(); homem.add(corpo);
-  box(0.26, 0.55, 0.14, 0x55524c, 0, -0.42, 0, corpo);              // camiseta suja, corpo magrelo
-  box(0.06, 0.12, 0.06, PELE, 0, -0.1, 0, corpo);                     // pescoço fino
-  const cabeca = new THREE.Group(); cabeca.position.y = 0.1; corpo.add(cabeca);
-  box(0.22, 0.3, 0.2, PELE, 0, 0, 0, cabeca);                         // cabeça comprida
-  box(0.24, 0.05, 0.22, 0x1c1a17, 0, 0.16, -0.01, cabeca);            // cabelo ralo
-  [-0.06, 0.03, 0.08].forEach(x => box(0.02, 0.09, 0.02, 0x1c1a17, x, 0.12, 0.1, cabeca));
-  const pupilas = [];
-  [-0.052, 0.052].forEach(x => {
-    box(0.085, 0.085, 0.01, 0x6f6676, x, 0.035, 0.1, cabeca);         // olheiras fundas
-    box(0.068, 0.068, 0.012, 0xffffff, x, 0.035, 0.105, cabeca);      // olhos arregalados
-    pupilas.push(box(0.018, 0.018, 0.01, 0x050505, x, 0.035, 0.113, cabeca));
-  });
-  box(0.07, 0.012, 0.01, 0x3a2a2a, 0, -0.085, 0.102, cabeca);         // boca
-  // braços compridos agarrando o peitoril, com os dedos pra dentro
-  [-1, 1].forEach(l => {
-    const braco = box(0.05, 0.5, 0.05, PELE, l * 0.24, -0.35, 0.02, corpo);
-    braco.rotation.z = l * -0.5;
-    const mao = new THREE.Group(); mao.position.set(l * 0.38, -0.47, 0.06); corpo.add(mao);
-    box(0.1, 0.035, 0.05, PELE, 0, 0, 0, mao);
-    for (let d = 0; d < 4; d++) box(0.016, 0.016, 0.09, PELE, -0.036 + d * 0.024, 0.005, 0.06, mao);
-  });
-  homem.position.set(0, 0, -0.22);
+  // ---------- o homem da janela (fotos pixeladas, com squash and stretch) ----------
+  const homem = new THREE.Group();
+  const corpo = new THREE.Group(); homem.add(corpo);          // corpo.position.y = sobe/cai
+  const mola = new THREE.Group(); corpo.add(mola);             // pivô embaixo: estica e amassa
+  function texFoto(url) {
+    const t = new THREE.TextureLoader().load(url);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    return t;
+  }
+  // altura do pivô (pé da foto, escondido atrás da parede): a cabeça fica no alto da janela
+  const BASE = { pose1: -0.9, pose2: -0.8 };
+  // pose: textura, altura, espelhada, inclinação, altura do pivô
+  const POSES_CALMO = [
+    { foto: 'pose1', alt: 1.3, esp: false, incl: 0 },
+    { foto: 'pose1', alt: 1.3, esp: true, incl: 0.06 },
+    { foto: 'pose1', alt: 1.34, esp: false, incl: -0.09 },
+    { foto: 'pose1', alt: 1.26, esp: true, incl: -0.04 },
+  ];
+  const POSES_PERTO = [
+    { foto: 'pose2', alt: 1.2, esp: false, incl: 0 },
+    { foto: 'pose2', alt: 1.24, esp: true, incl: 0.05 },
+    { foto: 'pose2', alt: 1.2, esp: false, incl: -0.06 },
+  ];
+  const texs = { pose1: texFoto(FOTOS_HOMEM.pose1), pose2: texFoto(FOTOS_HOMEM.pose2) };
+  const PROP = PROP_HOMEM;
+  const matHomem = new THREE.MeshBasicMaterial({ map: texs.pose1, transparent: true, alphaTest: 0.5, color: 0xd4d8d4 });
+  const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), matHomem);
+  mola.add(foto);
+  let poseAtual = null, tPose = 0, pulo = 0;
+  function poeNaPose(p) {
+    poseAtual = p;
+    matHomem.map = texs[p.foto]; matHomem.needsUpdate = true;
+    foto.scale.set(p.alt * PROP[p.foto] * (p.esp ? -1 : 1), p.alt, 1);
+    foto.position.y = p.alt / 2;
+    mola.position.y = BASE[p.foto];
+    pulo = 1;                                                  // "pop" ao trocar de pose
+  }
+  poeNaPose(POSES_CALMO[0]);
+  homem.position.set(0, 0, -0.2);
   homem.visible = false;
   jan.add(homem);
 
@@ -105,7 +119,7 @@
   }
   function aparece() {
     ativo = true; homemNaJanela = true; tHomem = 0; subida = 0; caindo = 0; tBate = 1.2;
-    homem.visible = true;
+    homem.visible = true; poeNaPose(POSES_CALMO[0]); tPose = 1.2;
     bip(70, 0.6, 0.25, 'sawtooth'); setTimeout(() => bip(52, 0.5, 0.2, 'sawtooth'), 220);
   }
   function fechaNaCara() {
@@ -137,7 +151,6 @@
     desenhaJanela();
   };
 
-  const _olho = new THREE.Vector3();
   atualizacoes.push(dt => {
     if (modoTutorial) return;
     // depois de um tempo alguém abre a janela de novo pra ventilar
@@ -153,11 +166,22 @@
     tHomem += dt;
     subida = Math.min(1, subida + dt / 1.4);
     corpo.position.y = -0.95 * (1 - subida) * (1 - subida);
-    corpo.rotation.z = Math.sin(tHomem * 1.7) * 0.035;
-    cabeca.rotation.z = Math.sin(tHomem * 0.9) * 0.12;
-    // as pupilas seguem você
-    camera.getWorldPosition(_olho); cabeca.worldToLocal(_olho);
-    pupilas.forEach((p, i) => { p.position.x = [-0.052, 0.052][i] + THREE.MathUtils.clamp(_olho.x * 0.02, -0.018, 0.018); p.position.y = 0.035 + THREE.MathUtils.clamp(_olho.y * 0.02, -0.015, 0.015); });
+    // perto de pegar o player: muda pra pose 2 (a do sorrisão)
+    const perto = tHomem > 9;
+    const lista = perto ? POSES_PERTO : POSES_CALMO;
+    tPose -= dt;
+    if (tPose <= 0 || !lista.includes(poseAtual)) {
+      let p; do p = lista[Math.floor(Math.random() * lista.length)]; while (p === poseAtual && lista.length > 1);
+      poeNaPose(p);
+      tPose = perto ? 0.45 + Math.random() * 0.4 : 1.1 + Math.random() * 1.1;
+    }
+    // squash and stretch em loop (mais rápido quando ele tá perto)
+    const vel = perto ? 9 : 4.2, ondas = Math.sin(tHomem * vel);
+    pulo = Math.max(0, pulo - dt * 5);
+    const estica = 1 + ondas * (perto ? 0.07 : 0.045) + pulo * 0.12;
+    mola.scale.set(1 / Math.sqrt(estica), estica, 1);
+    mola.rotation.z = poseAtual.incl + Math.sin(tHomem * vel * 0.5) * (perto ? 0.07 : 0.04);
+    homem.position.z = perto ? -0.12 : -0.2;
     // ele segura a janela: se você parar de puxar, ela volta a abrir
     if (fechado > 0) { fechado = Math.max(0, fechado - dt * 0.1); desenhaJanela(); }
     // bate no vidro, e a igreja fica com medo se você demorar
