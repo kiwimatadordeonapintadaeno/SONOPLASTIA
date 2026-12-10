@@ -70,12 +70,11 @@
     if (tarefas.length > nTar) { explode(x, 70, 5, 80, ['❗','🔔']); kick = 1.5; }
     nTar = tarefas.length;
     if (combo !== cb) {
-      comboEl.innerHTML = combo > 1 ? `<b>×${combo}</b>${combo >= 8 ? 'AVIVAMENTO!' : combo >= 5 ? 'EM CHAMAS!' : 'combo'}` : '';
+      comboEl.innerHTML = combo > 1 ? `<b>×${combo}</b>${combo >= 8 ? 'AVIVAMENTO!' : combo >= 5 ? 'NO RITMO!' : 'combo'}` : '';
       comboEl.animate([{ transform: 'scale(1.8) rotate(-8deg)' }, { transform: 'scale(.92) rotate(3deg)' }, { transform: 'scale(1) rotate(0deg)' }], { duration: 340 });
-      if (cb < 5 && combo >= 5) { grito('🔥 EM CHAMAS 🔥', '#ff8a3d'); [392,494,587,784].forEach((f, i) => setTimeout(() => { if (typeof estado !== 'undefined' && estado === 'jogando') nota(f, .4, .14); }, i * 90)); }
-      cb = combo; document.body.classList.toggle('fogo', combo >= 5);
+      if (cb < 5 && combo >= 5) { [392,494,587,784].forEach((f, i) => setTimeout(() => { if (typeof estado !== 'undefined' && estado === 'jogando') nota(f, .4, .14); }, i * 90)); }
+      cb = combo;
     }
-    if (combo >= 5 && Math.random() < dt * 10) explode(R(0, innerWidth), innerHeight, 1, 130, ['🔥','✨']);
     if (passos !== lado) { lado = passos; ruido(.18, .12, 1400); tremor = .15; }
     if (tocando !== musica) { musica = tocando; if (tocando) { explode(x, innerHeight * .8, 12, 240, ['🎵','🎶']); festa = .8; } }
     hora -= dt;
@@ -90,10 +89,10 @@
   });
 
   const zera = resetarEstadoPartida;
-  resetarEstadoPartida = () => { zera(); feitas = resolv = falhas = nTar = cb = 0; comboEl.innerHTML = ''; document.body.classList.remove('fogo'); };
+  resetarEstadoPartida = () => { zera(); feitas = resolv = falhas = nTar = cb = 0; comboEl.innerHTML = ''; };
   const acaba = fim;
   fim = venceu => {
-    acaba(venceu); document.body.classList.remove('fogo'); comboEl.innerHTML = '';
+    acaba(venceu); comboEl.innerHTML = '';
     const nota_ = document.querySelector('#fimRelatorio .conceito');
     if (nota_) nota_.animate([{ transform: 'scale(3.5) rotate(-15deg)', opacity: 0 }, { transform: 'scale(1) rotate(-4deg)', opacity: 1 }], { duration: 450, delay: 500, fill: 'both' });
     setTimeout(() => { explosaoSom(); }, 900);

@@ -109,11 +109,11 @@ function criaPrograma() {
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
-  return sorteia([
+  return { extra: true, ...sorteia([
     { p: 'diaconisa', tipo: 'video', chave: s[1], curto: s[1], texto: s[1], ok: () => telaoAtual === s[0] && !projetorFalhando },
     { p: 'diacono', tipo: 'video', chave: v.titulo.slice(7), curto: v.titulo.slice(7), texto: v.titulo.slice(7), ok: () => telaoAtual === v.id && !projetorFalhando },
     { p: 'anciao', tipo: 'microfone', chave: 'MIC 1', curto: 'MIC 1', texto: 'MIC 1', ok: () => canalAtivo('mic1') && mics[0].bateria > 0 },
-  ]);
+  ]) };
 }
 let PROGRAMA = criaPrograma();
 let idxPrograma = 0;
@@ -578,8 +578,12 @@ atualizacoes.push(dt => {
     if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
   }
 
+  // pedido extra que já está cumprido não faz sentido: descarta
+  for (let k = fila.length - 1; k >= 0; k--) if (fila[k].extra && fila[k].ok()) fila.splice(k, 1);
   while (vagaLivre()) {
-    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]));
+    // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
+    // o pedido espera na fila até deixar de estar cumprido
+    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()));
     if (i < 0) break;
     const it = fila.splice(i, 1)[0];
     criaTarefa({ prazo: 9, curto: it.chave, ...it });
@@ -589,7 +593,8 @@ atualizacoes.push(dt => {
   for (const t of tarefas) {
     if (t.feita) continue;
     if (t.npc.chegou && passos === 0 && !telaAberta && Math.abs(alvo - atual) < 0.05) t.visto = true;
-    if (t.ok()) {
+    // só conta depois que a pessoa chegou na cabine
+    if (t.npc.chegou && t.ok()) {
       t.feita = true;
       combo++;
       stats.tarefasConcluidas++;
