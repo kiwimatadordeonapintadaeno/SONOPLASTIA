@@ -1,5 +1,5 @@
 // ================= Modo online cooperativo (2 jogadores) =================
-// Salas com código de 4 dígitos (conexão direta entre os navegadores, via PeerJS).
+// Salas com código de 4 dígitos. Os dois se falam por um servidor público de mensagens (MQTT por WebSocket).
 // Um jogador fica no COMPUTADOR e o outro na MESA DE SOM. Câmera livre: arraste pra olhar.
 // Quem cria a sala (anfitrião) roda o culto de verdade e manda o estado pro convidado;
 // o convidado manda as ações dele (mesa, computador, pilhas, janela, caneta) pro anfitrião.
@@ -13,14 +13,112 @@
   const usaRedeLocal = /redeLocal/.test(location.search);   // testes: as duas abas no mesmo navegador
 
   // ---------- transporte ----------
-  function carregaPeerJS() {
+  // Os dois se conectam num servidor público de mensagens (MQTT por WebSocket, igual um site normal),
+  // então funciona mesmo em rede de celular/roteador que bloqueia conexão direta.
+  const mBroker = location.search.match(/broker=([^&]+)/);
+  const BROKERS = mBroker ? [decodeURIComponent(mBroker[1])] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  function carregaMqtt() {
     return new Promise((ok, erro) => {
-      if (window.Peer) return ok();
+      if (window.mqtt) return ok();
       const s = document.createElement('script');
-      s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+      s.src = 'js/mqtt.min.js';
       s.onload = () => ok(); s.onerror = () => erro(new Error('Não deu pra carregar a conexão online.'));
       document.head.appendChild(s);
     });
+  }
+  function conectaBroker(url, will) {
+    return new Promise((ok, erro) => {
+      const cli = mqtt.connect(url, { clientId: 'sono_' + Math.random().toString(36).slice(2, 12), clean: true, keepalive: 20, reconnectPeriod: 2000, connectTimeout: 7000, will });
+      const t = setTimeout(() => { cli.end(true); erro(new Error('tempo')); }, 7500);
+      cli.once('connect', () => { clearTimeout(t); ok(cli); });
+    });
+  }
+  async function redeMqtt(codigo, souAnfitriao, h) {
+    await carregaMqtt();
+    const eu = Math.random().toString(36).slice(2, 10);
+    const base = 'sonoplastia-coop-v1/' + codigo, T = { sala: base + '/sala', h: base + '/h', g: base + '/g' };
+    let cli = null, par = null, ultimo = Date.now(), fechado = false;
+    const envia = (topico, o, opts) => { if (cli && !fechado) cli.publish(topico, JSON.stringify({ de: eu, ...o }), opts || {}); };
+    const meuTopico = souAnfitriao ? T.g : T.h, topicoDele = souAnfitriao ? T.h : T.g;
+    const recebeu = (topico, buf) => {
+      const txt = buf.toString();
+      if (topico === T.sala) { if (!souAnfitriao && par && !txt) { fechado = true; h.caiu(); } return; }
+      if (topico !== topicoDele || !txt) return;
+      let d; try { d = JSON.parse(txt); } catch (e) { return; }
+      if (d.de === eu) return;
+      if (souAnfitriao && d.oi) {
+        if (!par || par === d.de) { par = d.de; ultimo = Date.now(); envia(T.g, { oiVolta: true, para: d.de }); h.conectou(); }
+        else envia(T.g, { cheia: true, para: d.de });
+        return;
+      }
+      if (!souAnfitriao && d.para === eu) {
+        if (d.cheia) { h.erro('cheia'); return; }
+        if (d.oiVolta && !par) { par = d.de; ultimo = Date.now(); h.conectou(); }
+        return;
+      }
+      if (d.de !== par) return;
+      ultimo = Date.now();
+      if (d.tchau) { fechado = true; h.caiu(); return; }
+      if (d.m) h.msg(d.m);
+    };
+    if (souAnfitriao) {
+      for (const url of BROKERS) { try { cli = await conectaBroker(url, { topic: T.sala, payload: '', retain: true, qos: 0 }); break; } catch (e) {} }
+      if (!cli) throw new Error('Não deu pra conectar no servidor. Confere a internet.');
+      const ocupada = await new Promise(ok => {
+        let achou = false;
+        const f = (t, p) => { if (t === T.sala && p.length) achou = true; };
+        cli.on('message', f);
+        cli.subscribe(T.sala, () => setTimeout(() => { cli.removeListener('message', f); ok(achou); }, 1200));
+      });
+      if (ocupada) { cli.end(true); h.erro('ocupado'); return null; }
+      cli.on('message', recebeu);
+      cli.unsubscribe(T.sala);
+      cli.subscribe(T.h, () => { envia(T.sala, { aberta: true }, { retain: true }); h.aberto(); });
+    } else {
+      // procura a sala em todos os servidores ao mesmo tempo
+      const clientes = [];
+      const achado = await new Promise(ok => {
+        let fim = false;
+        const acabou = r => { if (!fim) { fim = true; ok(r); } };
+        setTimeout(() => acabou(null), 9000);
+        BROKERS.forEach(url => conectaBroker(url, { topic: T.h, payload: JSON.stringify({ de: eu, tchau: true }), qos: 0 }).then(c => {
+          if (fim) { c.end(true); return; }
+          clientes.push(c);
+          c.on('message', (t, p) => { if (t === T.sala && p.length) acabou(c); });
+          c.subscribe(T.sala);
+        }).catch(() => {}));
+      });
+      clientes.forEach(c => { if (c !== achado) c.end(true); });
+      if (!achado) { h.erro(clientes.length ? 'naoachou' : 'rede'); return null; }
+      cli = achado;
+      cli.on('message', recebeu);
+      cli.subscribe(T.g, () => {
+        let tentativas = 0;
+        const oi = setInterval(() => {
+          if (par || fechado) { clearInterval(oi); return; }
+          if (++tentativas > 10) { clearInterval(oi); h.erro('rede'); return; }
+          envia(T.h, { oi: true });
+        }, 1200);
+        envia(T.h, { oi: true });
+      });
+    }
+    // sinal de vida: se o outro sumir por 12s, caiu
+    const vida = setInterval(() => {
+      if (fechado) { clearInterval(vida); return; }
+      if (par) { envia(meuTopico, { ping: 1 }); if (Date.now() - ultimo > 12000) { fechado = true; clearInterval(vida); h.caiu(); } }
+    }, 2500);
+    addEventListener('beforeunload', () => { envia(meuTopico, { tchau: true }); if (souAnfitriao) envia(T.sala, {}, { retain: true }); });
+    return {
+      manda: m => { if (par) envia(meuTopico, { m }); },
+      fecha: () => {
+        if (fechado) return; fechado = true; clearInterval(vida);
+        if (cli) {
+          cli.publish(meuTopico, JSON.stringify({ de: eu, tchau: true }));
+          if (souAnfitriao) cli.publish(T.sala, '', { retain: true });
+          setTimeout(() => cli.end(), 300);
+        }
+      },
+    };
   }
   // canal de teste (mesmo navegador): imita uma conexão
   function redeLocal(codigo, souAnfitriao, h) {
@@ -37,28 +135,6 @@
     else setTimeout(() => bc.postMessage({ de: eu, oi: true }), 80);
     addEventListener('beforeunload', () => bc.postMessage({ de: eu, tchau: true }));
     return { manda: m => bc.postMessage({ de: eu, m }), fecha: () => { bc.postMessage({ de: eu, tchau: true }); bc.close(); } };
-  }
-  async function redePeer(codigo, souAnfitriao, h) {
-    await carregaPeerJS();
-    let conn = null, peer;
-    const liga = c => {
-      conn = c;
-      c.on('open', () => h.conectou());
-      c.on('data', d => h.msg(d));
-      c.on('close', () => h.caiu());
-      c.on('error', () => h.caiu());
-    };
-    if (souAnfitriao) {
-      peer = new Peer(PREFIXO + codigo);
-      peer.on('open', () => h.aberto());
-      peer.on('connection', c => { if (conn) { c.close(); return; } liga(c); });
-    } else {
-      peer = new Peer();
-      peer.on('open', () => liga(peer.connect(PREFIXO + codigo, { reliable: true })));
-    }
-    peer.on('error', e => h.erro(e.type === 'unavailable-id' ? 'ocupado' : e.type === 'peer-unavailable' ? 'naoachou' : 'rede'));
-    peer.on('disconnected', () => { try { peer.reconnect(); } catch (e) {} });
-    return { manda: m => { if (conn && conn.open) conn.send(m); }, fecha: () => { try { peer.destroy(); } catch (e) {} } };
   }
   const manda = m => { if (rede && conectado) rede.manda(m); };
 
@@ -99,7 +175,10 @@
   $c('coopCodigo').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
   $c('coopCodigo').addEventListener('keydown', e => { if (e.key === 'Enter') $c('coopEntrar').click(); });
 
-  const handlers = souAnfitriao => ({
+  let geracao = 0;
+  const handlers = (souAnfitriao, g = geracao) => {
+    const vivo = f => (...a) => { if (g === geracao) f(...a); };
+    const h = {
     aberto: () => status('Passe esse código pro seu parceiro.<br><small>Esperando ele entrar...</small>'),
     conectou: () => {
       conectado = true;
@@ -112,18 +191,25 @@
     caiu: () => quedaConexao(),
     erro: tipo => {
       if (tipo === 'ocupado' && souAnfitriao) { criaSala(); return; }
-      status(tipo === 'naoachou' ? '❌ Não achei essa sala. Confere o código.' : '❌ Não deu pra conectar. Tenta de novo (às vezes a rede do celular bloqueia).');
-      if (!souAnfitriao) setTimeout(() => { if (!conectado) mostraEscolha(); }, 2500);
+      status(tipo === 'naoachou' ? '❌ Não achei essa sala. Confere o código (e se o seu amigo ainda está com a sala aberta).' : tipo === 'cheia' ? '❌ Essa sala já tem dois jogadores.' : '❌ Não deu pra conectar. Confere a internet e tenta de novo.');
+      if (!souAnfitriao) setTimeout(() => { if (!conectado && g === geracao) mostraEscolha(); }, 3500);
     },
-  });
+    };
+    for (const k in h) h[k] = vivo(h[k]);
+    return h;
+  };
   async function criaSala() {
     saiDaSala(true);
     codigoSala = String(Math.floor(1000 + Math.random() * 9000));
     window.souConvidado = false;
     $c('coopEscolha').style.display = 'none'; $c('coopEspera').style.display = '';
     $c('coopCodigoGrande').textContent = codigoSala; status('Criando a sala...');
-    try { rede = usaRedeLocal ? redeLocal(codigoSala, true, handlers(true)) : await redePeer(codigoSala, true, handlers(true)); }
-    catch (e) { status('❌ ' + e.message); }
+    const g = ++geracao;
+    try {
+      const r = usaRedeLocal ? redeLocal(codigoSala, true, handlers(true, g)) : await redeMqtt(codigoSala, true, handlers(true, g));
+      if (g !== geracao) { if (r) r.fecha(); return; }
+      if (r) rede = r;
+    } catch (e) { if (g === geracao) status('❌ ' + e.message); }
   }
   async function entraSala() {
     const c = $c('coopCodigo').value;
@@ -132,14 +218,19 @@
     codigoSala = c; window.souConvidado = true;
     $c('coopEscolha').style.display = 'none'; $c('coopEspera').style.display = '';
     $c('coopCodigoGrande').textContent = codigoSala; status('Procurando a sala...');
-    try { rede = usaRedeLocal ? redeLocal(codigoSala, false, handlers(false)) : await redePeer(codigoSala, false, handlers(false)); }
-    catch (e) { status('❌ ' + e.message); }
+    const g = ++geracao;
+    try {
+      const r = usaRedeLocal ? redeLocal(codigoSala, false, handlers(false, g)) : await redeMqtt(codigoSala, false, handlers(false, g));
+      if (g !== geracao) { if (r) r.fecha(); return; }
+      if (r) rede = r;
+    } catch (e) { if (g === geracao) status('❌ ' + e.message); }
   }
   $c('coopCriar').addEventListener('click', criaSala);
   $c('coopEntrar').addEventListener('click', entraSala);
   $c('coopComecar').addEventListener('click', () => { manda({ t: 'inicia', noite }); comecaCulto(); });
 
   function saiDaSala(semVoltar) {
+    geracao++;
     if (rede) { try { rede.fecha(); } catch (e) {} }
     rede = null; conectado = false;
     if (!semVoltar) desligaModo();
