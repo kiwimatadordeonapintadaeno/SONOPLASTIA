@@ -15,6 +15,9 @@ let proxDisparoAcidental = 64;
 // leitura da ata: rara, no máximo uma vez por culto (e nem sempre aparece)
 let proxAta = Infinity, ataConcluida = false;
 let modoAta = false;        // leitura da ata em andamento: o culto inteiro para e só a ata roda
+// anúncios da Irmã Josi: costumam vir no começo do culto, antes da ata
+let proxRecados = Infinity, recadosConcluidos = false;
+const sorteiaRecados = () => Math.random() < .7 ? 22 + Math.random() * 34 : Infinity;
 const sorteiaAta = () => Math.random() < .65 ? 62 + Math.random() * 55 : Infinity;
 const tarefas = [], fila = [];
 let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
@@ -40,7 +43,9 @@ const PESSOAS = {
   louvor:    { nome: 'Ana (louvor)', camisa: 0xd9a441, saia: true, pele: 0x8d5a3b },
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
-  diacono:   { nome: 'Diácono Paulo', camisa: 0x2f6f4f },
+  diacono:   { nome: 'Ancião Filipe', foto: 'fil', fotoCostas: 'filc', altFoto: 1.8 },
+  // ela vem dar os ANÚNCIOS do culto (o culto para e você acompanha no computador)
+  anunciadora: { nome: 'Irmã Josi (anúncios)', foto: 'sara', fotoCostas: 'sarac', altFoto: 1.66 },
   cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
   // sempre é ela que pede a Adoração Infantil
   tia:       { nome: 'Tia Rute (infantil)', camisa: 0xf472b6, saia: true, cabelo: 0xb8893a, pele: 0xe0ac80 },
@@ -161,6 +166,7 @@ function resetarEstadoPartida() {
   proxProjetorFalha = 55;
   proxDisparoAcidental = 64;
   proxAta = sorteiaAta(); ataConcluida = false;
+  proxRecados = sorteiaRecados(); recadosConcluidos = false;
   if (typeof resetaAta === 'function') resetaAta();
 
   stats.louvoresPedidos = 0;
@@ -351,15 +357,17 @@ const horaTxt = m => { const t = INICIO + Math.floor(m); return String(Math.floo
 function categoriaPC(t) {
   if (!t) return null;
   if (t.tipo === 'ata') return 'ata';
+  if (t.tipo === 'recados') return 'recados';
   if (t.hinoAlvo) return 'musicas';
   if (t.telao) return t.telao.startsWith('v_') ? 'videos' : 'aberturas';
   return null;
 }
-const COR_CATEGORIA = { musicas: 'louvor', videos: 'video', aberturas: 'abertura', ata: 'ata' };
+const COR_CATEGORIA = { musicas: 'louvor', videos: 'video', aberturas: 'abertura', ata: 'ata', recados: 'recados' };
 
 const TAG_NOMES = {
   abertura: 'Abertura',
   ata: 'Ata',
+  recados: 'Anúncios',
   louvor: 'Louvor',
   microfone: 'Mic',
   pregacao: 'Pregação',
@@ -617,6 +625,10 @@ atualizacoes.push(dt => {
   }
 
   if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite(); }
+  if (!modoTutorial && minuto >= proxRecados) {
+    proxRecados = Infinity; recadosConcluidos = false;
+    fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });
+  }
   if (!modoTutorial && minuto >= proxAta) {
     proxAta = Infinity; ataConcluida = false;
     if (typeof resetaAta === 'function') resetaAta();

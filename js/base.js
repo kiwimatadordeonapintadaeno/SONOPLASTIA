@@ -20,8 +20,12 @@ scene.add(luz);
 // ---------- Loja: moedas (ofertas) e itens comprados, salvos no navegador ----------
 let moedas = 0, compras = {};
 try { moedas = +localStorage.getItem('sono_moedas') || 0; compras = JSON.parse(localStorage.getItem('sono_loja') || '{}') || {}; } catch (e) {}
-const temItem = id => !!compras[id];
-function salvaLoja() { try { localStorage.setItem('sono_moedas', moedas); localStorage.setItem('sono_loja', JSON.stringify(compras)); } catch (e) {} }
+// só vale o que está EQUIPADO nos slots (2 no começo, ganha mais conforme avança nas noites)
+let equipados = [], noiteMax = 1;
+try { equipados = JSON.parse(localStorage.getItem('sono_equip') || '[]') || []; noiteMax = +localStorage.getItem('sono_noiteMax') || +localStorage.getItem('sono_noite') || 1; } catch (e) {}
+const totalSlots = () => Math.min(6, 2 + Math.floor((noiteMax - 1) / 2));
+const temItem = id => equipados.includes(id) && !!compras[id];
+function salvaLoja() { try { localStorage.setItem('sono_moedas', moedas); localStorage.setItem('sono_loja', JSON.stringify(compras)); localStorage.setItem('sono_equip', JSON.stringify(equipados)); localStorage.setItem('sono_noiteMax', noiteMax); } catch (e) {} }
 
 const mats = {};
 function mat(c) { return mats[c] || (mats[c] = new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 })); }

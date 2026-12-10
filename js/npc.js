@@ -9,21 +9,33 @@ const _texFotos = {};
 function modeloFoto(p) {
   const g = new THREE.Group();
   const mola = new THREE.Group(); g.add(mola); g.userData.mola = mola;   // pivô nos pés: pulinhos e squash
-  let t = _texFotos[p.foto];
-  if (!t) {
-    t = _texFotos[p.foto] = new THREE.TextureLoader().load(FOTOS_HOMEM[p.foto]);
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
-  }
+  const carrega = id => {
+    let t = _texFotos[id];
+    if (!t) {
+      t = _texFotos[id] = new THREE.TextureLoader().load(FOTOS_HOMEM[id]);
+      t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    }
+    return t;
+  };
+  const t = carrega(p.foto);
+  // quem tem foto de costas mostra as costas quando anda pra longe / ajoelha virado pro altar
+  if (p.fotoCostas) g.userData.texs = { frente: t, costas: carrega(p.fotoCostas) };
   const alt = p.altFoto, larg = p.largFoto || alt * PROP_HOMEM[p.foto];
   const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt),
     new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
   m.position.y = alt / 2; mola.add(m);
+  g.userData.foto = m;
   return g;
 }
 // anima o personagem de foto: pulinhos quando anda, respiração quando está parado
 function animaFoto(n, andando) {
   const mola = n.grupo.userData.mola; if (!mola) return;
   mola.rotation.y = -n.grupo.rotation.y;            // sempre de frente pra câmera
+  const texs = n.grupo.userData.texs;
+  if (texs) {
+    const mt = n.grupo.userData.foto.material, quer = Math.cos(n.grupo.rotation.y) < 0 ? texs.costas : texs.frente;
+    if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; }
+  }
   const t = performance.now() / 1000;
   if (andando) {
     const fase = (t * 5.2 + n.fasePulo) % 1, salto = Math.sin(fase * Math.PI);   // um pulinho por passo
@@ -109,7 +121,7 @@ function formataFalaNPC(texto, palavraChave) {
 const _cab = new THREE.Vector3();
 // lugares pra ajoelhar na pausa da oração: no vão entre os bancos, perto do corredor do meio
 const LUGARES_ORACAO = [[-1.3, -4.18], [1.3, -4.18], [-1.3, -5.18], [1.3, -5.18], [-1.3, -6.18], [1.3, -6.18]];
-atualizacoes.push(dt => {
+function atualizaNPCs(dt) {
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], g = n.grupo;
     if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }
@@ -180,10 +192,13 @@ atualizacoes.push(dt => {
       n.balao.classList.toggle('fala-video', cat === 'videos');
       n.balao.classList.toggle('fala-abertura', cat === 'aberturas');
       n.balao.classList.toggle('fala-ata', cat === 'ata');
+      n.balao.classList.toggle('fala-recados', cat === 'recados');
       n.balao.innerHTML = `<b>${n.pessoa.nome}</b>${txt}`;
     }
   }
-});
+}
+atualizaNPCs.naAta = true;   // continuam andando/escondendo o balão mesmo com o culto parado
+atualizacoes.push(atualizaNPCs);
 
 
 // ================= NPC Raro: Falador de Sílabas / Perseguidor =================

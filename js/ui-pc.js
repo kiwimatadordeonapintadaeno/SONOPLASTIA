@@ -96,6 +96,7 @@ elPC.innerHTML = `
         <button class="pcNavBtn" data-aba="videos">🎬 Vídeos</button>
         <button class="pcNavBtn" data-aba="aberturas">📽️ Aberturas</button>
         <button class="pcNavBtn" data-aba="ata" hidden>📜 Leitura da Ata</button>
+        <button class="pcNavBtn" data-aba="recados" hidden>📢 Anúncios</button>
         <div id="boxProjetorFalhaSide"></div>
         <div class="pcSideStatus">
           <b>No telão agora</b>
@@ -112,7 +113,7 @@ elPC.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) { if (e.target === elPC) fechaTelas(); return; }
   if ('fechar' in b.dataset) fechaTelas();
-  else if (b.dataset.aba && modoAta) return;   // durante a ata só existe a ata
+  else if (b.dataset.aba && modoAta && !(window.modoRecados && b.dataset.aba === 'recados')) return;   // durante a ata só existe a ata
   else if (b.dataset.aba) {
     abaPC = b.dataset.aba;
     bip(620, 0.04, 0.08, 'sine');
@@ -124,6 +125,7 @@ elPC.addEventListener('click', e => {
   }
   else if ('ataComecar' in b.dataset) { comecaAta(); }
   else if (b.dataset.ataItem !== undefined) { clicaItemAta(b); }
+  else if (b.dataset.recado !== undefined) { clicaRecado(b); }
   else if (b.dataset.slide) {
     projeta(b.dataset.slide);
     bip(680, 0.05, 0.11, 'sine');
@@ -278,6 +280,8 @@ function atualizaPCUI() {
     `;
   } else if (abaPC === 'ata') {
     renderAta(main);
+  } else if (abaPC === 'recados') {
+    renderRecados(main);
   } else if (abaPC === 'aberturas') {
     const aberturas = SLIDES.filter(s => !s.hino && !s.video);
     main.innerHTML = `
