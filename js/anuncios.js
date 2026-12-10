@@ -90,10 +90,10 @@
   const abre = abreTela;
   abreTela = nome => {
     abre(nome);
-    if (nome === 'pc' && telaAberta === 'pc' && !modoTutorial && !modoAta && minuto > 6 && !temItem('antivirus') && Math.random() < 0.3) setTimeout(() => telaAberta === 'pc' && abreAnuncio(), 700);
+    if (nome === 'pc' && telaAberta === 'pc' && !modoTutorial && !modoAta && minuto > 6 && liberado('anuncios') && !temItem('antivirus') && Math.random() < 0.3) setTimeout(() => telaAberta === 'pc' && abreAnuncio(), 700);
   };
   atualizacoes.push(dt => {
-    if (telaAberta !== 'pc' || modoTutorial || modoAta || window.telaAzulAtiva) return;
+    if (telaAberta !== 'pc' || modoTutorial || modoAta || window.telaAzulAtiva || !liberado('anuncios')) return;
     proxAnuncio -= dt;
     if (proxAnuncio <= 0) {
       if (!temItem('antivirus') || Math.random() < 0.2) abreAnuncio();   // loja: o antivírus bloqueia quase todos

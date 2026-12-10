@@ -107,6 +107,16 @@
   .balao b{display:block;font-size:11px;color:#8a5629;margin-bottom:3px}
   .balao .kw{color:#dc2626;font-weight:800;background:#fee2e2;padding:0 4px;border-radius:4px}
   .balao i{display:block;margin-top:5px;color:#1a7f37;font-style:normal;font-weight:600}
+  /* segredo do 67 */
+  #chiado67{display:none;position:fixed;inset:0;width:100vw;height:100vh;z-index:210;image-rendering:pixelated;pointer-events:none}
+  #chiado67.ativo{display:block}
+  canvas.trava67{animation:trava67 .11s steps(2) infinite}
+  @keyframes trava67{0%{transform:translate(0,0);filter:none}50%{transform:translate(-1.5vw,.8vh) skewX(3deg);filter:hue-rotate(90deg) contrast(1.6) saturate(2)}100%{transform:translate(1vw,-.6vh);filter:invert(.15)}}
+  body.modo67 #hud, body.modo67 #esq, body.modo67 #dir, body.modo67 .rotulo, body.modo67 #btnPauseHud{visibility:hidden!important}
+  body.modo67 canvas{filter:brightness(.78) saturate(.7)}
+  #jumpscare67{display:none;position:fixed;inset:0;z-index:220;background:#000;overflow:hidden;align-items:flex-start;justify-content:center}
+  #jumpscare67.ativo{display:flex;animation:jsFlash 2.7s steps(1) forwards}
+  #jumpscare67 img{height:300vh;margin-top:-12vh;filter:contrast(1.4) brightness(1.1);animation:jsZoom .12s ease-out,jsTreme .045s linear infinite,jsCresce 2.7s ease-in forwards}
   /* jumpscare do homem da janela */
   #jumpscare{display:none;position:fixed;inset:0;z-index:200;background:#000;overflow:hidden;align-items:flex-start;justify-content:center}
   #jumpscare.ativo{display:flex;animation:jsFlash 3.2s steps(1) forwards}
@@ -776,5 +786,7 @@
 <script src="js/recados.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/loja.js"></script>
+<script src="js/fotos67.js"></script>
+<script src="js/segredo67.js"></script>
 </body>
 </html>

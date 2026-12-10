@@ -2,9 +2,15 @@
 const SEG_POR_MIN = 2.5;   // 1 minuto no jogo = 2,5 segundos de verdade
 const INICIO = 20 * 60;    // 20:00
 const DURACAO = 150;       // até 22:30 (150 min)
-// as primeiras noites são mais curtas: o relógio anda mais rápido (noite 1 = 75% do tempo)
-// e vai ficando mais longo aos poucos até o tamanho normal na noite 6
-const fatorNoite = () => Math.min(1, 0.75 + (noite - 1) * 0.05);
+// as primeiras noites são mais curtas: o relógio anda mais rápido (noite 1 = metade do que era antes)
+// e cada noite fica um pouco mais longa (normal na noite 8, e ainda cresce um tiquinho depois)
+const fatorNoite = () => Math.min(1.2, 0.375 + (noite - 1) * 0.09);
+// os problemas vão aparecendo aos poucos com as noites
+const DESBLOQUEIO = { interferencia: 2, projetor: 2, ata: 2, disparo: 3, anuncios: 3, npcRaro: 3, janela: 4, telaAzul: 4, caos: 5 };
+const liberado = k => noite >= (DESBLOQUEIO[k] || 1);
+// nas primeiras noites o culto é mais enxuto: alguns itens do programa ficam de fora
+const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126] };
+const puladoNaNoite = it => (PULA_PROGRAMA[noite] || []).includes(it.min);
 
 let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
 let minuto = 0, paciencia = 100, combo = 0;
@@ -623,20 +629,21 @@ atualizacoes.push(dt => {
   if (!modoTutorial) minuto += dtMin;
 
   while (!modoTutorial && idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
-    fila.push(PROGRAMA[idxPrograma++]);
+    const it = PROGRAMA[idxPrograma++];
+    if (!puladoNaNoite(it)) fila.push(it);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite(); }
+  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * (noite <= 1 ? 2 : 1); }
   if (!modoTutorial && minuto >= proxRecados) {
     proxRecados = Infinity; recadosConcluidos = false;
     fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });
   }
-  if (!modoTutorial && minuto >= proxAta) {
+  if (!modoTutorial && minuto >= proxAta && liberado('ata')) {
     proxAta = Infinity; ataConcluida = false;
     if (typeof resetaAta === 'function') resetaAta();
     fila.push({ p: 'secretaria', tipo: 'ata', chave: 'LEITURA DA ATA', curto: 'LEITURA DA ATA', texto: 'LEITURA DA ATA', prazo: 12, ok: () => ataConcluida });
   }
-  if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142) {
+  if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142 && liberado('npcRaro')) {
     proxNpcRaro = minuto + 28 + Math.random() * 24;
     if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
   }
@@ -711,7 +718,7 @@ atualizacoes.push(dt => {
     }
   }
 
-  if (!interferencia && minuto >= proxInterferencia) {
+  if (!interferencia && minuto >= proxInterferencia && liberado('interferencia')) {
     const c = ['mic1', 'mic2'][Math.floor(Math.random() * 2)];
     mutados[c] = false;
     if (niveis[c] < 45) niveis[c] = 60;
@@ -737,7 +744,7 @@ atualizacoes.push(dt => {
     }
   }
 
-  if (!projetorFalhando && minuto >= proxProjetorFalha) {
+  if (!projetorFalhando && minuto >= proxProjetorFalha && liberado('projetor')) {
     setFalhaProjetor(true);
     aviso('📺 O projetor perdeu o sinal! Reinicie no computador!', true);
     erroSom();
@@ -747,7 +754,7 @@ atualizacoes.push(dt => {
     perde(1.8 * dt);
   }
 
-  if (minuto >= proxDisparoAcidental) {
+  if (minuto >= proxDisparoAcidental && liberado('disparo')) {
     const algumLouvorAtivo = tarefas.some(t => !t.feita && t.tipo === 'louvor');
     if (!tocando && !algumLouvorAtivo) {
       const hAleat = HINOS[Math.floor(Math.random() * HINOS.length)];

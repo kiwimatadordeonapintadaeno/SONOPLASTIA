@@ -30,7 +30,7 @@
   addEventListener('keydown', e => { if (estado === 'fim' && (e.key === 'Enter' || e.key === 'r')) { e.preventDefault(); $('btnDeNovo').click(); } });
   atualizacoes.push(dt => {
     if (stats.tarefasConcluidas > feitas) { feitas = stats.tarefasConcluidas; pontos += 100 * Math.max(1, combo); }
-    if (surtos.length && minuto >= surtos[0]) {
+    if (surtos.length && minuto >= surtos[0] && liberado('caos')) {
       surtos.shift(); emSurto = true;
       proxMicrofonia = proxInterferencia = proxProjetorFalha = minuto;
       document.body.classList.add('surto');
