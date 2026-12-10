@@ -51,7 +51,7 @@
   #tarefas .novo{color:#ffd166;font-weight:700}
   .tag{font-size:10px;font-weight:800;text-transform:uppercase;padding:1px 5px;border-radius:4px;letter-spacing:.04em}
   .tag.louvor{background:#dc2626;color:#fff}
-  .tag.microfone{background:#059669;color:#fff}
+  .tag.microfone{background:#d97706;color:#fff}
   .tag.pregacao{background:#7c3aed;color:#fff}
   .tag.video{background:#2563eb;color:#fff}
   .tag.abertura{background:#16a34a;color:#fff}
@@ -342,7 +342,7 @@
   body.mobile .canal input{touch-action:none;width:48px;height:min(260px,46vh);height:min(260px,46dvh)}
   /* tela baixa em qualquer modo: a mesa de som nunca passa da tela */
   @media (max-height:520px){.dica{display:none}.canal input{height:max(100px,calc(100dvh - 220px))}.janela{max-height:100dvh}.tela{padding:6px}}
-  body.mobile.baixa .canal input{height:max(110px,calc(100vh - 200px));height:max(110px,calc(100dvh - 200px))}
+  body.mobile.baixa .canal input{height:max(90px,calc(100vh - 225px));height:max(90px,calc(100dvh - 225px))}
   body.mobile.baixa .dica{display:none}
   body.mobile .btnMute{padding:8px 10px;font-size:12px;min-width:72px}
 
@@ -365,6 +365,28 @@
   #gireCelular span{font-size:15px;opacity:.85;max-width:280px;line-height:1.4}
   #gireCelular .gireIcone{font-size:72px;animation:gira 1.6s ease-in-out infinite}
   @keyframes gira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
+
+  /* destaque leve do que foi pedido, na cor da aba */
+  .lista button.pedido{border-width:2px;font-weight:700}
+  .lista button.pedido::after{content:"📣 pedido";float:right;font-size:11px;font-weight:800;opacity:.85;margin-left:8px}
+  .aba-musicas .lista button.pedido:not(.ativo){background:#fef2f2;border-color:#f87171;color:#991b1b}
+  .aba-videos .lista button.pedido:not(.ativo){background:#eff6ff;border-color:#60a5fa;color:#1e40af}
+  .aba-aberturas .lista button.pedido:not(.ativo){background:#f0fdf4;border-color:#4ade80;color:#166534}
+  .pcNavBtn.temPedido::after{content:"";width:9px;height:9px;border-radius:50%;margin-left:auto;flex-shrink:0;background:currentColor;box-shadow:0 0 0 2px #fff}
+  .pcNavBtn[data-aba=musicas].temPedido:not(.ativa)::after{background:#dc2626}
+  .pcNavBtn[data-aba=videos].temPedido:not(.ativa)::after{background:#2563eb}
+  .pcNavBtn[data-aba=aberturas].temPedido:not(.ativa)::after{background:#16a34a}
+
+  /* bateria dos microfones: silhueta com barras */
+  .iconeMic{display:inline-block;vertical-align:middle;flex-shrink:0}
+  #micsHud .micBat{display:inline-flex;align-items:center;gap:4px}
+  #micsHud .iconeMic{width:15px;height:32px}
+  .canal .bat{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:60px}
+  .canal .bat .iconeMic{width:28px;height:60px}
+  .canal .bat small{font-size:10px;font-weight:800;color:#ff6b5e}
+  body.mobile #micsHud .iconeMic{width:12px;height:26px}
+  body.mobile.baixa .canal .bat{min-height:40px}
+  body.mobile.baixa .canal .bat .iconeMic{width:19px;height:40px}
 </style>
 </head>
 <body>

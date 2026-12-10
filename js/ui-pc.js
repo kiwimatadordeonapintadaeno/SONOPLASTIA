@@ -192,7 +192,29 @@ function renderListaHinos() {
         ${motivo ? `<span class="matchTipo">(${motivo})</span>` : ''}
       </button>`).join('');
   }
+  marcaPedidosPC();
 }
+
+// Destaca de leve o que as pessoas pediram (e põe um pontinho na aba onde está)
+function marcaPedidosPC() {
+  const pedidos = new Set(), abas = new Set();
+  // (no carregamento, jogo.js ainda não rodou e "tarefas" ainda não é a lista)
+  if (typeof categoriaPC === 'function' && Array.isArray(tarefas)) {
+    tarefas.forEach(t => {
+      if (t.feita || !t.npc || !t.npc.chegou) return;
+      const cat = categoriaPC(t);
+      if (!cat) return;
+      pedidos.add(t.hinoAlvo || t.telao);
+      abas.add(cat);
+    });
+  }
+  elPC.querySelectorAll('.lista [data-hino], .lista [data-slide]').forEach(b => {
+    b.classList.toggle('pedido', pedidos.has(b.dataset.hino || b.dataset.slide));
+  });
+  elPC.querySelectorAll('.pcNavBtn').forEach(b => b.classList.toggle('temPedido', abas.has(b.dataset.aba)));
+}
+// mantém o destaque certo enquanto o computador está aberto
+atualizacoes.push(() => { if (telaAberta === 'pc') marcaPedidosPC(); });
 
 function atualizaPCUI() {
   elPC.querySelectorAll('[data-aba]').forEach(btn => {
@@ -260,5 +282,6 @@ function atualizaPCUI() {
       </div>
     `;
   }
+  marcaPedidosPC();
 }
 atualizaPCUI();

@@ -107,6 +107,27 @@ const mics = [
   { nome: 'Mic 2', canal: 'mic2', bateria: 90, gasto: 100 / 150, pedido: false },
 ];
 
+// Ícone da bateria do microfone: silhueta de microfone com 5 barras verdes
+// que vão se apagando de cima pra baixo conforme a pilha gasta.
+function barrasBateria(pct) { return pct <= 0 ? 0 : Math.min(5, Math.ceil(pct / 20)); }
+function iconeMicBateria(pct, chave) {
+  const n = barrasBateria(pct);
+  const acesa = n === 1 ? '#ef4444' : '#22c55e';
+  const id = 'micClip-' + chave;
+  let barras = '';
+  for (let i = 0; i < 5; i++) {          // i = 0 é a barra de cima
+    const ligada = i >= 5 - n;
+    barras += `<rect x="2" y="${3.4 + i * 4.6}" width="20" height="3.6" fill="${ligada ? acesa : '#3b4048'}"/>`;
+  }
+  return `<svg class="iconeMic" viewBox="0 0 24 52" aria-label="bateria ${n} de 5">
+    <defs><clipPath id="${id}"><rect x="3" y="2" width="18" height="24" rx="9"/></clipPath></defs>
+    <rect x="2" y="1" width="20" height="26" rx="10" fill="#15181c" stroke="#e2e8f0" stroke-width="1.4"/>
+    <g clip-path="url(#${id})">${barras}</g>
+    <rect x="5" y="27.5" width="14" height="3" rx="1" fill="#9ca3af"/>
+    <path d="M7 31 L17 31 L15.2 49 Q12 51.5 8.8 49 Z" fill="#4b5563" stroke="#1f2937" stroke-width="1"/>
+  </svg>`;
+}
+
 function repoePilhasNaCaixa(qtd = 3) {
   for (let i = 0; i < qtd; i++) {
     if (estoqueCaixa.length < POSICOES_PILHAS_CAIXA.length) {

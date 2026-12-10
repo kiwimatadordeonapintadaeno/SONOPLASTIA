@@ -66,7 +66,8 @@ function atualizaMixerUI(doUsuario) {
 function atualizaMixerBat() {
   mics.forEach((m, i) => {
     const el = elMixer.querySelector(`.canal[data-c="mic${i + 1}"] .bat`);
-    el.textContent = m.bateria <= 0 ? '🔋 SEM PILHA' : `🔋 ${Math.round(m.bateria)}%`;
+    const html = iconeMicBateria(m.bateria, 'mix' + i) + (m.bateria <= 0 ? '<small>SEM PILHA</small>' : '');
+    if (el.dataset.h !== html) el.innerHTML = el.dataset.h = html;
     el.classList.toggle('fraca', m.bateria < 20);
   });
 }

@@ -103,9 +103,11 @@ atualizacoes.push(dt => {
       n.balao.style.left = p.x + 'px'; n.balao.style.top = p.y + 'px';
       let txt = n.fala ? n.fala : formataFalaNPC(n.tarefa.texto, n.tarefa.chave);
       if (!n.fala && n.tarefa.tipo === 'pilha' && mao) txt += '<i>👉 Clique em mim pra entregar a pilha</i>';
-      n.balao.classList.toggle('fala-musica', n.tarefa.tipo === 'louvor');
-      n.balao.classList.toggle('fala-video', n.tarefa.tipo === 'video');
-      n.balao.classList.toggle('fala-abertura', n.tarefa.tipo === 'abertura');
+      // a cor da fala é a mesma da aba do computador onde está o que a pessoa pediu
+      const cat = typeof categoriaPC === 'function' ? categoriaPC(n.tarefa) : null;
+      n.balao.classList.toggle('fala-musica', cat === 'musicas');
+      n.balao.classList.toggle('fala-video', cat === 'videos');
+      n.balao.classList.toggle('fala-abertura', cat === 'aberturas');
       n.balao.innerHTML = `<b>${n.pessoa.nome}</b>${txt}`;
     }
   }

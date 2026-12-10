@@ -51,14 +51,14 @@ const fundoSuaveOk = () => !tocando || mutados.pc || niveis.pc <= 25;
 
 function criaProgramaBase() {
   return [
-    { min: 0,   p: 'diaconisa', tipo: 'louvor', curto: 'AVISOS', chave: 'AVISOS', prazo: 10,
+    { min: 0,   p: 'diaconisa', tipo: 'abertura', telao: 'avisos', curto: 'AVISOS', chave: 'AVISOS', prazo: 10,
       texto: 'AVISOS', ok: () => telaoAtual === 'avisos' && !projetorFalhando },
     { min: 10,  p: 'anciao', tipo: 'microfone', curto: 'MIC 1', chave: 'MIC 1', prazo: 9,
       texto: 'MIC 1',
       ok: () => canalAtivo('mic1') && mics[0].bateria > 0 },
     { min: 22,  p: 'louvor', tipo: 'louvor', hinoAlvo: 'h1', curto: 'Grandioso És Tu', chave: 'Grandioso És Tu', prazo: 10,
       texto: 'Grandioso És Tu', ok: hinoOk('h1') },
-    { min: 36,  p: 'diacono', tipo: 'video', curto: 'Informativo da Semana', chave: 'Informativo da Semana', prazo: 10,
+    { min: 36,  p: 'diacono', tipo: 'video', telao: 'v_anuncios', curto: 'Informativo da Semana', chave: 'Informativo da Semana', prazo: 10,
       texto: 'Informativo da Semana',
       ok: () => telaoAtual === 'v_anuncios' && !projetorFalhando },
 
@@ -69,7 +69,7 @@ function criaProgramaBase() {
       ok: () => canalAtivo('mic2') && mics[1].bateria > 0 },
     { min: 70,  p: 'cantora', tipo: 'louvor', hinoAlvo: 'h3', curto: 'Mais Perto Quero Estar', chave: 'Mais Perto Quero Estar', prazo: 8,
       texto: 'Mais Perto Quero Estar', ok: hinoOk('h3') },
-    { min: 85,  p: 'pastor', tipo: 'pregacao', curto: 'SERMÃO + PÚLPITO', chave: 'SERMÃO + PÚLPITO', prazo: 8,
+    { min: 85,  p: 'pastor', tipo: 'pregacao', telao: 'sermao', curto: 'SERMÃO + PÚLPITO', chave: 'SERMÃO + PÚLPITO', prazo: 8,
       texto: 'SERMÃO + PÚLPITO',
       antes: () => {
         if (!tocando) tocaPlayback('h8', { silencioso: true });
@@ -79,7 +79,7 @@ function criaProgramaBase() {
       },
       ok: () => telaoAtual === 'sermao' && !projetorFalhando && fundoSuaveOk() && canalAtivo('pulpito') },
 
-    { min: 106, p: 'diacono', tipo: 'video', curto: 'Carta Missionária', chave: 'Carta Missionária', prazo: 7,
+    { min: 106, p: 'diacono', tipo: 'video', telao: 'v_missoes', curto: 'Carta Missionária', chave: 'Carta Missionária', prazo: 7,
       texto: 'Carta Missionária',
       ok: () => telaoAtual === 'v_missoes' && !projetorFalhando && fundoSuaveOk() },
     { min: 116, p: 'diaconisa', tipo: 'louvor', hinoAlvo: 'h5', curto: 'Tu És Fiel, Senhor', chave: 'Tu És Fiel, Senhor', prazo: 7,
@@ -89,7 +89,7 @@ function criaProgramaBase() {
       ok: () => canalAtivo('mic1') && mics[0].bateria > 0 && fundoSuaveOk() },
     { min: 135, p: 'louvor', tipo: 'louvor', hinoAlvo: 'h4', curto: 'Sou Feliz com Jesus', chave: 'Sou Feliz com Jesus', prazo: 7,
       texto: 'Sou Feliz com Jesus', ok: hinoOk('h4') },
-    { min: 143, p: 'pastor', tipo: 'pregacao', curto: 'ORAÇÃO + PÚLPITO', chave: 'ORAÇÃO + PÚLPITO', prazo: 6,
+    { min: 143, p: 'pastor', tipo: 'pregacao', telao: 'oracao', curto: 'ORAÇÃO + PÚLPITO', chave: 'ORAÇÃO + PÚLPITO', prazo: 6,
       texto: 'ORAÇÃO + PÚLPITO',
       ok: () => telaoAtual === 'oracao' && !projetorFalhando && canalAtivo('pulpito') },
   ];
@@ -110,8 +110,8 @@ function criaPrograma() {
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
   return { extra: true, ...sorteia([
-    { p: 'diaconisa', tipo: 'video', chave: s[1], curto: s[1], texto: s[1], ok: () => telaoAtual === s[0] && !projetorFalhando },
-    { p: 'diacono', tipo: 'video', chave: v.titulo.slice(7), curto: v.titulo.slice(7), texto: v.titulo.slice(7), ok: () => telaoAtual === v.id && !projetorFalhando },
+    { p: 'diaconisa', tipo: 'abertura', telao: s[0], chave: s[1], curto: s[1], texto: s[1], ok: () => telaoAtual === s[0] && !projetorFalhando },
+    { p: 'diacono', tipo: 'video', telao: v.id, chave: v.titulo.slice(7), curto: v.titulo.slice(7), texto: v.titulo.slice(7), ok: () => telaoAtual === v.id && !projetorFalhando },
     { p: 'anciao', tipo: 'microfone', chave: 'MIC 1', curto: 'MIC 1', texto: 'MIC 1', ok: () => canalAtivo('mic1') && mics[0].bateria > 0 },
   ]) };
 }
@@ -261,6 +261,7 @@ function criaTarefa(it) {
     ok: it.ok,
     tipo: it.tipo || 'louvor',
     hinoAlvo: it.hinoAlvo || null,
+    telao: it.telao || null,
     mic: it.mic,
     visto: false,
     feita: false,
@@ -327,7 +328,17 @@ function aviso(txt, ruim, bom) {
 }
 const horaTxt = m => { const t = INICIO + Math.floor(m); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 
+// Em qual aba do computador está o que a pessoa pediu (mesma cor da aba)
+function categoriaPC(t) {
+  if (!t) return null;
+  if (t.hinoAlvo) return 'musicas';
+  if (t.telao) return t.telao.startsWith('v_') ? 'videos' : 'aberturas';
+  return null;
+}
+const COR_CATEGORIA = { musicas: 'louvor', videos: 'video', aberturas: 'abertura' };
+
 const TAG_NOMES = {
+  abertura: 'Abertura',
   louvor: 'Louvor',
   microfone: 'Mic',
   pregacao: 'Pregação',
@@ -365,19 +376,20 @@ function atualizaHUD() {
     noArTxt.textContent = 'Silêncio no som';
   }
 
-  $('micsHud').innerHTML = mics.map((m, idx) => {
+  const htmlMics = mics.map((m, idx) => {
     const cId = `mic${idx + 1}`;
     const ligado = !mutados[cId];
-    return `<span class="${m.bateria < 20 ? 'fraca' : ligado ? 'ativoMic' : ''}">${m.nome} ${ligado ? 'ON' : 'OFF'} · ${m.bateria <= 0 ? '0%' : Math.round(m.bateria) + '%'}</span>`;
+    return `<span class="micBat ${m.bateria < 20 ? 'fraca' : ligado ? 'ativoMic' : ''}">${iconeMicBateria(m.bateria, 'hud' + idx)}${m.nome} ${ligado ? 'ON' : 'OFF'}</span>`;
   }).join('');
+  if ($('micsHud').dataset.h !== htmlMics) $('micsHud').innerHTML = $('micsHud').dataset.h = htmlMics;
 
   $('mao').textContent = mao ? `🔋 Na mão: pilha ${Math.round(mao.carga)}%` : '';
   $('mao').style.display = mao ? 'block' : 'none';
 
   const pend = tarefas.filter(t => !t.feita);
   const htmlTarefas = pend.length ? '<b>Pedidos ativos</b>' + pend.map(t => {
-    const tagCls = t.tipo;
-    const tagLbl = TAG_NOMES[t.tipo] || 'Pedido';
+    const tagCls = t.tipo === 'pregacao' ? t.tipo : COR_CATEGORIA[categoriaPC(t)] || t.tipo;
+    const tagLbl = TAG_NOMES[tagCls] || 'Pedido';
     if (!t.visto) {
       return `<div class="novo"><span class="tag ${tagCls}">${tagLbl}</span> ❗ Alguém te chamando na frente</div>`;
     }
@@ -462,7 +474,7 @@ function usaObjeto(e) {
   else if (a === 'caixa') clicaCaixa();
   else if (a === 'slot') clicaSlot(d);
   else if (a === 'receptor') {
-    if (!mao) return aviso(`${mics[d].nome}: ${Math.round(mics[d].bateria)}%. Traga uma pilha na mão para trocar.`);
+    if (!mao) return aviso(`${mics[d].nome}: ${barrasBateria(mics[d].bateria)} de 5 barras de bateria. Traga uma pilha na mão para trocar.`);
     const velha = mics[d].bateria; mics[d].bateria = mao.carga; mao = velha > 0 ? { carga: velha } : null; okSom();
   }
   else if (a === 'npc') clicaNPC(d);
