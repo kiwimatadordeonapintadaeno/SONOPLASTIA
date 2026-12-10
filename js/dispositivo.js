@@ -20,17 +20,23 @@ function aplicaModoDispositivo() {
   // celular: resolução um pouco menor pra rodar liso e gastar menos bateria
   renderer.setPixelRatio(Math.min(devicePixelRatio, ehToque ? 1.5 : 2));
   if (typeof ajustaCamera === 'function') ajustaCamera();
+  // no celular o jogo é só na horizontal: se virar em pé no meio da partida, pausa
+  if (ehToque && retrato && typeof estado !== 'undefined' && estado === 'jogando' && typeof alternaPause === 'function') alternaPause();
 }
 aplicaModoDispositivo();
 addEventListener('resize', aplicaModoDispositivo);
 addEventListener('orientationchange', () => setTimeout(aplicaModoDispositivo, 150));
 
-// Tela cheia no celular ao começar (esconde a barra do navegador)
+// Tela cheia + tela deitada no celular ao começar (esconde a barra do navegador)
 function entraTelaCheia() {
   if (!ehToque || document.fullscreenElement) return;
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (req) { try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+  if (req) { try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.then) p.then(travaHorizontal, () => {}); } catch (e) {} }
+}
+// trava a tela deitada (funciona no Android em tela cheia; no iPhone fica o aviso de girar)
+function travaHorizontal() {
+  try { const p = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 }
 
 // ---------- Atalhos de teclado (PC) ----------

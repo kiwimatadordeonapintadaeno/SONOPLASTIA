@@ -260,7 +260,7 @@
   }
 
   /* ================= PC x Celular ================= */
-  body.mobile .soPC, body:not(.mobile) .soMobile, body:not(.retrato) .soRetrato{display:none!important}
+  body.mobile .soPC, body:not(.mobile) .soMobile{display:none!important}
   .capa .atalhos{font-size:13px;opacity:.85;margin:6px 0 0}
   .seta kbd{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font:700 11px ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:1px 6px}
 
@@ -355,6 +355,14 @@
   body.mobile .capa p, body.mobile .capa ul{font-size:13px}
   body.mobile .capa button{width:100%;max-width:340px;padding:15px 20px}
   body.mobile #desafioHalter{width:min(340px,88vw)}
+
+  /* celular em pé: pede pra girar (o jogo é só na horizontal) */
+  #gireCelular{display:none;position:fixed;inset:0;z-index:200;background:#07080f;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
+  body.mobile.retrato #gireCelular{display:flex}
+  #gireCelular b{font-size:24px}
+  #gireCelular span{font-size:15px;opacity:.85;max-width:280px;line-height:1.4}
+  #gireCelular .gireIcone{font-size:72px;animation:gira 1.6s ease-in-out infinite}
+  @keyframes gira{0%,25%{transform:rotate(0)}55%,100%{transform:rotate(-90deg)}}
 </style>
 </head>
 <body>
@@ -381,6 +389,11 @@
   </div>
 </div>
 <button id="btnPauseHud" title="Pausar jogo (P / Esc)">⏸ PAUSE</button>
+<div id="gireCelular" aria-live="polite">
+  <div class="gireIcone">📱</div>
+  <b>Gire o celular</b>
+  <span>Sonoplastia é jogado com o celular deitado (na horizontal).</span>
+</div>
 <div id="contagem"><div id="contagemNum">3</div></div>
 <div id="flash"></div>
 <div id="socoMao" aria-hidden="true">
@@ -411,7 +424,6 @@
     <li><b>Direita (Pilhas):</b> pegue pilhas na caixa aberta, carregue e tire antes de explodir. Elas só gastam carga quando estão no microfone.</li>
   </ul>
   <p class="atalhos soPC">⌨️ <b>Espaço</b> abre a mesa de som ou o computador · <b>P</b>/<b>Esc</b> pausa</p>
-  <p class="atalhos soMobile soRetrato">📱 Dica: com o celular deitado (na horizontal) você enxerga mais.</p>
   <button id="btnComecar">Começar o culto</button>
 </div></div>
 <div class="tela capa" id="fim"><div class="caixa">
