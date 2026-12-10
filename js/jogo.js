@@ -318,6 +318,7 @@ function resolveFalhaProjetor() {
 }
 
 function perde(qtd, msg) {
+  if (temItem('jo')) qtd *= 0.8;   // loja: Paciência de Jó
   paciencia = Math.max(0, paciencia - qtd);
   if (msg) {
     combo = 0;
@@ -685,7 +686,7 @@ atualizacoes.push(dt => {
       ganha(3); okSom();
       disparaPopup(combo >= 2 ? `SEM APIO! ×${combo}` : 'MICROFONIA CORTADA!');
       aviso('Microfonia controlada!', false, true);
-      proxMicrofonia = minuto + proxCooldownImprevisto();
+      proxMicrofonia = minuto + proxCooldownImprevisto() * (temItem('supressor') ? 1.8 : 1);
       if (telaAberta === 'mixer') atualizaMixerUI();
     } else {
       perde(2.2 * dt * (microfonia.tempo > 6 ? 2 : 1));
@@ -711,7 +712,7 @@ atualizacoes.push(dt => {
       ganha(3); okSom();
       disparaPopup(combo >= 2 ? `LIMPO! ×${combo}` : 'INTERFERÊNCIA FORA!');
       aviso('Interferência eliminada!', false, true);
-      proxInterferencia = minuto + proxCooldownImprevisto() + 6;
+      proxInterferencia = minuto + (proxCooldownImprevisto() + 6) * (temItem('cabos') ? 1.8 : 1);
       if (telaAberta === 'mixer') atualizaMixerUI();
     } else {
       if (!interferencia.cortou) perde(2 * dt * (interferencia.tempo > 6 ? 2 : 1));
@@ -722,7 +723,7 @@ atualizacoes.push(dt => {
     setFalhaProjetor(true);
     aviso('📺 O projetor perdeu o sinal! Reinicie no computador!', true);
     erroSom();
-    proxProjetorFalha = minuto + proxCooldownImprevisto() + 14;
+    proxProjetorFalha = minuto + (proxCooldownImprevisto() + 14) * (temItem('projetor') ? 1.8 : 1);
   }
   if (projetorFalhando) {
     perde(1.8 * dt);

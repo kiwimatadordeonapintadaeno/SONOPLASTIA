@@ -19,6 +19,7 @@
   };
   const acaba = fim;
   fim = venceu => {
+    window.ultimosPontos = pontos;
     acaba(venceu);
     const novo = pontos > recorde;
     if (novo) { recorde = Math.round(pontos); try { localStorage.setItem('sono_rec', recorde); } catch (e) {} }

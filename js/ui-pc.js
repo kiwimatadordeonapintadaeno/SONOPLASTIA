@@ -301,7 +301,8 @@ const NOMEACOES = [
   'Ministério de Missões', 'Ministério de Oração', 'Ministério da Saúde', 'Ministério da Terceira Idade',
   'Ministério de Recepção', 'Ministério de Comunicação', 'Escola Bíblica', 'Tesouraria',
 ];
-const RODADAS_ATA = 5, TEMPO_ATA = 7;
+const RODADAS_ATA = 5, TEMPO_ATA_BASE = 7;
+const duracaoAta = () => TEMPO_ATA_BASE + (temItem('ataImpressa') ? 4 : 0);   // loja: Ata Impressa
 const ata = { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 };
 function resetaAta() { saiModoAta(); Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
 const embaralha = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
@@ -309,7 +310,7 @@ function novaRodadaAta() {
   ata.rodada++;
   ata.ordem = embaralha(NOMEACOES);
   ata.alvo = ata.ordem[Math.floor(Math.random() * ata.ordem.length)];
-  ata.tempo = TEMPO_ATA;
+  ata.tempo = duracaoAta();
   renderAta();
 }
 // durante a leitura o culto para: música, problemas e relógio congelam, e o computador vira só a ata
@@ -357,7 +358,7 @@ function renderAta(main) {
     main.innerHTML = `
       <h3>📜 Leitura da Ata · Nomeações</h3>
       <div class="ataIntro">
-        <p>A secretária vai ler as nomeações da ata. A cada nome que aparecer em cima, <b>ache ele na lista e toque</b> em até <b>${TEMPO_ATA} segundos</b>.</p>
+        <p>A secretária vai ler as nomeações da ata. A cada nome que aparecer em cima, <b>ache ele na lista e toque</b> em até <b>${duracaoAta()} segundos</b>.</p>
         <p>São ${RODADAS_ATA} nomes. Tocar no errado tira um pouco de paciência.</p>
         <p><b>⛔ Durante a leitura o culto para:</b> a música é desligada e você só sai do computador quando terminar.</p>
         <button class="ataComecar" data-ata-comecar>▶ Começar a leitura</button>
@@ -382,7 +383,7 @@ function renderAta(main) {
 function atualizaBarraAta() {
   const barra = document.getElementById('ataBarra');
   if (!barra) return;
-  const f = Math.max(0, ata.tempo / TEMPO_ATA);
+  const f = Math.max(0, ata.tempo / duracaoAta());
   barra.style.width = (f * 100) + '%';
   barra.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
 }

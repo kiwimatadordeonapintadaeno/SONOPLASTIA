@@ -90,13 +90,13 @@
   const abre = abreTela;
   abreTela = nome => {
     abre(nome);
-    if (nome === 'pc' && telaAberta === 'pc' && !modoTutorial && !modoAta && minuto > 6 && Math.random() < 0.3) setTimeout(() => telaAberta === 'pc' && abreAnuncio(), 700);
+    if (nome === 'pc' && telaAberta === 'pc' && !modoTutorial && !modoAta && minuto > 6 && !temItem('antivirus') && Math.random() < 0.3) setTimeout(() => telaAberta === 'pc' && abreAnuncio(), 700);
   };
   atualizacoes.push(dt => {
     if (telaAberta !== 'pc' || modoTutorial || modoAta || window.telaAzulAtiva) return;
     proxAnuncio -= dt;
     if (proxAnuncio <= 0) {
-      abreAnuncio();
+      if (!temItem('antivirus') || Math.random() < 0.2) abreAnuncio();   // loja: o antivírus bloqueia quase todos
       // mais pro fim do culto eles aparecem mais
       proxAnuncio = (7 + Math.random() * 9) * (minuto > 100 ? 0.65 : 1);
     }

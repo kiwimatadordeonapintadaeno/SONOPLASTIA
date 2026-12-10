@@ -17,6 +17,12 @@ const luz = new THREE.DirectionalLight(0xffffff, 0.45);
 luz.position.set(2, 6, 3);
 scene.add(luz);
 
+// ---------- Loja: moedas (ofertas) e itens comprados, salvos no navegador ----------
+let moedas = 0, compras = {};
+try { moedas = +localStorage.getItem('sono_moedas') || 0; compras = JSON.parse(localStorage.getItem('sono_loja') || '{}') || {}; } catch (e) {}
+const temItem = id => !!compras[id];
+function salvaLoja() { try { localStorage.setItem('sono_moedas', moedas); localStorage.setItem('sono_loja', JSON.stringify(compras)); } catch (e) {} }
+
 const mats = {};
 function mat(c) { return mats[c] || (mats[c] = new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 })); }
 function box(w, h, d, m, x, y, z, parent = scene) {

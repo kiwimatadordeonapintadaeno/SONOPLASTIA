@@ -31,9 +31,10 @@ const DURACAO_ORACAO = 12;
 function iniciaPausaOracao() {
   if (pausaOracaoAtiva || estado !== 'jogando') return;
   pausaOracaoAtiva = true;
-  pausaOracaoRestante = DURACAO_ORACAO;
+  const duracao = DURACAO_ORACAO * (temItem('oracao') ? 2 : 1);   // loja: Culto de Vigília
+  pausaOracaoRestante = duracao;
   document.getElementById('pausaOracao').classList.add('visivel');
-  document.getElementById('pausaOracaoTempo').textContent = DURACAO_ORACAO;
+  document.getElementById('pausaOracaoTempo').textContent = duracao;
   aviso('🙏 Momento de oração! Todos foram orar nos bancos.');
 }
 // o desafio do halter (o marombeiro atrás da mesa) fica em halter.js

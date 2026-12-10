@@ -67,8 +67,8 @@ let halterAtivo = false;
   window.iniciaDesafioHalter = () => {
     if (halterAtivo || estado !== 'jogando' || pausaOracaoAtiva || modoAta || modoTutorial) return;
     halterAtivo = true; fase = 'subindo'; t = 0; sub = 0; reps = 0; pos = 0; emCima = false;
-    meta = 5 + Math.floor(Math.random() * 3);
-    tempoTotal = tempo = 7 + meta * 1.7;
+    meta = 5 + Math.floor(Math.random() * 3) - (temItem('whey') ? 2 : 0);   // loja: Whey Protein
+    tempoTotal = tempo = 7 + meta * 1.7 + (temItem('whey') ? 3 : 0);
     marombeiro.visible = true;
     diz('E aí, frango! 😏');
     bip(110, 0.18, 0.2, 'sawtooth'); setTimeout(() => bip(165, 0.16, 0.2, 'sawtooth'), 160);

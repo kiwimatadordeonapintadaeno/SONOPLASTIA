@@ -137,7 +137,7 @@
       aviso(fechado > 0.5 ? 'A janela está fechada.' : 'Lá fora só tem a rua... por enquanto.');
       return;
     }
-    fechado = Math.min(1, fechado + 0.16);
+    fechado = Math.min(1, fechado + (temItem('tranca') ? 0.27 : 0.16));   // loja: alavanca lubrificada
     bip(260 + fechado * 420, 0.05, 0.1, 'square');
     desenhaJanela();
     if (fechado >= 1) fechaNaCara();
