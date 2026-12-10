@@ -409,7 +409,11 @@ function abreTela(nome) {
   telaAberta = nome;
   $(nome).classList.add('aberta');
   if (nome === 'mixer') atualizaMixerUI();
-  if (nome === 'pc') { atualizaPCUI(); setTimeout(() => { const inp = $('inputBuscaHino'); if (inp) inp.focus(); }, 50); }
+  if (nome === 'pc') {
+    atualizaPCUI();
+    // no celular não foca a busca: o teclado virtual cobriria a tela inteira
+    if (!modoMobile()) setTimeout(() => { const inp = $('inputBuscaHino'); if (inp) inp.focus(); }, 50);
+  }
   atualizaSetas();
 }
 function fechaTelas() {
@@ -430,8 +434,8 @@ addEventListener('keydown', e => {
 });
 
 const ray = new THREE.Raycaster(), ponteiro = new THREE.Vector2();
-function alvoEm(e) {
-  ponteiro.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+function alvoNoPonto(x, y) {
+  ponteiro.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ponteiro, camera);
   for (const h of ray.intersectObjects(clicaveis, true)) {
     let o = h.object;
@@ -440,7 +444,17 @@ function alvoEm(e) {
   }
   return null;
 }
-renderer.domElement.addEventListener('pointerdown', e => {
+// no celular o dedo é impreciso: se não acertar nada, procura em volta do toque
+const RAIO_TOQUE = [[0, 0], [18, 0], [-18, 0], [0, 18], [0, -18], [13, 13], [-13, 13], [13, -13], [-13, -13], [30, 0], [-30, 0], [0, 30], [0, -30]];
+function alvoEm(e) {
+  if (!modoMobile()) return alvoNoPonto(e.clientX, e.clientY);
+  for (const [dx, dy] of RAIO_TOQUE) {
+    const o = alvoNoPonto(e.clientX + dx, e.clientY + dy);
+    if (o) return o;
+  }
+  return null;
+}
+function usaObjeto(e) {
   if (estado !== 'jogando' || telaAberta || Math.abs(alvo - atual) > 0.05) return;
   const o = alvoEm(e);
   if (!o) return;
@@ -456,12 +470,31 @@ renderer.domElement.addEventListener('pointerdown', e => {
   else if (a === 'npc') clicaNPC(d);
   else if (a === 'estojo') { if (passos === 1) entregaCaneta(); else aviso('Vire para o computador para pegar uma caneta.'); }
   else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }
+}
+// PC: clique age na hora. Celular: toque age ao soltar; deslizar pro lado gira a câmera.
+let toqueInicio = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!modoMobile()) { usaObjeto(e); return; }
+  toqueInicio = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
 });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!modoMobile() || !toqueInicio || toqueInicio.id !== e.pointerId) return;
+  const ini = toqueInicio; toqueInicio = null;
+  const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4 && performance.now() - ini.t < 700) {
+    girar(dx > 0 ? 1 : -1);   // arrasta pra direita = olha pra esquerda
+  } else if (Math.hypot(dx, dy) < 16) {
+    usaObjeto({ clientX: ini.x, clientY: ini.y });
+  }
+});
+renderer.domElement.addEventListener('pointercancel', () => { toqueInicio = null; });
 renderer.domElement.addEventListener('pointermove', e => {
+  if (modoMobile()) return;
   renderer.domElement.style.cursor = estado === 'jogando' && !telaAberta && alvoEm(e) ? 'pointer' : 'default';
 });
 
 $('btnComecar').addEventListener('click', () => {
+  if (typeof entraTelaCheia === 'function') entraTelaCheia();
   $('inicio').classList.remove('aberta');
   iniciaContagemRegressiva(false);
 });

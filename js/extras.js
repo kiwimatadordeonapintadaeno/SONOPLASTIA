@@ -11,7 +11,7 @@ const overlayExtra = document.createElement('div');
 overlayExtra.id = 'eventoExtra';
 overlayExtra.innerHTML = `
   <div id="pausaOracao"><strong>PAUSA DA ORAÇÃO</strong><span id="pausaOracaoTempo">7</span><small>O culto está em pausa. Respire um pouco.</small></div>
-  <div id="desafioHalter"><strong>💪 HORA DO HALTER!</strong><p>Arraste o mouse para cima e para baixo para completar as repetições.</p><div class="halterIcon">🏋️</div><b id="contadorHalter">0 / 0</b><small>Movimentos: cima e baixo</small></div>
+  <div id="desafioHalter"><strong>💪 HORA DO HALTER!</strong><p>Arraste <span class="soPC">o mouse</span><span class="soMobile">o dedo</span> para cima e para baixo para completar as repetições.</p><div class="halterIcon">🏋️</div><b id="contadorHalter">0 / 0</b><small>Movimentos: cima e baixo</small></div>
 </div>`;
 document.body.appendChild(overlayExtra);
 

@@ -43,6 +43,8 @@
     if (mod === MODS[3]) proxProjetorFalha = Math.min(proxProjetorFalha, minuto + 22);
     bate -= dt;
     if ((emSurto || paciencia < 35) && bate <= 0) { bip(62,.14,.5,'sine'); setTimeout(() => bip(55,.14,.35,'sine'), 160); bate = paciencia < 20 ? .5 : .85; }
-    placar.textContent = `${Math.round(pontos)} pts · combo ×${combo} · recorde ${recorde}`;
+    placar.textContent = modoMobile()
+      ? `${Math.round(pontos)} pts${combo > 1 ? ` · ×${combo}` : ''}`
+      : `${Math.round(pontos)} pts · combo ×${combo} · recorde ${recorde}`;
   });
 })();

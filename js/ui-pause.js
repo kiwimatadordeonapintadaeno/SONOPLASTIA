@@ -49,7 +49,7 @@ function renderPauseConteudo() {
         <button class="btnMute ${tremorCamera ? 'ativo' : 'mutado'}" id="cfgTremorBtn">${tremorCamera ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
       <div class="cfgLinha">
-        <span>🖱️ Efeito ao clicar com o mouse</span>
+        <span><span class="soPC">🖱️ Efeito ao clicar com o mouse</span><span class="soMobile">👆 Efeito ao tocar na tela</span></span>
         <button class="btnMute ${efeitoCliqueMouse ? 'ativo' : 'mutado'}" id="cfgCliqueBtn">${efeitoCliqueMouse ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
       <button class="menuBtn" data-voltar-pause style="margin-top:6px">← Voltar ao Pause</button>

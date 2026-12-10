@@ -2,7 +2,10 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#07080f">
 <title>Sonoplastia</title>
 <meta name="claude:search" content="Jogo 3D low poly de sobrevivência no estilo FNAF dentro da cabine de som de uma igreja. O jogador gira entre a mesa do computador, a mesa de som com vista para os bancos e o telão, e uma parede com carregador de pilhas, atendendo pedidos da programação do culto das 20:00 às 22:30.">
 <style>
@@ -255,14 +258,113 @@
     65%{opacity:1;transform:translate(-50%,-50%) scale(1.05) rotate(-3deg)}
     100%{opacity:0;transform:translate(-50%,-58%) scale(.9) rotate(4deg)}
   }
+
+  /* ================= PC x Celular ================= */
+  body.mobile .soPC, body:not(.mobile) .soMobile, body:not(.retrato) .soRetrato{display:none!important}
+  .capa .atalhos{font-size:13px;opacity:.85;margin:6px 0 0}
+  .seta kbd{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);font:700 11px ui-monospace,monospace;color:#fff;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);border-radius:4px;padding:1px 6px}
+
+  /* PC: realces de mouse */
+  body.pc .seta:hover{background:#fff;transform:translateY(-50%) scale(1.06)}
+  body.pc .lista button:hover{border-color:#1f4e8c}
+
+  /* ---------- Celular ---------- */
+  body.mobile{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);overscroll-behavior:none}
+  body.mobile canvas{touch-action:none}
+  body.mobile .seta{width:54px;height:54px;opacity:.82;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+  body.mobile .seta svg{width:26px;height:26px}
+  body.mobile #esq{left:calc(8px + var(--sl))}
+  body.mobile #dir{right:calc(8px + var(--sr))}
+
+  /* linha 1: paciência | pontos | pause */
+  body.mobile #pac{left:calc(10px + var(--sl));top:calc(8px + var(--st));width:38vw;font-size:11px}
+  body.mobile #pac .trilho{height:8px;margin-top:3px}
+  body.mobile #pontos{top:calc(10px + var(--st));bottom:auto;font-size:12px}
+  body.mobile #btnPauseHud{right:calc(8px + var(--sr));top:calc(6px + var(--st));padding:0;width:44px;height:36px;font-size:0;border-radius:10px}
+  body.mobile #btnPauseHud::before{content:"";display:block;width:12px;height:14px;margin:auto;border-left:4px solid #fff;border-right:4px solid #fff;box-sizing:border-box}
+  /* linha 2: no ar | pilha na mão */
+  body.mobile #noArHud{left:calc(10px + var(--sl));top:calc(38px + var(--st));font-size:11px;padding:4px 8px;max-width:56vw}
+  body.mobile #mao{right:calc(8px + var(--sr));top:calc(48px + var(--st));font-size:11.5px;padding:5px 9px}
+  /* linha 3: povo | telão em miniatura */
+  body.mobile #povo{left:calc(10px + var(--sl));top:calc(68px + var(--st));font-size:11px;max-width:52vw;padding:3px 8px}
+  body.mobile #mini{right:calc(8px + var(--sr));top:calc(82px + var(--st));width:30vw;border-width:2px}
+  body.mobile #alerta{top:calc(98px + var(--st));left:calc(8px + var(--sl));right:calc(30vw + 20px);transform:none;font-size:12px;padding:4px 8px}
+  body.mobile #aviso{top:calc(46px + var(--st));font-size:12.5px;padding:7px 13px;max-width:90vw;z-index:9}
+  body.mobile #jcombo{right:calc(10px + var(--sr));top:40%;font-size:12px}
+  body.mobile #jcombo b{font-size:38px}
+  body.mobile .floatPop{font-size:16px}
+
+  /* rodapé: pedidos | relógio */
+  body.mobile #tarefas{left:calc(8px + var(--sl));bottom:calc(8px + var(--sb));max-width:calc(100% - 132px - var(--sl) - var(--sr));font-size:12px;max-height:38vh;overflow:hidden}
+  body.mobile #tarefas:not(:empty){padding:6px 8px}
+  body.mobile .tag{font-size:9px}
+  body.mobile #relogio{right:calc(6px + var(--sr));bottom:calc(6px + var(--sb));padding:5px 8px}
+  body.mobile #hora{font-size:28px}
+  body.mobile #relogio small{font-size:10px;letter-spacing:.06em}
+  body.mobile #micsHud{flex-direction:column;align-items:flex-end;gap:1px;font-size:11px}
+
+  body.mobile .balao{font-size:12.5px;max-width:min(240px,58vw);padding:7px 10px}
+  body.mobile .rotulo{font-size:12px}
+  body.mobile #socoMao{width:min(180px,40vw)}
+
+  /* paisagem com pouca altura (celular deitado) */
+  body.mobile.baixa #povo{display:none}
+  body.mobile.baixa #mini{top:calc(46px + var(--st));width:20vw}
+  body.mobile.baixa #mao{top:calc(6px + var(--st));right:calc(60px + var(--sr))}
+  body.mobile.baixa #alerta{top:auto;bottom:calc(8px + var(--sb));left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:34vw;font-size:11px}
+  body.mobile.baixa #tarefas{max-width:30vw;max-height:46vh}
+  body.mobile.baixa #jcombo{top:30%}
+
+  /* janelas ocupam a tela toda no celular */
+  body.mobile .tela{padding:0}
+  body.mobile .janela{width:100%;height:100%;max-height:none;border-radius:0;padding-bottom:var(--sb)}
+  body.mobile .barra{padding:calc(8px + var(--st)) calc(12px + var(--sr)) 8px calc(12px + var(--sl))}
+  body.mobile .fechar{width:44px;height:36px;font-size:18px}
+  body.mobile #pc .janela{height:100%;max-height:none}
+  body.mobile.baixa .pcMain h3{display:none}
+  body.mobile.baixa .pcMain{padding:10px 12px}
+  body.mobile .lista button{padding:12px;font-size:14.5px}
+  body.mobile .buscaInput{font-size:16px} /* 16px evita o zoom automático do iPhone */
+  body.mobile .sugChip{padding:6px 12px;font-size:13px}
+  body.mobile.paisagem .pcLayout{grid-template-columns:150px 1fr}
+  body.mobile.paisagem .pcNavBtn{padding:9px 8px;font-size:13px}
+  body.mobile.baixa .pcSideStatus{display:none}
+  body.mobile.retrato .pcLayout{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  body.mobile.retrato .pcSidebar{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #c5cedb;padding:8px}
+  body.mobile.retrato .pcNavBtn{width:auto;flex:1;justify-content:center;padding:10px 6px;font-size:13px}
+  body.mobile.retrato #boxProjetorFalhaSide{flex-basis:100%}
+  body.mobile.retrato .pcSideStatus{display:none}
+
+  /* mesa de som: canais esticam e faders ficam fáceis de arrastar */
+  body.mobile .mesa{justify-content:center}
+  body.mobile .canais{flex:1;align-items:stretch;padding:10px calc(6px + var(--sr)) 12px calc(6px + var(--sl))}
+  body.mobile .canal{flex:1;min-width:0;justify-content:center}
+  body.mobile .canal input{touch-action:none;width:48px;height:min(260px,46vh)}
+  body.mobile.baixa .canal input{height:max(120px,calc(100vh - 210px))}
+  body.mobile.baixa .dica{display:none}
+  body.mobile .btnMute{padding:8px 10px;font-size:12px;min-width:72px}
+
+  /* pause e capa */
+  body.mobile .menuPauseBox{justify-content:flex-start}
+  body.mobile .menuPauseBody{max-width:460px;width:100%;margin:0 auto;box-sizing:border-box;overflow-y:auto}
+  body.mobile .menuBtn{padding:14px 16px}
+  body.mobile .cfgLinha input[type="range"]{width:110px}
+  body.mobile .capa{overflow-y:auto;place-items:start center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb))}
+  body.mobile .capa .caixa{margin:auto 0}
+  body.mobile .capa h1{font-size:26px}
+  body.mobile .capa p, body.mobile .capa ul{font-size:13px}
+  body.mobile .capa button{width:100%;max-width:340px;padding:15px 20px}
+  body.mobile #desafioHalter{width:min(340px,88vw)}
 </style>
 </head>
 <body>
 <button class="seta" id="esq" aria-label="Girar para a esquerda">
   <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+  <kbd class="soPC">A</kbd>
 </button>
 <button class="seta" id="dir" aria-label="Girar para a direita">
   <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+  <kbd class="soPC">D</kbd>
 </button>
 
 <div id="hud">
@@ -302,11 +404,14 @@
   <h1>Sonoplastia</h1>
   <p>Você é o sonoplasta do culto. Sobreviva das <b>20:00 às 22:30</b> mantendo a qualidade do som e a paciência da igreja.</p>
   <ul>
-    <li><b>Setas</b> (ou A/D) giram pros 3 lados da cabine.</li>
+    <li class="soPC"><b>Setas</b> da tela, <b>A/D</b> ou <b>←/→</b> giram pros 3 lados da cabine. <b>1/2/3</b> vão direto pra cada lado.</li>
+    <li class="soMobile"><b>Deslize o dedo</b> pro lado ou toque nas <b>setas</b> pra girar pros 3 lados da cabine.</li>
     <li><b>Frente (Mesa de som):</b> ligue o <b>microfone</b> certo de quem vai falar, abaixe a música na <b>pregação</b> e corte <b>microfonia/interferência</b> rápido.</li>
     <li><b>Esquerda (Computador):</b> navegue nas abas de <b>Músicas</b> (já projeta a letra e toca junto!), <b>Vídeos</b> e <b>Aberturas</b>.</li>
     <li><b>Direita (Pilhas):</b> pegue pilhas na caixa aberta, carregue e tire antes de explodir. Elas só gastam carga quando estão no microfone.</li>
   </ul>
+  <p class="atalhos soPC">⌨️ <b>Espaço</b> abre a mesa de som ou o computador · <b>P</b>/<b>Esc</b> pausa</p>
+  <p class="atalhos soMobile soRetrato">📱 Dica: com o celular deitado (na horizontal) você enxerga mais.</p>
   <button id="btnComecar">Começar o culto</button>
 </div></div>
 <div class="tela capa" id="fim"><div class="caixa">
@@ -318,6 +423,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/base.js"></script>
+<script src="js/dispositivo.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/salao.js"></script>
 <script src="js/telao.js"></script>

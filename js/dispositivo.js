@@ -1,0 +1,53 @@
+// ================= Dispositivo: detecta celular ou PC e adapta o jogo =================
+// No celular: HUD compacto, deslizar o dedo pra girar, toque com tolerância e menos peso gráfico.
+// No PC: HUD completo e atalhos de teclado.
+// Para testar, dá pra forçar o modo com ?modo=mobile ou ?modo=pc no endereço.
+const modoForcado = new URLSearchParams(location.search).get('modo');
+const ehToque = modoForcado
+  ? modoForcado === 'mobile'
+  : matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
+
+function modoMobile() { return ehToque; }
+
+function aplicaModoDispositivo() {
+  const b = document.body;
+  b.classList.toggle('mobile', ehToque);
+  b.classList.toggle('pc', !ehToque);
+  const retrato = innerHeight > innerWidth;
+  b.classList.toggle('retrato', retrato);
+  b.classList.toggle('paisagem', !retrato);
+  b.classList.toggle('baixa', innerHeight < 500);
+  // celular: resolução um pouco menor pra rodar liso e gastar menos bateria
+  renderer.setPixelRatio(Math.min(devicePixelRatio, ehToque ? 1.5 : 2));
+  if (typeof ajustaCamera === 'function') ajustaCamera();
+}
+aplicaModoDispositivo();
+addEventListener('resize', aplicaModoDispositivo);
+addEventListener('orientationchange', () => setTimeout(aplicaModoDispositivo, 150));
+
+// Tela cheia no celular ao começar (esconde a barra do navegador)
+function entraTelaCheia() {
+  if (!ehToque || document.fullscreenElement) return;
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (req) { try { const p = req.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+}
+
+// ---------- Atalhos de teclado (PC) ----------
+addEventListener('keydown', e => {
+  if (typeof estado === 'undefined' || estado !== 'jogando' || telaAberta) return;
+  if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  // 1, 2, 3 vão direto pra cada lado
+  const destino = { '1': 1, '2': 0, '3': -1 }[e.key];
+  if (destino !== undefined) {
+    for (let i = 0; i < 2 && passos !== destino; i++) girar(destino > passos ? 1 : -1);
+    return;
+  }
+  // Espaço / E abre o que está na sua frente
+  if (e.key === ' ' || e.key === 'e' || e.key === 'E') {
+    e.preventDefault();
+    if (Math.abs(alvo - atual) > 0.05) return;
+    if (passos === 0) abreTela('mixer');
+    else if (passos === 1) abreTela('pc');
+  }
+});
