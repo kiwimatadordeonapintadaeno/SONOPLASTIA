@@ -127,7 +127,7 @@ function dispensaNPC(npc, fala) {
 
 function clicaNPC(npc) {
   const t = npc.tarefa;
-  if (t.tipo === 'caneta' && !t.feita) { aviso('Pegue a caneta no estojo da mesa do computador!'); return; }
+  if (t.tipo === 'caneta' && !t.feita) { aviso('Pegue a caneta no estojo da mesa de som!'); return; }
   if (t.tipo !== 'pilha' || t.feita) return;
   if (!mao) { aviso('Você não tem pilha na mão. Pegue no carregador (parede da direita).'); erroSom(); return; }
   const m = mics[t.mic];

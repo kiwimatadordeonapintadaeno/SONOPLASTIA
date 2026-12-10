@@ -170,7 +170,7 @@
 
   elMixer.addEventListener('input', () => {
     const todos67 = CANAIS.every(([id]) => Math.round(niveis[id]) === 67);
-    if (todos67 && !estava67 && !rodando && estado === 'jogando' && !modoTutorial) dispara();
+    if (todos67 && !estava67 && !rodando && estado === 'jogando' && !modoTutorial && !window.modoCoop) dispara();
     estava67 = todos67;
   });
   window._segredo67 = { dispara, info: () => ({ vezes, rodando, figura: figura.visible, y: figura.position.y }) };

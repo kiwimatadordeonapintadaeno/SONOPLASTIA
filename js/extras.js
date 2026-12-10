@@ -44,7 +44,7 @@ function pedeCaneta() {
   const pessoa = { nome: 'Irmão visitante', camisa: 0x477b9b, pele: 0xb9825c, cabelo: 0x30251d };
   const tarefa = { tipo: 'caneta', texto: 'Você pode me emprestar uma caneta, por favor?', chave: 'CANETA', feita: false };
   pedidoCanetaNPC = chamaNPC(pessoa, tarefa);
-  aviso('✏️ Alguém está pedindo uma caneta. Vá até o estojo na mesa do computador.');
+  aviso('✏️ Alguém está pedindo uma caneta. Pegue no estojo da mesa de som.');
 }
 function resetaEventosExtras() {
   pausaOracaoAtiva = false; pausaOracaoRestante = 0;
@@ -67,6 +67,10 @@ function entregaCaneta() {
 }
 
 atualizacoes.push(dt => {
+  if (window.modoCoop) {   // online: só o pedido de caneta, e quem sorteia é o anfitrião
+    if (!window.souConvidado && estado === 'jogando' && !pedidoCanetaNPC && minuto >= proxCaneta) { pedeCaneta(); proxCaneta = minuto + 24 + Math.random() * 28; }
+    return;
+  }
   if (pausaOracaoAtiva) { atualizaPausaOracao(dt); return; }
   if (estado !== 'jogando') return;
   if (minuto >= proxPausaOracao) { iniciaPausaOracao(); return; }

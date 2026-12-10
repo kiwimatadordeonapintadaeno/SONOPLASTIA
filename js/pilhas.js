@@ -208,7 +208,7 @@ atualizacoes.push(dt => {
 
   // Garante que nunca falte pilha disponível: se a caixa esvaziar e ninguém estiver com pilha na mão, repõe após alguns segundos
   const semPilhasDisponiveis = estoqueCaixa.length === 0 && !mao && slots.every(s => s.estado === 'vazio');
-  if (semPilhasDisponiveis || (estoqueCaixa.length === 0 && !mao)) {
+  if (!window.souConvidado && (semPilhasDisponiveis || (estoqueCaixa.length === 0 && !mao))) {
     timerReabastecerCaixa += dt;
     if (timerReabastecerCaixa >= 5) {
       timerReabastecerCaixa = 0;
@@ -231,7 +231,7 @@ atualizacoes.push(dt => {
         s.excesso += dt;
         s.bipT -= dt;
         if (s.bipT <= 0) { bip(1900, 0.06, 0.18); s.bipT = Math.max(0.1, 0.9 - s.excesso * 0.09); }
-        if (s.excesso >= TEMPO_EXPLODIR) explode(s);
+        if (s.excesso >= TEMPO_EXPLODIR && !window.souConvidado) explode(s);
       }
     }
     let cor = 0x333333, texto = 'vazio', classe = '';

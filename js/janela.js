@@ -196,6 +196,18 @@
     }, 3200);
   }
   window.jumpscareJanela = pegou;   // pra testes
+  // modo online: o anfitrião manda o estado da janela e o convidado copia
+  window._janelaRede = {
+    get: () => [ativo ? 1 : 0, +tHomem.toFixed(2), +fechado.toFixed(3)],
+    set: ([a, th, f]) => {
+      if (a && !ativo) aparece();
+      if (!a && ativo) { ativo = false; homemNaJanela = false; caindo = 0.001; }
+      tHomem = th;
+      if (Math.abs(f - fechado) > 0.02) { fechado = f; desenhaJanela(); }
+    },
+    puxa: f => { fechado = Math.max(fechado, f); desenhaJanela(); if (fechado >= 1 && ativo) fechaNaCara(); },
+    fechado: () => fechado,
+  };
 
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => {
@@ -211,7 +223,7 @@
     // depois de um tempo alguém abre a janela de novo pra ventilar
     if (!ativo && fechado > 0 && tReabre > 0) { tReabre -= dt; if (tReabre <= 0) tReabre = -1; }
     if (!ativo && fechado > 0 && tReabre < 0) { fechado = Math.max(0, fechado - dt * 0.8); desenhaJanela(); if (fechado === 0) tReabre = 0; }
-    if (!ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando) aparece();
+    if (!window.souConvidado && !ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando) aparece();
 
     if (caindo > 0) {                                  // cai depois que a janela fecha
       caindo += dt; corpo.position.y = -caindo * caindo * 4;
@@ -243,6 +255,6 @@
     tBate -= dt;
     if (tBate <= 0) { bip(95, 0.07, 0.3, 'square'); setTimeout(() => bip(85, 0.07, 0.25, 'square'), 140); tBate = tHomem > 8 ? 0.9 : 1.6; }
     if (tHomem > 5) perde(1.4 * dt);
-    if (tHomem > 9 + TEMPO_PEGA) pegou();
+    if (tHomem > 9 + TEMPO_PEGA && !window.souConvidado) window.jumpscareJanela();
   });
 })();
