@@ -34,14 +34,15 @@ const stats = {
 const PESSOAS = {
   diaconisa: { nome: 'Diaconisa Marta', camisa: 0x8c3b6b, saia: true, cabelo: 0x3b2414 },
   louvor:    { nome: 'Ana (louvor)', camisa: 0xd9a441, saia: true, pele: 0x8d5a3b },
-  anciao:    { nome: 'Ancião Jorge', camisa: 0x3b4a6b, cabelo: 0x9a9a9a, gravata: true },
+  anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
   diacono:   { nome: 'Diácono Paulo', camisa: 0x2f6f4f },
   cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
   // sempre é ela que pede a Adoração Infantil
   tia:       { nome: 'Tia Rute (infantil)', camisa: 0xf472b6, saia: true, cabelo: 0xb8893a, pele: 0xe0ac80 },
   // baixinha que pede a leitura da ata
-  secretaria: { nome: 'Irmã Dalva (secretária)', camisa: 0x8a6a35, saia: true, cabelo: 0xd8d8d8, pele: 0xf1c9a5, baixinha: true },
+  // na foto ela é achatada um pouco pra ficar baixinha
+  secretaria: { nome: 'Bia (secretária)', foto: 'bia', altFoto: 1.32, largFoto: 1.6 * PROP_HOMEM.bia },
 };
 
 function etapaCulto() {

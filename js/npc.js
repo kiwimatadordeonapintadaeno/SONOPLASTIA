@@ -4,7 +4,43 @@ const vagas = [{ x: -0.6, z: -2.25, npc: null }, { x: 0.75, z: -2.25, npc: null 
 const npcs = [];
 const vagaLivre = () => vagas.some(v => !v.npc);
 
+// personagens de foto: um painel recortado (pixelado) que sempre olha pra cabine
+const _texFotos = {};
+function modeloFoto(p) {
+  const g = new THREE.Group();
+  const mola = new THREE.Group(); g.add(mola); g.userData.mola = mola;   // pivô nos pés: pulinhos e squash
+  let t = _texFotos[p.foto];
+  if (!t) {
+    t = _texFotos[p.foto] = new THREE.TextureLoader().load(FOTOS_HOMEM[p.foto]);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  }
+  const alt = p.altFoto, larg = p.largFoto || alt * PROP_HOMEM[p.foto];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt),
+    new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
+  m.position.y = alt / 2; mola.add(m);
+  return g;
+}
+// anima o personagem de foto: pulinhos quando anda, respiração quando está parado
+function animaFoto(n, andando) {
+  const mola = n.grupo.userData.mola; if (!mola) return;
+  mola.rotation.y = -n.grupo.rotation.y;            // sempre de frente pra câmera
+  const t = performance.now() / 1000;
+  if (andando) {
+    const fase = (t * 5.2 + n.fasePulo) % 1, salto = Math.sin(fase * Math.PI);   // um pulinho por passo
+    n.grupo.position.y = salto * 0.11;
+    const ch = fase < 0.18 ? 1 - fase / 0.18 : 0;   // amassa quando encosta no chão
+    const e = 1 + salto * 0.07 - ch * 0.12;
+    mola.scale.set(1 / Math.sqrt(e), e, 1);
+    mola.rotation.z = Math.sin(t * 2.6 * Math.PI + n.fasePulo * 6) * 0.05;
+  } else {
+    const e = 1 + Math.sin(t * 2.2 + n.fasePulo * 6) * 0.015;
+    mola.scale.set(1 / Math.sqrt(e), e, 1);
+    mola.rotation.z = 0;
+  }
+}
+
 function modeloPessoa(p) {
+  if (p.foto) return modeloFoto(p);
   const g = new THREE.Group();
   const pele = mat(p.pele || 0xc68a5e);
   const calca = p.saia ? mat(p.camisa) : mat(0x2b2b33);
@@ -33,7 +69,8 @@ function chamaNPC(pessoa, tarefa) {
   scene.add(grupo);
   const balao = document.createElement('div'); balao.className = 'balao';
   document.getElementById('hud').appendChild(balao);
-  const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0, escala: pessoa.baixinha ? .74 : 1 };
+  const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0, escala: pessoa.baixinha ? .74 : 1, fasePulo: Math.random(),
+    altBalao: pessoa.foto ? pessoa.altFoto + 0.18 : null };
   grupo.scale.setScalar(npc.escala);
   vaga.npc = npc;
   clicavel(grupo, 'npc', npc);
@@ -94,9 +131,11 @@ atualizacoes.push(dt => {
         if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
         else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
         g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
+        animaFoto(n, true);
       } else if (n.orando) {
         g.position.y = -0.3;             // ajoelhado
         g.rotation.y = Math.PI;          // virado pro altar
+        animaFoto(n, false);
       } else {
         n.rota = null; g.rotation.y = 0; // voltou pra cabine
       }
@@ -110,8 +149,10 @@ atualizacoes.push(dt => {
       g.position.z += Math.sign(dz) * Math.min(Math.abs(dz), passo);
       g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
       g.rotation.y = n.saindo ? Math.PI : 0;
+      animaFoto(n, true);
     } else {
       g.position.y = 0;
+      animaFoto(n, false);
       if (!n.saindo) n.chegou = true;
     }
     if (n.saindo && Math.abs(dz) <= 0.01) {
@@ -128,7 +169,7 @@ atualizacoes.push(dt => {
     const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';
     if (mostra) {
-      _cab.set(g.position.x, 1.95 * n.escala + .05, g.position.z);
+      _cab.set(g.position.x, n.altBalao || 1.95 * n.escala + .05, g.position.z);
       const p = naTela(_cab);
       n.balao.style.left = p.x + 'px'; n.balao.style.top = p.y + 'px';
       let txt = n.fala ? n.fala : formataFalaNPC(n.tarefa.texto, n.tarefa.chave);
