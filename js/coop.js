@@ -16,7 +16,7 @@
   // Os dois se conectam num servidor público de mensagens (MQTT por WebSocket, igual um site normal),
   // então funciona mesmo em rede de celular/roteador que bloqueia conexão direta.
   const mBroker = location.search.match(/broker=([^&]+)/);
-  const BROKERS = mBroker ? [decodeURIComponent(mBroker[1])] : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const BROKERS = mBroker ? decodeURIComponent(mBroker[1]).split(',') : ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   function carregaMqtt() {
     return new Promise((ok, erro) => {
       if (window.mqtt) return ok();
@@ -33,70 +33,102 @@
       cli.once('connect', () => { clearTimeout(t); ok(cli); });
     });
   }
+  const VERSAO_REDE = 3;   // muda quando o jeito de conversar muda: versões diferentes não se misturam
   async function redeMqtt(codigo, souAnfitriao, h) {
     await carregaMqtt();
     const eu = Math.random().toString(36).slice(2, 10);
-    const base = 'sonoplastia-coop-v1/' + codigo, T = { sala: base + '/sala', h: base + '/h', g: base + '/g' };
-    let cli = null, par = null, ultimo = Date.now(), fechado = false;
-    const envia = (topico, o, opts) => { if (cli && !fechado) cli.publish(topico, JSON.stringify({ de: eu, ...o }), opts || {}); };
+    const base = 'sonoplastia-coop-v' + VERSAO_REDE + '/' + codigo, T = { sala: base + '/sala', h: base + '/h', g: base + '/g' };
+    let cli = null, par = null, ultimo = Date.now(), fechado = false, avisouAberto = false;
+    const conexoes = [];
+    const serv = BROKERS.map(() => '⏳');
+    const mostraServ = () => h.servidores && h.servidores(serv);
+    mostraServ();
+    const pub = (c, topico, o, opts) => { try { c.publish(topico, JSON.stringify({ de: eu, v: VERSAO_REDE, ...o }), opts || {}); } catch (e) {} };
+    const envia = (topico, o, opts) => { if (cli && !fechado) pub(cli, topico, o, opts); };
     const meuTopico = souAnfitriao ? T.g : T.h, topicoDele = souAnfitriao ? T.h : T.g;
-    const recebeu = (topico, buf) => {
+    const fechaOutras = fica => conexoes.forEach(c => {
+      if (c === fica) return;
+      if (souAnfitriao) { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} }
+      setTimeout(() => c.end(true), 300);
+    });
+    const recebeu = c => (topico, buf) => {
+      if (fechado) return;
       const txt = buf.toString();
-      if (topico === T.sala) { if (!souAnfitriao && par && !txt) { fechado = true; h.caiu(); } return; }
+      if (topico === T.sala) { if (!souAnfitriao && par && c === cli && !txt) { fechado = true; h.caiu(); } return; }
       if (topico !== topicoDele || !txt) return;
       let d; try { d = JSON.parse(txt); } catch (e) { return; }
       if (d.de === eu) return;
       if (souAnfitriao && d.oi) {
-        if (!par || par === d.de) { par = d.de; ultimo = Date.now(); envia(T.g, { oiVolta: true, para: d.de }); h.conectou(); }
-        else envia(T.g, { cheia: true, para: d.de });
+        if (d.v !== VERSAO_REDE) { pub(c, T.g, { versao: true, para: d.de }); return; }
+        if (!par) { par = d.de; cli = c; ultimo = Date.now(); fechaOutras(c); pub(c, T.g, { oiVolta: true, para: d.de }); h.conectou(); }
+        else if (par === d.de) pub(c, T.g, { oiVolta: true, para: d.de });
+        else pub(c, T.g, { cheia: true, para: d.de });
         return;
       }
       if (!souAnfitriao && d.para === eu) {
-        if (d.cheia) { h.erro('cheia'); return; }
+        if (d.cheia) { fechado = true; h.erro('cheia'); return; }
+        if (d.versao) { fechado = true; h.erro('versao'); return; }
         if (d.oiVolta && !par) { par = d.de; ultimo = Date.now(); h.conectou(); }
         return;
       }
-      if (d.de !== par) return;
+      if (d.de !== par || c !== cli) return;
       ultimo = Date.now();
       if (d.tchau) { fechado = true; h.caiu(); return; }
       if (d.m) h.msg(d.m);
     };
+    const conecta = (url, i, will) => conectaBroker(url, will).then(c => {
+      if (fechado) { c.end(true); return null; }
+      serv[i] = '✅'; mostraServ(); conexoes.push(c); return c;
+    }).catch(() => { serv[i] = '❌'; mostraServ(); return null; });
+
     if (souAnfitriao) {
-      for (const url of BROKERS) { try { cli = await conectaBroker(url, { topic: T.sala, payload: '', retain: true, qos: 0 }); break; } catch (e) {} }
-      if (!cli) throw new Error('Não deu pra conectar no servidor. Confere a internet.');
-      const ocupada = await new Promise(ok => {
-        let achou = false;
-        const f = (t, p) => { if (t === T.sala && p.length) achou = true; };
-        cli.on('message', f);
-        cli.subscribe(T.sala, () => setTimeout(() => { cli.removeListener('message', f); ok(achou); }, 1200));
-      });
-      if (ocupada) { cli.end(true); h.erro('ocupado'); return null; }
-      cli.on('message', recebeu);
-      cli.unsubscribe(T.sala);
-      cli.subscribe(T.h, () => { envia(T.sala, { aberta: true }, { retain: true }); h.aberto(); });
+      // abre a sala em TODOS os servidores que conectarem: o convidado acha em qualquer um que ele também alcance
+      const prontos = BROKERS.map((url, i) => conecta(url, i, { topic: T.sala, payload: '', retain: true, qos: 0 }).then(c => new Promise(ok => {
+        if (!c) return ok(false);
+        let ocupada = false;
+        const f = (t, p) => { if (t === T.sala && p.length) ocupada = true; };
+        c.on('message', f);
+        c.subscribe(T.sala, () => setTimeout(() => {
+          c.removeListener('message', f);
+          if (fechado) return ok(false);
+          if (ocupada) { fechado = true; conexoes.forEach(x => x.end(true)); h.erro('ocupado'); return ok(false); }
+          c.unsubscribe(T.sala);
+          c.on('message', recebeu(c));
+          c.subscribe(T.h, () => {
+            pub(c, T.sala, { aberta: true }, { retain: true });
+            if (!avisouAberto) { avisouAberto = true; h.aberto(); }
+            ok(true);
+          });
+        }, 1200));
+      })));
+      Promise.all(prontos).then(r => { if (!r.some(Boolean) && !fechado) { fechado = true; h.erro('rede'); } });
     } else {
       // procura a sala em todos os servidores ao mesmo tempo
-      const clientes = [];
       const achado = await new Promise(ok => {
-        let fim = false;
+        let fim = false, tentados = 0;
         const acabou = r => { if (!fim) { fim = true; ok(r); } };
-        setTimeout(() => acabou(null), 9000);
-        BROKERS.forEach(url => conectaBroker(url, { topic: T.h, payload: JSON.stringify({ de: eu, tchau: true }), qos: 0 }).then(c => {
-          if (fim) { c.end(true); return; }
-          clientes.push(c);
-          c.on('message', (t, p) => { if (t === T.sala && p.length) acabou(c); });
+        setTimeout(() => acabou(null), 10000);
+        BROKERS.forEach((url, i) => conecta(url, i, { topic: T.h, payload: JSON.stringify({ de: eu, tchau: true }), qos: 0 }).then(c => {
+          tentados++;
+          if (!c) { if (tentados === BROKERS.length && !conexoes.length) acabou(null); return; }
+          c.on('message', (t, p) => {
+            if (t !== T.sala || !p.length) return;
+            let d = {}; try { d = JSON.parse(p.toString()); } catch (e) {}
+            acabou({ c, v: d.v });
+          });
           c.subscribe(T.sala);
-        }).catch(() => {}));
+        }));
       });
-      clientes.forEach(c => { if (c !== achado) c.end(true); });
-      if (!achado) { h.erro(clientes.length ? 'naoachou' : 'rede'); return null; }
-      cli = achado;
-      cli.on('message', recebeu);
+      if (!achado) { fechado = true; conexoes.forEach(c => c.end(true)); h.erro(conexoes.length ? 'naoachou' : 'rede'); return null; }
+      if (achado.v !== VERSAO_REDE) { fechado = true; conexoes.forEach(c => c.end(true)); h.erro('versao'); return null; }
+      cli = achado.c;
+      fechaOutras(cli);
+      cli.on('message', recebeu(cli));
       cli.subscribe(T.g, () => {
         let tentativas = 0;
         const oi = setInterval(() => {
           if (par || fechado) { clearInterval(oi); return; }
-          if (++tentativas > 10) { clearInterval(oi); h.erro('rede'); return; }
+          if (++tentativas > 10) { clearInterval(oi); fechado = true; h.erro('rede'); return; }
           envia(T.h, { oi: true });
         }, 1200);
         envia(T.h, { oi: true });
@@ -107,16 +139,17 @@
       if (fechado) { clearInterval(vida); return; }
       if (par) { envia(meuTopico, { ping: 1 }); if (Date.now() - ultimo > 12000) { fechado = true; clearInterval(vida); h.caiu(); } }
     }, 2500);
-    addEventListener('beforeunload', () => { envia(meuTopico, { tchau: true }); if (souAnfitriao) envia(T.sala, {}, { retain: true }); });
+    addEventListener('beforeunload', () => {
+      if (cli) pub(cli, meuTopico, { tchau: true });
+      if (souAnfitriao) conexoes.forEach(c => { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} });
+    });
     return {
       manda: m => { if (par) envia(meuTopico, { m }); },
       fecha: () => {
-        if (fechado) return; fechado = true; clearInterval(vida);
-        if (cli) {
-          cli.publish(meuTopico, JSON.stringify({ de: eu, tchau: true }));
-          if (souAnfitriao) cli.publish(T.sala, '', { retain: true });
-          setTimeout(() => cli.end(), 300);
-        }
+        if (fechado && !conexoes.length) return;
+        fechado = true; clearInterval(vida);
+        if (cli && par) pub(cli, meuTopico, { tchau: true });
+        conexoes.forEach(c => { if (souAnfitriao) { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} } setTimeout(() => c.end(), 300); });
       },
     };
   }
@@ -153,6 +186,7 @@
     <div id="coopEspera" style="display:none">
       <div class="coopCodigoGrande" id="coopCodigoGrande">----</div>
       <p id="coopStatus">Conectando...</p>
+      <p id="coopServ" class="coopServ"></p>
       <button id="coopComecar" class="btnMenu principal" style="display:none">▶ Começar o culto</button>
     </div>
     <button id="coopVoltar" class="btnSecundario">Voltar</button>
@@ -188,11 +222,15 @@
       } else status('✅ Conectado! Esperando o anfitrião começar o culto...');
     },
     msg: m => recebe(m),
+    servidores: lista => { $c('coopServ').textContent = 'Servidores: ' + lista.join(' ') + '  ·  versão online ' + VERSAO_REDE; },
     caiu: () => quedaConexao(),
     erro: tipo => {
       if (tipo === 'ocupado' && souAnfitriao) { criaSala(); return; }
-      status(tipo === 'naoachou' ? '❌ Não achei essa sala. Confere o código (e se o seu amigo ainda está com a sala aberta).' : tipo === 'cheia' ? '❌ Essa sala já tem dois jogadores.' : '❌ Não deu pra conectar. Confere a internet e tenta de novo.');
-      if (!souAnfitriao) setTimeout(() => { if (!conectado && g === geracao) mostraEscolha(); }, 3500);
+      status(tipo === 'naoachou' ? '❌ Não achei essa sala. Confere o código e se o seu amigo ainda está com ela aberta.<br><small>Se continuar, os dois recarreguem a página com Ctrl+Shift+R (pode ser versão velha do jogo).</small>'
+        : tipo === 'cheia' ? '❌ Essa sala já tem dois jogadores.'
+        : tipo === 'versao' ? '❌ Vocês estão com versões diferentes do jogo.<br><small>Os dois recarreguem a página com Ctrl+Shift+R e criem uma sala nova.</small>'
+        : '❌ Não deu pra conectar nos servidores. Confere a internet (alguns Wi-Fi de escola/trabalho bloqueiam).');
+      if (!souAnfitriao) setTimeout(() => { if (!conectado && g === geracao) mostraEscolha(); }, tipo === 'naoachou' || tipo === 'versao' ? 7000 : 3500);
     },
     };
     for (const k in h) h[k] = vivo(h[k]);
