@@ -5,13 +5,11 @@ let proxPausaOracao = 24 + Math.random() * 22;
 let proxHalter = 14 + Math.random() * 18;
 let proxCaneta = 18 + Math.random() * 24;
 let pedidoCanetaNPC = null;
-let halterAtivo = false, repeticoesHalter = 0, alvoHalter = 0, arrastandoHalter = false, posMouseHalter = 0;
 
 const overlayExtra = document.createElement('div');
 overlayExtra.id = 'eventoExtra';
 overlayExtra.innerHTML = `
   <div id="pausaOracao"><strong>🙏 MOMENTO DE ORAÇÃO</strong><span id="pausaOracaoTempo">12</span><small>Ninguém vai te chamar agora. Aproveite pra arrumar as coisas!</small></div>
-  <div id="desafioHalter"><strong>💪 HORA DO HALTER!</strong><p>Arraste <span class="soPC">o mouse</span><span class="soMobile">o dedo</span> para cima e para baixo para completar as repetições.</p><div class="halterIcon">🏋️</div><b id="contadorHalter">0 / 0</b><small>Movimentos: cima e baixo</small></div>
 </div>`;
 document.body.appendChild(overlayExtra);
 
@@ -38,35 +36,7 @@ function iniciaPausaOracao() {
   document.getElementById('pausaOracaoTempo').textContent = DURACAO_ORACAO;
   aviso('🙏 Momento de oração! Todos foram orar nos bancos.');
 }
-function iniciaDesafioHalter() {
-  if (halterAtivo || estado !== 'jogando' || telaAberta || pausaOracaoAtiva) return;
-  halterAtivo = true;
-  repeticoesHalter = 0;
-  alvoHalter = 5 + Math.floor(Math.random() * 3);
-  document.getElementById('contadorHalter').textContent = `0 / ${alvoHalter}`;
-  document.getElementById('desafioHalter').classList.add('visivel');
-  aviso('💪 Um irmão pediu ajuda para levantar o halter!', true);
-}
-function encerraDesafioHalter() {
-  halterAtivo = false; arrastandoHalter = false;
-  document.getElementById('desafioHalter').classList.remove('visivel');
-  ganha(3); okSom(); aviso('💪 Série concluída! +3% de paciência.', false, true);
-}
-const desafioHalter = document.getElementById('desafioHalter');
-desafioHalter.addEventListener('pointerdown', e => { if (!halterAtivo) return; arrastandoHalter = true; posMouseHalter = e.clientY; desafioHalter.setPointerCapture(e.pointerId); });
-desafioHalter.addEventListener('pointermove', e => {
-  if (!halterAtivo || !arrastandoHalter) return;
-  const delta = e.clientY - posMouseHalter;
-  if (Math.abs(delta) >= 28) {
-    posMouseHalter = e.clientY;
-    repeticoesHalter++;
-    document.getElementById('contadorHalter').textContent = `${repeticoesHalter} / ${alvoHalter}`;
-    bip(260 + repeticoesHalter * 25, .04, .07, 'triangle');
-    if (repeticoesHalter >= alvoHalter) encerraDesafioHalter();
-  }
-});
-desafioHalter.addEventListener('pointerup', () => arrastandoHalter = false);
-desafioHalter.addEventListener('pointercancel', () => arrastandoHalter = false);
+// o desafio do halter (o marombeiro atrás da mesa) fica em halter.js
 
 function pedeCaneta() {
   if (pedidoCanetaNPC || estado !== 'jogando' || !vagaLivre()) return;
@@ -77,13 +47,12 @@ function pedeCaneta() {
 }
 function resetaEventosExtras() {
   pausaOracaoAtiva = false; pausaOracaoRestante = 0;
-  halterAtivo = false; arrastandoHalter = false;
+  if (typeof resetaHalter === 'function') resetaHalter();
   pedidoCanetaNPC = null;
   proxPausaOracao = 24 + Math.random() * 22;
   proxHalter = 14 + Math.random() * 18;
   proxCaneta = 18 + Math.random() * 24;
   document.getElementById('pausaOracao').classList.remove('visivel');
-  document.getElementById('desafioHalter').classList.remove('visivel');
 }
 
 function entregaCaneta() {

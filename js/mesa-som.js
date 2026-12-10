@@ -16,14 +16,31 @@ mesaSom.add(mixer);
 clicavel(mixer, 'mixer');
 
 // receptores de microfone sem fio (empilhados, à esquerda)
-// o visor laranja mostra a pilha do microfone (fica vermelho quando está acabando)
+// na frente: 5 barrinhas verticais de bateria (apagam da direita pra esquerda),
+// uma luzinha de "ligado" e o furinho da pilha, onde dá pra ver se tem pilha dentro
 const displaysMic = [];
 function receptor(y) {
   const g = new THREE.Group();
   box(0.42, 0.07, 0.3, 0x2a2a2d, 0, 0, 0, g);
-  const disp = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.035), new THREE.MeshBasicMaterial({ color: 0xff5a1f }));
-  disp.position.set(-0.05, 0, 0.152); g.add(disp);
-  displaysMic.push(disp);
+  const painel = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.052), new THREE.MeshBasicMaterial({ color: 0x0b0d10 }));
+  painel.position.set(-0.1, 0, 0.151); g.add(painel);
+  const barras = [];
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(0.014, 0.036), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    b.position.set(-0.144 + i * 0.022, 0, 0.152); g.add(b); barras.push(b);
+  }
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.012), new THREE.MeshBasicMaterial({ color: 0x333333 }));
+  led.position.set(-0.02, 0.012, 0.152); g.add(led);
+  // furinho da pilha (compartimento escuro) e a pilha deitada lá dentro
+  box(0.13, 0.05, 0.01, 0x050505, 0.09, 0, 0.148, g);
+  box(0.14, 0.006, 0.012, 0x5b5b60, 0.09, 0.028, 0.149, g);
+  box(0.14, 0.006, 0.012, 0x5b5b60, 0.09, -0.028, 0.149, g);
+  const pilhaRec = new THREE.Group();
+  const matPilhaRec = new THREE.MeshPhongMaterial({ color: 0x2f9e44, flatShading: true, shininess: 30 });
+  pilhaRec.add(new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.1, 10), matPilhaRec));
+  const poloRec = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.012, 6), mat(0xd4d4d8)); poloRec.position.y = 0.055; pilhaRec.add(poloRec);
+  pilhaRec.rotation.z = Math.PI / 2; pilhaRec.position.set(0.09, 0, 0.152); g.add(pilhaRec);
+  displaysMic.push({ barras, led, pilha: pilhaRec, matPilha: matPilhaRec });
   clicavel(g, 'receptor', displaysMic.length - 1);
   box(0.02, 0.18, 0.02, PRETO, -0.18, 0.12, -0.12, g);           // antenas
   box(0.02, 0.18, 0.02, PRETO, 0.18, 0.12, -0.12, g);

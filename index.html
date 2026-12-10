@@ -131,6 +131,13 @@
 
   /* Layout em Abas do Computador (tamanho estável e scroll suave sem tremor) */
   #pc .janela{height:560px;max-height:92vh}
+  /* leitura da ata: o culto para e o computador vira só a ata, em tela cheia */
+  body.modoAta #pc{padding:0;background:rgba(0,0,0,.85)}
+  body.modoAta #pc .janela{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0}
+  body.modoAta #pc [data-fechar], body.modoAta #pc .pcSidebar{display:none}
+  body.modoAta #pc .pcLayout{grid-template-columns:1fr;grid-template-rows:1fr}
+  .ataAvisoCulto{background:#7c2d12;color:#fff;font-weight:800;text-align:center;padding:7px 10px;border-radius:8px;margin-bottom:10px;font-size:13px;letter-spacing:.3px}
+  body.modoAta .ataGrade button{font-size:14px;padding:12px 8px}
   .pcLayout{display:grid;grid-template-columns:220px 1fr;flex:1;min-height:0;overflow:hidden}
   @media (max-width:640px){#pc .janela{height:86vh}.pcLayout{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:hidden}.pcSidebar{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #c5cedb}.pcSideStatus{display:none}}
   .pcSidebar{background:#dde3ec;border-right:1px solid #c5cedb;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
@@ -141,12 +148,60 @@
   .pcNavBtn[data-aba=musicas].ativa{background:#b91c1c;border-color:#b91c1c}.pcNavBtn[data-aba=videos].ativa{background:#1d4ed8;border-color:#1d4ed8}.pcNavBtn[data-aba=aberturas].ativa{background:#15803d;border-color:#15803d}
   #pcConteudoAba.aba-musicas{border-top:5px solid #dc2626}#pcConteudoAba.aba-videos{border-top:5px solid #2563eb}#pcConteudoAba.aba-aberturas{border-top:5px solid #16a34a}
   #pcConteudoAba.aba-musicas h3{color:#b91c1c}#pcConteudoAba.aba-videos h3{color:#1d4ed8}#pcConteudoAba.aba-aberturas h3{color:#15803d}
+  /* tela azul do computador */
+  #telaAzul{display:none;position:absolute;inset:0;z-index:6;background:#0a5cd6;color:#fff;font-family:'Segoe UI',system-ui,sans-serif;overflow:auto}
+  #telaAzul.visivel{display:block}
+  .taConteudo{padding:28px 40px;max-width:640px}
+  .taCara{font-size:110px;line-height:1;font-weight:300;margin-bottom:14px}
+  #telaAzul p{font-size:19px;line-height:1.35;margin:0 0 10px}#telaAzul .taSub{font-size:15px;opacity:.95}
+  .taBotaoWrap{position:relative;width:132px;height:132px;margin:16px 0 12px}
+  .taBotaoWrap>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .taFundo{fill:none;stroke:#ffffff33;stroke-width:7}.taAnel{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round}
+  .taBotao{position:absolute;inset:16px;border-radius:50%;border:3px solid #fff;background:radial-gradient(circle at 40% 35%,#3b82f6,#1e3a8a);cursor:pointer;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;box-shadow:0 6px 18px #0006;transition:transform .08s}
+  .taBotao svg{width:46px;height:46px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}
+  .taBotao.apertado{transform:scale(.92);background:radial-gradient(circle at 40% 35%,#60a5fa,#1d4ed8);box-shadow:0 0 22px #93c5fd}
+  .taCodigo{font-size:12px;opacity:.8}
+  .taReinicia{display:none;position:absolute;inset:0;background:#000;color:#ddd;font-size:16px;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+  #telaAzul.reiniciando .taReinicia{display:flex}
+  .taGira{width:38px;height:38px;border-radius:50%;border:4px solid #fff3;border-top-color:#fff;animation:taGira .8s linear infinite}
+  @keyframes taGira{to{transform:rotate(360deg)}}
+  body.mobile .taConteudo{padding:12px 18px}body.mobile .taCara{font-size:64px;margin-bottom:4px}body.mobile #telaAzul p{font-size:14px;margin-bottom:5px}body.mobile #telaAzul .taSub{font-size:12.5px}
+  body.mobile .taBotaoWrap{width:104px;height:104px;margin:8px 0 6px}body.mobile .taBotao svg{width:36px;height:36px}
+  /* anúncios chatos dentro do computador */
+  #camadaAnuncios{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+  .anuncio{position:absolute;width:min(250px,44vw);pointer-events:auto;border-radius:10px;color:#fff;box-shadow:0 10px 28px #0009,0 0 0 2px #fff3;animation:adPop .22s cubic-bezier(.2,1.5,.4,1);font-family:inherit;touch-action:none}
+  .anuncio.saindo{animation:adSai .16s ease-in forwards}
+  @keyframes adPop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+  @keyframes adSai{to{transform:scale(.6);opacity:0}}
+  .adTopo{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 4px 4px 9px;background:#0005;border-radius:10px 10px 0 0;cursor:move;font-size:10.5px;opacity:.95}
+  .adTopo span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .adX{flex:none;width:26px;height:24px;border:0;border-radius:6px;background:#fff;color:#111;font-weight:900;cursor:pointer;font-size:13px}
+  .anuncio.xEsquerda .adTopo{flex-direction:row-reverse}
+  .adCorpo{padding:8px 12px 12px;text-align:center}.adIcone{font-size:34px;line-height:1.1}
+  .adCorpo b{display:block;font-size:15px;line-height:1.15;margin:3px 0;text-transform:uppercase}
+  .adCorpo p{font-size:11.5px;margin:2px 0 8px;opacity:.95;line-height:1.3}
+  .adBotao{border:0;border-radius:999px;padding:7px 16px;background:#fde047;color:#111;font-weight:900;font-size:12px;cursor:pointer;animation:adPisca 1s infinite}
+  .anuncio.escuro{color:#1c1917}.anuncio.escuro .adBotao{background:#1c1917;color:#fde047}
+  @keyframes adPisca{50%{transform:scale(1.08)}}
+  body.mobile .anuncio{width:min(210px,40vw)}body.mobile .adCorpo b{font-size:13px}body.mobile .adIcone{font-size:26px}
+  /* halter: trilho com o halter pra arrastar pra cima e pra baixo */
+  #halterArea{display:none;position:fixed;left:70%;top:14%;height:64vh;width:132px;z-index:9;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;flex-direction:column;align-items:center;gap:6px}
+  #halterArea.visivel{display:flex;animation:popIn .2s ease-out}
+  .halterTempo{width:100%;height:9px;background:#0008;border-radius:9px;overflow:hidden;border:1px solid #fff4}.halterTempo i{display:block;height:100%;width:100%;background:#22c55e}
+  .halterTrilho{position:relative;flex:1;width:100%;border-radius:18px;background:linear-gradient(#ffffff14,#ffffff05);border:2px dashed #ffffff55}
+  .halterTrilho:before,.halterTrilho:after{content:'⬆';position:absolute;left:50%;transform:translateX(-50%);top:6px;color:#fff8;font-size:20px}.halterTrilho:after{content:'⬇';top:auto;bottom:6px}
+  .halterPeso{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:118px;height:64px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 6px 8px #000a)}
+  .halterPeso span{width:30px;height:64px;border-radius:8px;background:linear-gradient(90deg,#1f2937,#4b5563,#1f2937);border:2px solid #111}
+  .halterPeso b{width:52px;height:14px;background:linear-gradient(#d1d5db,#6b7280);border:1px solid #111}
+  .halterDica{font-size:12px;color:#fff;text-shadow:0 1px 3px #000;font-weight:700}
+  .halterConta{font:900 26px ui-monospace,monospace;color:#fde68a;text-shadow:0 2px 6px #000}
+  .balaoHalter{border:2px solid #dc2626}.balaoHalter b{color:#dc2626}
+  body.mobile #halterArea{left:auto;right:clamp(64px,13vw,140px);top:calc(12% + var(--st,0px));height:70dvh;width:112px}
+  body.mobile .halterPeso{width:104px}
   #eventoExtra{position:fixed;inset:0;z-index:18;pointer-events:none;color:#fff;text-shadow:0 2px 5px #000}
   #pausaOracao{display:none;position:absolute;top:60px;left:50%;transform:translateX(-50%);text-align:center;background:rgba(15,23,42,.88);border:2px solid #facc15;border-radius:14px;padding:8px 20px;box-shadow:0 8px 26px #0007}
   #pausaOracao.visivel{display:flex;flex-direction:column;gap:2px}#pausaOracao strong{font-size:17px;color:#fde68a}#pausaOracao span{font:900 26px ui-monospace,monospace}#pausaOracao small{font-size:11.5px;opacity:.9}
   body.mobile #pausaOracao{top:calc(70px + var(--st));padding:5px 14px}body.mobile #pausaOracao strong{font-size:14px}body.mobile #pausaOracao span{font-size:20px}body.mobile #pausaOracao small{font-size:10.5px}
-  #desafioHalter{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;text-align:center;width:min(360px,85vw);padding:20px;background:rgba(15,23,42,.96);border:2px solid #60a5fa;border-radius:16px;box-shadow:0 12px 45px #0009;cursor:ns-resize}
-  #desafioHalter.visivel{display:block}#desafioHalter strong{font-size:22px;color:#93c5fd}#desafioHalter p{font-size:13px;line-height:1.4}#desafioHalter .halterIcon{font-size:76px;line-height:1.3}#desafioHalter b{display:block;font:900 28px ui-monospace,monospace;color:#fde68a}#desafioHalter small{font-size:11px;opacity:.8}
 
   .pcSideStatus{margin-top:auto;background:#cbd5e1;border-radius:8px;padding:9px 10px;font-size:12px;color:#1e293b;line-height:1.4}
   .pcSideStatus b{display:block;font-size:11px;text-transform:uppercase;color:#475569;margin-top:4px}
@@ -357,7 +412,6 @@
   body.mobile #fim h1{font-size:26px}
   body.mobile #fim p, body.mobile #fim ul{font-size:13px}
   body.mobile #fim button#btnDeNovo{width:100%;max-width:340px;padding:15px 20px}
-  body.mobile #desafioHalter{width:min(340px,88vw)}
 
   /* celular em pé: pede pra girar (o jogo é só na horizontal) */
   #gireCelular{display:none;position:fixed;inset:0;z-index:200;background:#07080f;color:#fff;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:24px}
@@ -586,6 +640,10 @@
 <script src="js/caos.js"></script>
 <script src="js/juice.js"></script>
 <script src="js/janela.js"></script>
+<script src="js/halter.js"></script>
+<script src="js/anuncios.js"></script>
+<script src="js/telaazul.js"></script>
+<script src="js/pilha-mao.js"></script>
 <script src="js/menu.js"></script>
 </body>
 </html>

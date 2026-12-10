@@ -11,6 +11,7 @@ let proxProjetorFalha = 55;
 let proxDisparoAcidental = 64;
 // leitura da ata: rara, no máximo uma vez por culto (e nem sempre aparece)
 let proxAta = Infinity, ataConcluida = false;
+let modoAta = false;        // leitura da ata em andamento: o culto inteiro para e só a ata roda
 const sorteiaAta = () => Math.random() < .65 ? 62 + Math.random() * 55 : Infinity;
 const tarefas = [], fila = [];
 let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
@@ -173,8 +174,8 @@ function resetarEstadoPartida() {
   mutados.pulpito = false; mutados.mic1 = true; mutados.mic2 = true; mutados.pc = false;
   atualizaMixerUI();
 
-  mics[0].bateria = 65; mics[0].pedido = false;
-  mics[1].bateria = 90; mics[1].pedido = false;
+  mics[0].bateria = 65; mics[0].pedido = false; mics[0].temPilha = true;
+  mics[1].bateria = 90; mics[1].pedido = false; mics[1].temPilha = true;
   mao = null;
   estoqueCaixa.length = 0;
   repoePilhasNaCaixa(4);
@@ -418,12 +419,13 @@ function atualizaHUD() {
   if (interferencia) alertas.push(`⚡ INTERFERÊNCIA no ${interferencia.canal.toUpperCase()}! MUTE e LIGUE de novo`);
   if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
   if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
+  if (window.telaAzulAtiva) alertas.push('💻 TELA AZUL! Abra o computador e segure o botão de ligar');
   if (window.homemNaJanela) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
   mics.forEach(m => { if (m.bateria <= 0) alertas.push(`🔇 ${m.nome} sem pilha! Pegue uma e clique no receptor`); });
   $('alerta').innerHTML = alertas.join('<br>');
 
   const chamaFrente = pend.some(t => !t.visto) || (pend.some(t => t.tipo === 'pilha') && mao) || !!microfonia || !!interferencia;
-  const chamaEsquerda = !!projetorFalhando;
+  const chamaEsquerda = !!projetorFalhando || !!window.telaAzulAtiva;
   const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100) || !!window.homemNaJanela;
   let esq = false, dirr = false;
   if (chamaFrente && passos !== 0) (passos > 0 ? dirr = true : esq = true);
@@ -445,6 +447,7 @@ function abreTela(nome) {
 }
 function fechaTelas() {
   if (!telaAberta) return;
+  if (modoAta && telaAberta === 'pc') return;   // não dá pra sair no meio da ata
   $(telaAberta).classList.remove('aberta');
   telaAberta = null;
   atualizaSetas();
@@ -491,8 +494,14 @@ function usaObjeto(e) {
   else if (a === 'caixa') clicaCaixa();
   else if (a === 'slot') clicaSlot(d);
   else if (a === 'receptor') {
-    if (!mao) return aviso(`${mics[d].nome}: ${barrasBateria(mics[d].bateria)} de 5 barras de bateria. Traga uma pilha na mão para trocar.`);
-    const velha = mics[d].bateria; mics[d].bateria = mao.carga; mao = velha > 0 ? { carga: velha } : null; okSom();
+    const m = mics[d], tem = m.temPilha !== false;
+    if (!mao && !tem) return aviso(`${m.nome}: o receptor está sem pilha. Traga uma na mão.`);
+    if (!mao) {                                  // mão vazia: tira a pilha do receptor
+      mao = { carga: m.bateria }; m.bateria = 0; m.temPilha = false; bip(600, 0.05, 0.1, 'sine');
+      return aviso(`Tirou a pilha do ${m.nome} (${Math.round(mao.carga)}%). Coloque uma carregada no lugar.`);
+    }
+    const velha = tem ? { carga: m.bateria } : null;   // com pilha na mão: coloca (e pega a velha, se tinha)
+    m.bateria = mao.carga; m.temPilha = true; mao = velha; okSom();
   }
   else if (a === 'npc') clicaNPC(d);
   else if (a === 'estojo') { if (passos === 1) entregaCaneta(); else aviso('Vire para o computador para pegar uma caneta.'); }

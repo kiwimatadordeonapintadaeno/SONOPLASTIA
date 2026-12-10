@@ -55,7 +55,7 @@ function loop() {
   camera.position.set(dx, 1.35 + dy, 0);
   camera.rotation.y = atual;
   camera.updateMatrixWorld();
-  if (estado === 'jogando') atualizacoes.forEach(f => f(dt));
+  if (estado === 'jogando') atualizacoes.forEach(f => { if (!modoAta || f.naAta) f(dt); });
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }

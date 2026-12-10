@@ -128,6 +128,9 @@ function iconeMicBateria(pct, chave) {
   </svg>`;
 }
 
+// cor da pilha conforme a carga (pra dar pra ver de longe)
+function corDaPilha(c) { return c >= 60 ? 0x2f9e44 : c >= 25 ? 0xd9a21b : 0xc2410c; }
+
 function repoePilhasNaCaixa(qtd = 3) {
   for (let i = 0; i < qtd; i++) {
     if (estoqueCaixa.length < POSICOES_PILHAS_CAIXA.length) {
@@ -232,9 +235,15 @@ atualizacoes.push(dt => {
     if (emUso && m.bateria > 0) {
       m.bateria = Math.max(0, m.bateria - dt * m.gasto);
     }
-    const d = displaysMic[i];
-    if (m.bateria <= 0) d.material.color.setHex(0x220000);
-    else if (m.bateria < 20) d.material.color.setHex(t % 0.6 < 0.3 ? 0xff1a1a : 0x330000);
-    else d.material.color.setHex(emUso ? 0x22c55e : 0xff5a1f);
+    // receptor: barrinhas acesas da esquerda pra direita, a última pisca vermelha
+    const d = displaysMic[i], n = barrasBateria(m.bateria);
+    d.barras.forEach((b, k) => {
+      let cor = 0x1c1f24;
+      if (k < n) cor = n === 1 ? (t % 0.6 < 0.3 ? 0xff1a1a : 0x4a0d0d) : n === 2 ? 0xf59e0b : 0x22c55e;
+      b.material.color.setHex(cor);
+    });
+    d.led.material.color.setHex(emUso && m.bateria > 0 ? 0x4ade80 : 0x3a1010);
+    d.pilha.visible = m.temPilha !== false;
+    d.matPilha.color.setHex(corDaPilha(m.bateria));
   });
 });

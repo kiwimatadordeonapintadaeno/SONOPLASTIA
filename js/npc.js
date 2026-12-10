@@ -89,7 +89,7 @@ function clicaNPC(npc) {
   if (t.tipo !== 'pilha' || t.feita) return;
   if (!mao) { aviso('Você não tem pilha na mão. Pegue no carregador (parede da direita).'); erroSom(); return; }
   const m = mics[t.mic];
-  m.bateria = mao.carga;
+  m.bateria = mao.carga; m.temPilha = true;
   if (mao.carga < 60) aviso(`Essa pilha só tinha ${Math.round(mao.carga)}%... vai acabar logo.`);
   mao = null;
   t.entregue = true;

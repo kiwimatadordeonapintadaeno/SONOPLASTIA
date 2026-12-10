@@ -51,6 +51,17 @@ box(0.01, 0.4, 0.01, PRETO, -1.62, 0.55, 0.3, pc);
 
 function atualizaMonitor() {
   const g = monCtx;
+  if (window.telaAzulAtiva) {               // travou: tela azul também no monitor de verdade
+    g.fillStyle = '#0a5cd6'; g.fillRect(0, 0, 512, 320);
+    g.fillStyle = '#fff'; g.textAlign = 'left';
+    g.font = 'bold 90px system-ui'; g.fillText(':(', 34, 120);
+    g.font = '19px system-ui';
+    g.fillText('Seu computador encontrou um problema', 34, 175);
+    g.fillText('e precisa ser reiniciado.', 34, 200);
+    g.font = 'bold 17px system-ui'; g.fillText('Abra e segure o botão de ligar ⏻', 34, 255);
+    monTex.needsUpdate = true;
+    return;
+  }
   g.fillStyle = '#1f4e8c'; g.fillRect(0, 0, 512, 320);
   g.fillStyle = '#0d2a52'; g.fillRect(0, 0, 512, 34);
   g.fillStyle = '#fff'; g.textAlign = 'left';

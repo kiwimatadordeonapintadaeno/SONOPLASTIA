@@ -112,6 +112,7 @@ elPC.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) { if (e.target === elPC) fechaTelas(); return; }
   if ('fechar' in b.dataset) fechaTelas();
+  else if (b.dataset.aba && modoAta) return;   // durante a ata só existe a ata
   else if (b.dataset.aba) {
     abaPC = b.dataset.aba;
     bip(620, 0.04, 0.08, 'sine');
@@ -302,7 +303,7 @@ const NOMEACOES = [
 ];
 const RODADAS_ATA = 5, TEMPO_ATA = 7;
 const ata = { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 };
-function resetaAta() { Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
+function resetaAta() { saiModoAta(); Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
 const embaralha = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 function novaRodadaAta() {
   ata.rodada++;
@@ -311,12 +312,28 @@ function novaRodadaAta() {
   ata.tempo = TEMPO_ATA;
   renderAta();
 }
-function comecaAta() { ata.ativa = true; ata.fim = false; ata.rodada = 0; ata.acertos = 0; ata.erros = 0; bip(660, .06, .1, 'sine'); novaRodadaAta(); }
+// durante a leitura o culto para: música, problemas e relógio congelam, e o computador vira só a ata
+function entraModoAta() {
+  modoAta = true;
+  paraPlayback();
+  microfoniaSom(false); interferenciaSom(false);
+  document.body.classList.add('modoAta');
+  if (typeof fechaTodosAnuncios === 'function') fechaTodosAnuncios();
+}
+function saiModoAta() {
+  if (!modoAta) return;
+  modoAta = false;
+  document.body.classList.remove('modoAta');
+  if (microfonia) microfoniaSom(true);
+  if (interferencia) interferenciaSom(true);
+}
+function comecaAta() { entraModoAta(); ata.ativa = true; ata.fim = false; ata.rodada = 0; ata.acertos = 0; ata.erros = 0; bip(660, .06, .1, 'sine'); novaRodadaAta(); }
 function terminaRodadaAta(acertou) {
   if (acertou) { ata.acertos++; okSom(); disparaPopup('CERTO! ✔'); }
   if (ata.rodada >= RODADAS_ATA) {
     ata.ativa = false; ata.fim = true;
     ataConcluida = true;
+    saiModoAta();
     ganha(ata.acertos);
     aviso(`📜 Ata lida! Você acertou ${ata.acertos} de ${RODADAS_ATA}.`, ata.acertos < 3, ata.acertos >= 3);
     renderAta();
@@ -342,6 +359,7 @@ function renderAta(main) {
       <div class="ataIntro">
         <p>A secretária vai ler as nomeações da ata. A cada nome que aparecer em cima, <b>ache ele na lista e toque</b> em até <b>${TEMPO_ATA} segundos</b>.</p>
         <p>São ${RODADAS_ATA} nomes. Tocar no errado tira um pouco de paciência.</p>
+        <p><b>⛔ Durante a leitura o culto para:</b> a música é desligada e você só sai do computador quando terminar.</p>
         <button class="ataComecar" data-ata-comecar>▶ Começar a leitura</button>
       </div>`;
     return;
@@ -353,6 +371,7 @@ function renderAta(main) {
     return;
   }
   main.innerHTML = `
+    <div class="ataAvisoCulto">⛔ O culto parou para a leitura da ata</div>
     <div class="ataTopo">
       <div class="ataPede"><small>Nomeação ${ata.rodada} de ${RODADAS_ATA} · ache e toque:</small><b>${ata.alvo}</b></div>
       <div class="ataTempo"><i id="ataBarra"></i></div>
@@ -368,7 +387,7 @@ function atualizaBarraAta() {
   barra.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
 }
 // o tempo só corre enquanto a ata está na tela
-atualizacoes.push(dt => {
+function tempoAta(dt) {
   if (!ata.ativa || telaAberta !== 'pc' || abaPC !== 'ata') return;
   ata.tempo -= dt;
   atualizaBarraAta();
@@ -377,6 +396,8 @@ atualizacoes.push(dt => {
     perde(4, `Demorou! Era "${ata.alvo}".`);
     terminaRodadaAta(false);
   }
-});
+}
+tempoAta.naAta = true;
+atualizacoes.push(tempoAta);
 
 atualizaPCUI();
