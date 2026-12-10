@@ -24,6 +24,7 @@ const SLIDES = [
   { id: 'avisos', nome: 'Avisos' },
   { id: 'oracao', nome: 'Oração' },
   { id: 'leitura', nome: 'Leitura bíblica' },
+  { id: 'infantil', nome: 'Adoração Infantil' },
   { id: 'sermao', nome: 'Sermão' },
   ...HINOS.map(h => ({ id: h.id, nome: 'Hino: ' + h.titulo, hino: h })),
   ...VIDEOS.map(v => ({ id: v.id, nome: v.titulo, video: v })),
@@ -78,7 +79,7 @@ function desenhaSlide(g, w, h, id) {
     return;
   }
 
-  const temas = { avisos: ['#1d3b6b', '#0e1d38'], oracao: ['#3b2a5c', '#1a1230'], leitura: ['#5c3b1d', '#2e1d0e'], sermao: ['#1d5c4a', '#0e2e25'] };
+  const temas = { avisos: ['#1d3b6b', '#0e1d38'], oracao: ['#3b2a5c', '#1a1230'], leitura: ['#5c3b1d', '#2e1d0e'], infantil: ['#f59e0b', '#db2777'], sermao: ['#1d5c4a', '#0e2e25'] };
   const [c1, c2] = temas[id] || ['#14324f', '#07121f'];
   const grad = g.createLinearGradient(0, 0, 0, h);
   grad.addColorStop(0, c1); grad.addColorStop(1, c2);
@@ -88,6 +89,7 @@ function desenhaSlide(g, w, h, id) {
   else if (id === 'avisos') { topo = 'AVISOS DA SEMANA'; titulo = 'Bem-vindos!'; sub = 'Culto jovem no sábado à tarde · Escola Sabatina às 9h'; }
   else if (id === 'oracao') { titulo = 'Momento de Oração'; sub = 'Vamos orar'; }
   else if (id === 'leitura') { topo = 'LEITURA BÍBLICA'; titulo = 'Salmo 23'; sub = 'Acompanhe na sua Bíblia'; }
+  else if (id === 'infantil') { topo = 'ADORAÇÃO INFANTIL'; titulo = '🎈 Adoração Infantil 🎈'; sub = 'Crianças, venham aqui na frente!'; }
   else if (id === 'sermao') { topo = 'MENSAGEM'; titulo = 'Sermão'; sub = 'Pastor Elias'; }
   g.textAlign = 'center'; g.fillStyle = '#fff';
   g.globalAlpha = 0.75; g.font = `600 ${30 * f}px system-ui`; g.fillText(topo, w / 2, h * 0.28);

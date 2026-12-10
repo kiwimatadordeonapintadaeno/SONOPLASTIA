@@ -10,7 +10,7 @@ let halterAtivo = false, repeticoesHalter = 0, alvoHalter = 0, arrastandoHalter 
 const overlayExtra = document.createElement('div');
 overlayExtra.id = 'eventoExtra';
 overlayExtra.innerHTML = `
-  <div id="pausaOracao"><strong>PAUSA DA ORAÇÃO</strong><span id="pausaOracaoTempo">7</span><small>O culto está em pausa. Respire um pouco.</small></div>
+  <div id="pausaOracao"><strong>🙏 MOMENTO DE ORAÇÃO</strong><span id="pausaOracaoTempo">12</span><small>Ninguém vai te chamar agora. Aproveite pra arrumar as coisas!</small></div>
   <div id="desafioHalter"><strong>💪 HORA DO HALTER!</strong><p>Arraste <span class="soPC">o mouse</span><span class="soMobile">o dedo</span> para cima e para baixo para completar as repetições.</p><div class="halterIcon">🏋️</div><b id="contadorHalter">0 / 0</b><small>Movimentos: cima e baixo</small></div>
 </div>`;
 document.body.appendChild(overlayExtra);
@@ -23,17 +23,20 @@ function atualizaPausaOracao(dt) {
     pausaOracaoAtiva = false;
     document.getElementById('pausaOracao').classList.remove('visivel');
     proxPausaOracao = minuto + 24 + Math.random() * 28;
-    aviso('A pausa da oração terminou. O culto continua!');
+    aviso('Amém! A oração terminou e os pedidos voltam.');
   }
 }
 
+// Pausa da oração: o jogo continua (você ainda controla tudo), mas as pessoas
+// param de pedir coisas, vão pros bancos, se ajoelham e oram.
+const DURACAO_ORACAO = 12;
 function iniciaPausaOracao() {
-  if (pausaOracaoAtiva || estado !== 'jogando' || telaAberta) return;
+  if (pausaOracaoAtiva || estado !== 'jogando') return;
   pausaOracaoAtiva = true;
-  pausaOracaoRestante = 7;
+  pausaOracaoRestante = DURACAO_ORACAO;
   document.getElementById('pausaOracao').classList.add('visivel');
-  document.getElementById('pausaOracaoTempo').textContent = '7';
-  aviso('🙏 Momento de oração. Tudo em pausa por 7 segundos.');
+  document.getElementById('pausaOracaoTempo').textContent = DURACAO_ORACAO;
+  aviso('🙏 Momento de oração! Todos foram orar nos bancos.');
 }
 function iniciaDesafioHalter() {
   if (halterAtivo || estado !== 'jogando' || telaAberta || pausaOracaoAtiva) return;
@@ -85,6 +88,7 @@ function resetaEventosExtras() {
 
 function entregaCaneta() {
   if (!pedidoCanetaNPC || pedidoCanetaNPC.saindo) return;
+  if (pausaOracaoAtiva) { aviso('Ele está orando agora. Entregue a caneta depois do amém.'); return; }
   const npc = pedidoCanetaNPC;
   npc.tarefa.feita = true;
   dispensaNPC(npc, 'Muito obrigado!');
@@ -93,7 +97,7 @@ function entregaCaneta() {
 }
 
 atualizacoes.push(dt => {
-  if (pausaOracaoAtiva) return;
+  if (pausaOracaoAtiva) { atualizaPausaOracao(dt); return; }
   if (estado !== 'jogando') return;
   if (minuto >= proxPausaOracao) { iniciaPausaOracao(); return; }
   if (!halterAtivo && minuto >= proxHalter) {

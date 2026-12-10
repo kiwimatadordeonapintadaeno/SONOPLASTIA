@@ -9,6 +9,9 @@ let microfonia = null, proxMicrofonia = 28;
 let interferencia = null, proxInterferencia = 42;
 let proxProjetorFalha = 55;
 let proxDisparoAcidental = 64;
+// leitura da ata: rara, no máximo uma vez por culto (e nem sempre aparece)
+let proxAta = Infinity, ataConcluida = false;
+const sorteiaAta = () => Math.random() < .65 ? 62 + Math.random() * 55 : Infinity;
 const tarefas = [], fila = [];
 let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
 let pressa = 1, noite = 1, motivoQueixa = '', quente = 0, proxExtra = 15, proxNpcRaro = 26;
@@ -35,6 +38,10 @@ const PESSOAS = {
   pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
   diacono:   { nome: 'Diácono Paulo', camisa: 0x2f6f4f },
   cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
+  // sempre é ela que pede a Adoração Infantil
+  tia:       { nome: 'Tia Rute (infantil)', camisa: 0xf472b6, saia: true, cabelo: 0xb8893a, pele: 0xe0ac80 },
+  // baixinha que pede a leitura da ata
+  secretaria: { nome: 'Irmã Dalva (secretária)', camisa: 0x8a6a35, saia: true, cabelo: 0xd8d8d8, pele: 0xf1c9a5, baixinha: true },
 };
 
 function etapaCulto() {
@@ -62,6 +69,9 @@ function criaProgramaBase() {
     { min: 36,  p: 'diacono', tipo: 'video', telao: 'v_anuncios', curto: 'Informativo da Semana', chave: 'Informativo da Semana', prazo: 10,
       texto: 'Informativo da Semana',
       ok: () => telaoAtual === 'v_anuncios' && !projetorFalhando },
+
+    { min: 44,  p: 'tia', tipo: 'abertura', telao: 'infantil', curto: 'ADORAÇÃO INFANTIL', chave: 'ADORAÇÃO INFANTIL', prazo: 10,
+      texto: 'ADORAÇÃO INFANTIL', ok: () => telaoAtual === 'infantil' && !projetorFalhando },
 
     { min: 52,  p: 'louvor', tipo: 'louvor', hinoAlvo: 'h2', curto: 'Castelo Forte', chave: 'Castelo Forte', prazo: 9,
       texto: 'Castelo Forte', ok: hinoOk('h2') },
@@ -145,6 +155,8 @@ function resetarEstadoPartida() {
   interferencia = null; proxInterferencia = 42;
   proxProjetorFalha = 55;
   proxDisparoAcidental = 64;
+  proxAta = sorteiaAta(); ataConcluida = false;
+  if (typeof resetaAta === 'function') resetaAta();
 
   stats.louvoresPedidos = 0;
   stats.louvoresCertos = 0;
@@ -332,14 +344,16 @@ const horaTxt = m => { const t = INICIO + Math.floor(m); return String(Math.floo
 // Em qual aba do computador está o que a pessoa pediu (mesma cor da aba)
 function categoriaPC(t) {
   if (!t) return null;
+  if (t.tipo === 'ata') return 'ata';
   if (t.hinoAlvo) return 'musicas';
   if (t.telao) return t.telao.startsWith('v_') ? 'videos' : 'aberturas';
   return null;
 }
-const COR_CATEGORIA = { musicas: 'louvor', videos: 'video', aberturas: 'abertura' };
+const COR_CATEGORIA = { musicas: 'louvor', videos: 'video', aberturas: 'abertura', ata: 'ata' };
 
 const TAG_NOMES = {
   abertura: 'Abertura',
+  ata: 'Ata',
   louvor: 'Louvor',
   microfone: 'Mic',
   pregacao: 'Pregação',
@@ -403,12 +417,13 @@ function atualizaHUD() {
   if (interferencia) alertas.push(`⚡ INTERFERÊNCIA no ${interferencia.canal.toUpperCase()}! MUTE e LIGUE de novo`);
   if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
   if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
+  if (window.homemNaJanela) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
   mics.forEach(m => { if (m.bateria <= 0) alertas.push(`🔇 ${m.nome} sem pilha! Pegue uma e clique no receptor`); });
   $('alerta').innerHTML = alertas.join('<br>');
 
   const chamaFrente = pend.some(t => !t.visto) || (pend.some(t => t.tipo === 'pilha') && mao) || !!microfonia || !!interferencia;
   const chamaEsquerda = !!projetorFalhando;
-  const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100);
+  const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100) || !!window.homemNaJanela;
   let esq = false, dirr = false;
   if (chamaFrente && passos !== 0) (passos > 0 ? dirr = true : esq = true);
   if (chamaEsquerda && passos !== 1) esq = true;
@@ -480,6 +495,7 @@ function usaObjeto(e) {
   }
   else if (a === 'npc') clicaNPC(d);
   else if (a === 'estojo') { if (passos === 1) entregaCaneta(); else aviso('Vire para o computador para pegar uma caneta.'); }
+  else if (a === 'janela') { if (typeof clicaJanela === 'function') clicaJanela(); }
   else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }
 }
 // PC: clique age na hora. Celular: toque age ao soltar; deslizar pro lado gira a câmera.
@@ -586,6 +602,11 @@ atualizacoes.push(dt => {
   }
 
   if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa; }
+  if (!modoTutorial && minuto >= proxAta) {
+    proxAta = Infinity; ataConcluida = false;
+    if (typeof resetaAta === 'function') resetaAta();
+    fila.push({ p: 'secretaria', tipo: 'ata', chave: 'LEITURA DA ATA', curto: 'LEITURA DA ATA', texto: 'LEITURA DA ATA', prazo: 12, ok: () => ataConcluida });
+  }
   if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142) {
     proxNpcRaro = minuto + 28 + Math.random() * 24;
     if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
@@ -593,7 +614,7 @@ atualizacoes.push(dt => {
 
   // pedido extra que já está cumprido não faz sentido: descarta
   for (let k = fila.length - 1; k >= 0; k--) if (fila[k].extra && fila[k].ok()) fila.splice(k, 1);
-  while (vagaLivre()) {
+  while (!pausaOracaoAtiva && vagaLivre()) {
     // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
     // o pedido espera na fila até deixar de estar cumprido
     const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()));

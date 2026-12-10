@@ -95,6 +95,7 @@ elPC.innerHTML = `
         <button class="pcNavBtn ativa" data-aba="musicas">🎵 Músicas</button>
         <button class="pcNavBtn" data-aba="videos">🎬 Vídeos</button>
         <button class="pcNavBtn" data-aba="aberturas">📽️ Aberturas</button>
+        <button class="pcNavBtn" data-aba="ata" hidden>📜 Leitura da Ata</button>
         <div id="boxProjetorFalhaSide"></div>
         <div class="pcSideStatus">
           <b>No telão agora</b>
@@ -120,6 +121,8 @@ elPC.addEventListener('click', e => {
       if (mainEl) mainEl.scrollTop = 0;
     }
   }
+  else if ('ataComecar' in b.dataset) { comecaAta(); }
+  else if (b.dataset.ataItem !== undefined) { clicaItemAta(b); }
   else if (b.dataset.slide) {
     projeta(b.dataset.slide);
     bip(680, 0.05, 0.11, 'sine');
@@ -212,6 +215,9 @@ function marcaPedidosPC() {
     b.classList.toggle('pedido', pedidos.has(b.dataset.hino || b.dataset.slide));
   });
   elPC.querySelectorAll('.pcNavBtn').forEach(b => b.classList.toggle('temPedido', abas.has(b.dataset.aba)));
+  // a aba da ata só aparece quando a secretária pede (ou enquanto a leitura está rolando)
+  const btnAta = elPC.querySelector('[data-aba=ata]');
+  if (btnAta) btnAta.hidden = !(abas.has('ata') || ata.ativa || (abaPC === 'ata' && ata.fim));
 }
 // mantém o destaque certo enquanto o computador está aberto
 atualizacoes.push(() => { if (telaAberta === 'pc') marcaPedidosPC(); });
@@ -269,6 +275,8 @@ function atualizaPCUI() {
       </div>
       <button class="parar" data-slide="preta">■ Encerrar vídeo (Tela preta)</button>
     `;
+  } else if (abaPC === 'ata') {
+    renderAta(main);
   } else if (abaPC === 'aberturas') {
     const aberturas = SLIDES.filter(s => !s.hino && !s.video);
     main.innerHTML = `
@@ -284,4 +292,91 @@ function atualizaPCUI() {
   }
   marcaPedidosPC();
 }
+// ================= Leitura da ata (minijogo) =================
+// A secretária dita uma nomeação; você tem poucos segundos pra achar e tocar nela na lista.
+const NOMEACOES = [
+  'Ministério da Família', 'Ministério da Mulher', 'Ministério Infantil', 'Ministério Jovem',
+  'Ministério do Adolescente', 'Ministério de Música', 'Ministério de Louvor', 'Ministério de Diaconia',
+  'Ministério de Missões', 'Ministério de Oração', 'Ministério da Saúde', 'Ministério da Terceira Idade',
+  'Ministério de Recepção', 'Ministério de Comunicação', 'Escola Bíblica', 'Tesouraria',
+];
+const RODADAS_ATA = 5, TEMPO_ATA = 7;
+const ata = { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 };
+function resetaAta() { Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
+const embaralha = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+function novaRodadaAta() {
+  ata.rodada++;
+  ata.ordem = embaralha(NOMEACOES);
+  ata.alvo = ata.ordem[Math.floor(Math.random() * ata.ordem.length)];
+  ata.tempo = TEMPO_ATA;
+  renderAta();
+}
+function comecaAta() { ata.ativa = true; ata.fim = false; ata.rodada = 0; ata.acertos = 0; ata.erros = 0; bip(660, .06, .1, 'sine'); novaRodadaAta(); }
+function terminaRodadaAta(acertou) {
+  if (acertou) { ata.acertos++; okSom(); disparaPopup('CERTO! ✔'); }
+  if (ata.rodada >= RODADAS_ATA) {
+    ata.ativa = false; ata.fim = true;
+    ataConcluida = true;
+    ganha(ata.acertos);
+    aviso(`📜 Ata lida! Você acertou ${ata.acertos} de ${RODADAS_ATA}.`, ata.acertos < 3, ata.acertos >= 3);
+    renderAta();
+    return;
+  }
+  novaRodadaAta();
+}
+function clicaItemAta(b) {
+  if (!ata.ativa) return;
+  if (b.dataset.ataItem === ata.alvo) { terminaRodadaAta(true); return; }
+  ata.erros++;
+  perde(2);
+  erroSom();
+  b.classList.add('errado');
+  b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 220 });
+}
+function renderAta(main) {
+  main = main || (abaPC === 'ata' && document.getElementById('pcConteudoAba'));
+  if (!main) return;
+  if (!ata.ativa && !ata.fim) {
+    main.innerHTML = `
+      <h3>📜 Leitura da Ata · Nomeações</h3>
+      <div class="ataIntro">
+        <p>A secretária vai ler as nomeações da ata. A cada nome que aparecer em cima, <b>ache ele na lista e toque</b> em até <b>${TEMPO_ATA} segundos</b>.</p>
+        <p>São ${RODADAS_ATA} nomes. Tocar no errado tira um pouco de paciência.</p>
+        <button class="ataComecar" data-ata-comecar>▶ Começar a leitura</button>
+      </div>`;
+    return;
+  }
+  if (ata.fim) {
+    main.innerHTML = `
+      <h3>📜 Leitura da Ata · Nomeações</h3>
+      <div class="ataIntro"><p style="font-size:18px"><b>Ata lida! ✔</b></p><p>Você acertou <b>${ata.acertos} de ${RODADAS_ATA}</b> nomeações.</p></div>`;
+    return;
+  }
+  main.innerHTML = `
+    <div class="ataTopo">
+      <div class="ataPede"><small>Nomeação ${ata.rodada} de ${RODADAS_ATA} · ache e toque:</small><b>${ata.alvo}</b></div>
+      <div class="ataTempo"><i id="ataBarra"></i></div>
+    </div>
+    <div class="ataGrade">${ata.ordem.map(n => `<button data-ata-item="${n}">${n}</button>`).join('')}</div>`;
+  atualizaBarraAta();
+}
+function atualizaBarraAta() {
+  const barra = document.getElementById('ataBarra');
+  if (!barra) return;
+  const f = Math.max(0, ata.tempo / TEMPO_ATA);
+  barra.style.width = (f * 100) + '%';
+  barra.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
+}
+// o tempo só corre enquanto a ata está na tela
+atualizacoes.push(dt => {
+  if (!ata.ativa || telaAberta !== 'pc' || abaPC !== 'ata') return;
+  ata.tempo -= dt;
+  atualizaBarraAta();
+  if (ata.tempo <= 0) {
+    ata.erros++;
+    perde(4, `Demorou! Era "${ata.alvo}".`);
+    terminaRodadaAta(false);
+  }
+});
+
 atualizaPCUI();

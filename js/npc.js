@@ -33,7 +33,8 @@ function chamaNPC(pessoa, tarefa) {
   scene.add(grupo);
   const balao = document.createElement('div'); balao.className = 'balao';
   document.getElementById('hud').appendChild(balao);
-  const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0 };
+  const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0, escala: pessoa.baixinha ? .74 : 1 };
+  grupo.scale.setScalar(npc.escala);
   vaga.npc = npc;
   clicavel(grupo, 'npc', npc);
   npcs.push(npc);
@@ -69,10 +70,39 @@ function formataFalaNPC(texto, palavraChave) {
 }
 
 const _cab = new THREE.Vector3();
+// lugares pra ajoelhar na pausa da oração: no vão entre os bancos, perto do corredor do meio
+const LUGARES_ORACAO = [[-1.3, -4.18], [1.3, -4.18], [-1.3, -5.18], [1.3, -5.18], [-1.3, -6.18], [1.3, -6.18]];
 atualizacoes.push(dt => {
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], g = n.grupo;
     if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }
+
+    // ---- pausa da oração: vai pro banco, ajoelha e ora; quando acaba, volta pra cabine ----
+    const oracao = pausaOracaoAtiva && !n.saindo && n.tSair <= 0;
+    if (oracao && !n.orando) {
+      n.orando = true; n.chegou = false;
+      const [kx, kz] = LUGARES_ORACAO[npcs.indexOf(n) % LUGARES_ORACAO.length];
+      n.rota = [[0, Math.min(g.position.z, -2.25)], [0, kz], [kx, kz]];
+    } else if (!oracao && n.orando) {
+      n.orando = false;
+      n.rota = n.saindo ? null : [[0, g.position.z], [0, n.vaga.z], [n.vaga.x, n.vaga.z]];
+    }
+    if (n.rota) {
+      if (n.rota.length) {
+        const [tx, tz] = n.rota[0];
+        const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt;
+        if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
+        else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
+        g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
+      } else if (n.orando) {
+        g.position.y = -0.3;             // ajoelhado
+        g.rotation.y = Math.PI;          // virado pro altar
+      } else {
+        n.rota = null; g.rotation.y = 0; // voltou pra cabine
+      }
+      n.balao.style.display = 'none';
+      continue;
+    }
     const alvoZ = n.saindo ? -5.5 : n.vaga.z;
     const dz = alvoZ - g.position.z;
     const passo = 1.6 * dt;
@@ -98,7 +128,7 @@ atualizacoes.push(dt => {
     const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';
     if (mostra) {
-      _cab.set(g.position.x, 1.95, g.position.z);
+      _cab.set(g.position.x, 1.95 * n.escala + .05, g.position.z);
       const p = naTela(_cab);
       n.balao.style.left = p.x + 'px'; n.balao.style.top = p.y + 'px';
       let txt = n.fala ? n.fala : formataFalaNPC(n.tarefa.texto, n.tarefa.chave);
@@ -108,6 +138,7 @@ atualizacoes.push(dt => {
       n.balao.classList.toggle('fala-musica', cat === 'musicas');
       n.balao.classList.toggle('fala-video', cat === 'videos');
       n.balao.classList.toggle('fala-abertura', cat === 'aberturas');
+      n.balao.classList.toggle('fala-ata', cat === 'ata');
       n.balao.innerHTML = `<b>${n.pessoa.nome}</b>${txt}`;
     }
   }

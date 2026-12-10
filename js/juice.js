@@ -84,7 +84,7 @@
     kick *= Math.exp(-dt * 7); tremor *= Math.exp(-dt * 6);
     camera.fov = base - kick; camera.updateProjectionMatrix();
     camera.rotation.z = tremorCamera ? Math.sin(performance.now() / 28) * tremor * .05 : 0;
-    npcs.forEach(n => { const k = n.festa > 0 ? (n.festa -= dt, Math.abs(Math.sin(n.festa * 10))) : 0; n.grupo.position.y += k * .25; n.grupo.scale.set(1 + k * .08, 1 - .05 + k * .1, 1 + k * .08); });
+    npcs.forEach(n => { const k = n.festa > 0 ? (n.festa -= dt, Math.abs(Math.sin(n.festa * 10))) : 0; n.grupo.position.y += k * .25; const e = n.escala || 1; n.grupo.scale.set(e * (1 + k * .08), e * (1 - .05 + k * .1), e * (1 + k * .08)); });
     if (festa > 0) { festa -= dt; scene.children.forEach(o => { if (o.isGroup && Math.abs(o.position.x) > 1.5 && o.position.z < -2.5) o.position.y = Math.abs(Math.sin(festa * 11 + o.position.x * 2)) * .28; }); }
   });
 

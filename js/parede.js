@@ -1,6 +1,10 @@
 // ================= Lado direito: parede com janela (+X) =================
 const dir = new THREE.Group(); scene.add(dir);
-box(0.15, 3.7, 4.6, PAREDE, 1.85, 1.8, 0.8, dir);
+// parede com um buraco onde fica a janela (pra dar pra ver a rua lá fora)
+box(0.15, 3.7, 0.35, PAREDE, 1.85, 1.8, -1.325, dir);     // antes da janela
+box(0.15, 3.7, 3.15, PAREDE, 1.85, 1.8, 1.525, dir);      // depois da janela
+box(0.15, 1.125, 1.1, PAREDE, 1.85, 0.5125, -0.6, dir);   // embaixo
+box(0.15, 1.625, 1.1, PAREDE, 1.85, 2.8375, -0.6, dir);   // em cima
 // janela (à esquerda de quem olha = -Z), com grade e vidro basculante
 const jan = janela(1.76, 1.55, -0.6, 1.1, 0.95, -Math.PI / 2, dir);
 box(0.06, 0.04, 1.2, 0xbfbfbf, 1.72, 2.1, -0.6, dir);

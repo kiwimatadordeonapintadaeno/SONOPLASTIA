@@ -71,9 +71,10 @@
   }
   atualizacoes.push(dt => {
     proxAndante -= dt;
-    if (proxAndante <= 0 && andantes.length < 3) { chamaAndante(); proxAndante = 5 + Math.random() * 8; }
+    if (!pausaOracaoAtiva && proxAndante <= 0 && andantes.length < 3) { chamaAndante(); proxAndante = 5 + Math.random() * 8; }
     for (let k = andantes.length - 1; k >= 0; k--) {
       const a = andantes[k], g = a.g, alvoP = a.rota[a.i];
+      if (pausaOracaoAtiva) { g.position.y = a.base - .38; g.rotation.y = Math.PI; continue; } // para e ajoelha onde está
       const dx = alvoP[0] - g.position.x, dz = alvoP[1] - g.position.z, d = Math.hypot(dx, dz);
       const passo = a.vel * dt;
       if (d <= passo) {
@@ -102,8 +103,16 @@
     const canta = tocando && !mutados.pc && niveis.pc >= 30 && !mal;
     fieis.forEach((p,i) => {
       p.g.visible = paciencia > 50 || p.brio < .35 + paciencia/80;
-      const vira = p.brio < raiva ? Math.PI : p.ry;
+      const vira = p.brio < raiva && !pausaOracaoAtiva ? Math.PI : p.ry;
       p.g.rotation.y += (vira - p.g.rotation.y) * Math.min(1, dt*(2+i%3));
+      if (pausaOracaoAtiva) {
+        // ajoelhados, cabeça baixa
+        p.g.rotation.z = 0;
+        p.g.rotation.x += (-.32 - p.g.rotation.x) * Math.min(1, dt * 4);
+        p.g.position.y += (-.14 - p.g.position.y) * Math.min(1, dt * 4);
+        return;
+      }
+      p.g.rotation.x += (0 - p.g.rotation.x) * Math.min(1, dt * 4);
       p.g.rotation.z = canta ? Math.sin(t*3+p.f)*.07 : 0;
       p.g.position.y = canta ? Math.abs(Math.sin(t*3+p.f))*.04 : 0;
     });

@@ -40,12 +40,6 @@ function loop() {
   }
 
   const dt = Math.min(rawDt, 0.05);
-  if (estado === 'jogando' && typeof pausaOracaoAtiva !== 'undefined' && pausaOracaoAtiva) {
-    atualizaPausaOracao(dt);
-    renderer.render(scene, camera);
-    requestAnimationFrame(loop);
-    return;
-  }
   atual += (alvo - atual) * (1 - Math.exp(-dt * 12));
   if (Math.abs(alvo - atual) < 0.0005) atual = alvo;
 
