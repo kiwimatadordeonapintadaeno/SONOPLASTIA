@@ -2,6 +2,9 @@
 const SEG_POR_MIN = 2.5;   // 1 minuto no jogo = 2,5 segundos de verdade
 const INICIO = 20 * 60;    // 20:00
 const DURACAO = 150;       // até 22:30 (150 min)
+// as primeiras noites são mais curtas: o relógio anda mais rápido (noite 1 = 75% do tempo)
+// e vai ficando mais longo aos poucos até o tamanho normal na noite 6
+const fatorNoite = () => Math.min(1, 0.75 + (noite - 1) * 0.05);
 
 let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
 let minuto = 0, paciencia = 100, combo = 0;
@@ -601,18 +604,19 @@ $('btnDeNovo').addEventListener('click', () => {
 
 function proxCooldownImprevisto() {
   const [minCd, maxCd] = etapaCulto().cdImprevisto;
-  return minCd + Math.random() * (maxCd - minCd);
+  return (minCd + Math.random() * (maxCd - minCd)) / fatorNoite();   // mesmo ritmo de problemas em tempo real
 }
 
 atualizacoes.push(dt => {
-  const dtMin = dt / SEG_POR_MIN;
+  const dtMin = dt / (SEG_POR_MIN * fatorNoite());   // minutos do relógio
+  const dtPrazo = dt / SEG_POR_MIN;                  // os prazos dos pedidos seguem o tempo de verdade
   if (!modoTutorial) minuto += dtMin;
 
   while (!modoTutorial && idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
     fila.push(PROGRAMA[idxPrograma++]);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa; }
+  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite(); }
   if (!modoTutorial && minuto >= proxAta) {
     proxAta = Infinity; ataConcluida = false;
     if (typeof resetaAta === 'function') resetaAta();
@@ -653,7 +657,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
-    if (t.npc.chegou) t.prazo -= dtMin * ritmo();
+    if (t.npc.chegou) t.prazo -= dtPrazo * ritmo();
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
       Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });
