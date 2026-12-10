@@ -17,7 +17,7 @@ let proxAta = Infinity, ataConcluida = false;
 let modoAta = false;        // leitura da ata em andamento: o culto inteiro para e só a ata roda
 // anúncios da Irmã Josi: costumam vir no começo do culto, antes da ata
 let proxRecados = Infinity, recadosConcluidos = false;
-const sorteiaRecados = () => Math.random() < .7 ? 22 + Math.random() * 34 : Infinity;
+const sorteiaRecados = () => Infinity;   // minijogo dos anúncios desligado por enquanto
 const sorteiaAta = () => Math.random() < .65 ? 62 + Math.random() * 55 : Infinity;
 const tarefas = [], fila = [];
 let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
@@ -39,7 +39,8 @@ const stats = {
 };
 
 const PESSOAS = {
-  diaconisa: { nome: 'Diaconisa Marta', camisa: 0x8c3b6b, saia: true, cabelo: 0x3b2414 },
+  // a Josi é quem pede os AVISOS (o primeiro pedido do culto)
+  diaconisa: { nome: 'Josi', foto: 'sara', fotoCostas: 'sarac', altFoto: 1.66 },
   louvor:    { nome: 'Ancião Antônio (louvor)', foto: 'ant', fotoCostas: 'antc', fotoEspera: 'antb', altFoto: 1.76 },
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },

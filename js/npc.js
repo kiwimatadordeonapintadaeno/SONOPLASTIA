@@ -80,6 +80,7 @@ function modeloPessoa(p) {
 }
 
 // quem pede pra ligar o microfone não vem na cabine: vai até o PÚLPITO, pega o microfone e levanta ele
+const MIC_NO_PULPITO = false;   // desligado: quem pede microfone vem na cabine, como antes
 const VAGA_PULPITO = { x: 0, z: -14.62, npc: null, pulpito: true };
 const ALT_PALCO = 0.35;
 function modeloMicNaMao() {
@@ -92,7 +93,7 @@ function modeloMicNaMao() {
   return m;
 }
 function chamaNPC(pessoa, tarefa) {
-  const noPulpito = tarefa && tarefa.tipo === 'microfone' && !VAGA_PULPITO.npc;
+  const noPulpito = MIC_NO_PULPITO && tarefa && tarefa.tipo === 'microfone' && !VAGA_PULPITO.npc;
   const vaga = noPulpito ? VAGA_PULPITO : vagas.find(v => !v.npc);
   const grupo = modeloPessoa(pessoa);
   grupo.position.set(vaga.x, 0, -5);
