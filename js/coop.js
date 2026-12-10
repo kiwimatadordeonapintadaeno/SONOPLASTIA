@@ -256,6 +256,7 @@
     parceiro.position.x = papel === 'pc' ? 0.4 : -1.05;
   }
   function desligaModo() {
+    soltaMouse();
     window.modoCoop = false; window.souConvidado = false; window.camX = 0;
     document.body.classList.remove('coop');
     parceiro.visible = false; camera.rotation.x = -0.12; rotP.style.display = 'none';
@@ -303,35 +304,59 @@
     camera.rotation.x = pitch;
   }
   const tela3d = renderer.domElement;
+  // PC: trava o mouse (igual jogo de primeira pessoa): mexeu o mouse, mexeu a câmera; o clique usa o que está na mira
+  const noPC = () => !modoMobile();
+  const mouseTravado = () => document.pointerLockElement === tela3d;
+  const podeOlhar = () => estado === 'jogando' && !telaAberta && !window.reclamando;
+  const travaMouse = () => { if (window.modoCoop && noPC() && podeOlhar() && !mouseTravado()) { try { const r = tela3d.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } };
+  const soltaMouse = () => { if (mouseTravado()) document.exitPointerLock(); };
+  const mira = document.createElement('div'); mira.id = 'miraCoop'; document.body.appendChild(mira);
+  const dicaMouse = document.createElement('div'); dicaMouse.id = 'dicaMouseCoop'; dicaMouse.textContent = '🖱️ Clique na tela pra controlar a câmera com o mouse (Esc solta)';
+  document.body.appendChild(dicaMouse);
+  const atualizaMira = () => {
+    const pc = window.modoCoop && noPC();
+    mira.classList.toggle('visivel', pc && mouseTravado());
+    dicaMouse.classList.toggle('visivel', pc && !mouseTravado() && podeOlhar());
+  };
+  document.addEventListener('pointerlockchange', atualizaMira);
+  setInterval(atualizaMira, 300);
+  document.addEventListener('mousemove', e => {
+    if (!window.modoCoop || !mouseTravado() || !podeOlhar()) return;
+    if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;   // o navegador às vezes manda um pulo gigante ao travar
+    yaw -= e.movementX * 0.0026; pitch -= e.movementY * 0.0026;
+    aplicaCamera();
+  });
+  // celular: arrasta o dedo pra olhar, toque rápido usa
   let arrasto = null;
   tela3d.addEventListener('pointerdown', e => {
     if (!window.modoCoop) return;
     e.stopImmediatePropagation();
+    if (noPC()) {
+      if (mouseTravado()) usaObjeto({ clientX: innerWidth / 2, clientY: innerHeight / 2 });
+      else travaMouse();
+      return;
+    }
     arrasto = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, id: e.pointerId, andou: 0 };
     try { tela3d.setPointerCapture(e.pointerId); } catch (er) {}
   }, true);
   tela3d.addEventListener('pointermove', e => {
     if (!window.modoCoop) return;
     e.stopImmediatePropagation();
-    if (!arrasto || arrasto.id !== e.pointerId) {
-      tela3d.style.cursor = estado === 'jogando' && !telaAberta && alvoEm(e) ? 'pointer' : 'grab';
-      return;
-    }
+    if (noPC()) { tela3d.style.cursor = mouseTravado() ? 'none' : 'pointer'; return; }
+    if (!arrasto || arrasto.id !== e.pointerId) return;
     const dx = e.clientX - arrasto.x, dy = e.clientY - arrasto.y;
     arrasto.x = e.clientX; arrasto.y = e.clientY;
     arrasto.andou = Math.max(arrasto.andou, Math.hypot(e.clientX - arrasto.x0, e.clientY - arrasto.y0));
-    if (estado !== 'jogando' || telaAberta || window.reclamando) return;
-    const k = modoMobile() ? 0.0065 : 0.0045;
-    yaw += dx * k; pitch += dy * k;
+    if (!podeOlhar()) return;
+    yaw += dx * 0.0065; pitch += dy * 0.0065;
     aplicaCamera();
-    tela3d.style.cursor = 'grabbing';
   }, true);
   const solta = e => {
     if (!window.modoCoop) return;
     e.stopImmediatePropagation();
     if (!arrasto || arrasto.id !== e.pointerId) return;
     const a = arrasto; arrasto = null;
-    if (a.andou < (modoMobile() ? 14 : 6) && e.type === 'pointerup') usaObjeto({ clientX: a.x0, clientY: a.y0 });
+    if (a.andou < 14 && e.type === 'pointerup') usaObjeto({ clientX: a.x0, clientY: a.y0 });
   };
   tela3d.addEventListener('pointerup', solta, true);
   tela3d.addEventListener('pointercancel', solta, true);
@@ -345,7 +370,10 @@
     if (window.modoCoop && nome === 'pc' && papel !== 'pc') { aviso('🖥️ O computador é com o seu parceiro! Pede pra ele.'); return; }
     if (window.modoCoop && nome === 'mixer' && papel !== 'mesa') { aviso('🎚️ A mesa de som é com o seu parceiro! Pede pra ele.'); return; }
     abreTelaOrig(nome);
+    if (window.modoCoop && telaAberta) soltaMouse();
   };
+  const fechaTelasOrig = fechaTelas;
+  fechaTelas = () => { const tinha = telaAberta; fechaTelasOrig(); if (window.modoCoop && tinha && !telaAberta) setTimeout(travaMouse, 50); };
 
   atualizacoes.push(dt => {
     if (!window.modoCoop) return;
@@ -397,6 +425,7 @@
   const fimOrig = fim;
   fim = venceu => {
     if (!window.modoCoop) return fimOrig(venceu);
+    soltaMouse();
     if (!window.souConvidado && !aplicandoRemoto) manda({ t: 'fim', venceu, titulo: null });
     // no online nada muda no progresso de ninguém (noite, ofertas, loja, sequência)
     const guarda = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('sono_')) guarda[k] = localStorage.getItem(k); }

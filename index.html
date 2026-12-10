@@ -122,6 +122,11 @@
   #coopVoltar{margin-top:14px}
   .coopEsperaFim{opacity:.85;margin-top:10px}
   body.coop #esq, body.coop #dir, body.coop #btnPauseHud{display:none!important}
+  #miraCoop{display:none;position:fixed;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6);pointer-events:none;z-index:6}
+  #miraCoop.visivel{display:block}
+  #miraCoop::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;background:#fff;border-radius:50%}
+  #dicaMouseCoop{display:none;position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:rgba(15,23,42,.85);color:#fff;padding:8px 14px;border-radius:10px;font-weight:800;font-size:14px;pointer-events:none;z-index:6}
+  #dicaMouseCoop.visivel{display:block}
   .rotulo.coopNome{background:#2563eb;font-size:11px;pointer-events:none}
   /* irmão que reclama */
   #balaoRecl{position:fixed;z-index:60;display:none;transform:translate(-8%,-100%);background:#fff;color:#1f1f1f;border:3px solid #222;border-radius:18px;padding:.5em .8em;font:700 16px system-ui,sans-serif;line-height:1.25;pointer-events:none;width:max-content;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
