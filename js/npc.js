@@ -2,7 +2,9 @@
 // Ficam em pé na frente da mesa de som (vista do meio). Duas vagas.
 const vagas = [{ x: -0.6, z: -2.25, npc: null }, { x: 0.75, z: -2.25, npc: null }];
 const npcs = [];
-const vagaLivre = () => vagas.some(v => !v.npc);
+// na primeira noite vem uma pessoa por vez; depois, até duas ao mesmo tempo
+const maxPessoasNaCabine = () => (typeof noite !== 'undefined' && noite <= 1 && !modoTutorial) ? 1 : vagas.length;
+const vagaLivre = () => vagas.filter(v => v.npc).length < maxPessoasNaCabine() && vagas.some(v => !v.npc);
 
 // personagens de foto: um painel recortado (pixelado) que sempre olha pra cabine
 const _texFotos = {};
