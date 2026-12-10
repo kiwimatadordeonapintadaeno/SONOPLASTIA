@@ -52,7 +52,7 @@ function loop() {
     shakeForca = 0;
   }
 
-  camera.position.set((window.camX || 0) + dx, 1.35 + dy, 0);
+  camera.position.set((window.camX || 0) + dx, (window.camY || 1.35) + dy, window.camZ || 0);
   camera.rotation.y = atual;
   camera.updateMatrixWorld();
   if (estado === 'jogando') atualizacoes.forEach(f => { if (!modoAta || f.naAta) f(dt); });

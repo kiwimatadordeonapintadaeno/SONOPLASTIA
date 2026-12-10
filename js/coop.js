@@ -1,11 +1,17 @@
-// ================= Modo online cooperativo (2 jogadores) =================
-// Salas com código de 4 dígitos. Os dois se falam por um servidor público de mensagens (MQTT por WebSocket).
-// Um jogador fica no COMPUTADOR e o outro na MESA DE SOM. Câmera livre: arraste pra olhar.
-// Quem cria a sala (anfitrião) roda o culto de verdade e manda o estado pro convidado;
-// o convidado manda as ações dele (mesa, computador, pilhas, janela, caneta) pro anfitrião.
+// ================= Modo online cooperativo (2 ou 3 jogadores) =================
+// Salas com código de 4 dígitos. Todos se falam por um servidor público de mensagens (MQTT por WebSocket).
+// Papéis: COMPUTADOR e MESA DE SOM (na cabine) e IGREJA (anda pelo salão fazendo tarefas, ver coop-igreja.js).
+// Quem cria a sala (anfitrião) roda o culto de verdade e manda o estado pros convidados;
+// os convidados mandam as ações deles (mesa, computador, pilhas, janela, caneta, igreja) pro anfitrião.
 (() => {
   window.modoCoop = false; window.souConvidado = false; window.camX = 0;
-  let papel = 'pc';             // 'pc' (computador) ou 'mesa' (mesa de som)
+  let papel = 'pc';             // 'pc' (computador), 'mesa' (mesa de som) ou 'igreja' (anda pelo salão)
+  let meuId = 'h';              // anfitrião é sempre 'h'; o convidado recebe o id dele no 'ola'
+  const jogadores = new Map();  // id -> papel (de todo mundo na sala, inclusive eu)
+  const PAPEIS = ['pc', 'mesa', 'igreja'];
+  const NOME_PAPEL = { pc: '🖥️ Computador', mesa: '🎚️ Mesa de som', igreja: '🚶 Igreja' };
+  const ocupado = p => [...jogadores].some(([id, pp]) => pp === p && id !== meuId);
+  const andarilhoId = () => { for (const [id, p] of jogadores) if (p === 'igreja') return id; return null; };
   let rede = null, codigoSala = '', conectado = false;
   let aplicandoRemoto = false;  // true enquanto aplica o que veio do outro (pra não mandar de volta)
   let yaw = 0, pitch = -0.12, noiteReal = null;
@@ -33,24 +39,28 @@
       cli.once('connect', () => { clearTimeout(t); ok(cli); });
     });
   }
-  const VERSAO_REDE = 3;   // muda quando o jeito de conversar muda: versões diferentes não se misturam
+  const VERSAO_REDE = 4;   // muda quando o jeito de conversar muda: versões diferentes não se misturam
+  const MAX_CONVIDADOS = 2;
   async function redeMqtt(codigo, souAnfitriao, h) {
     await carregaMqtt();
     const eu = Math.random().toString(36).slice(2, 10);
     const base = 'sonoplastia-coop-v' + VERSAO_REDE + '/' + codigo, T = { sala: base + '/sala', h: base + '/h', g: base + '/g' };
     let cli = null, par = null, ultimo = Date.now(), fechado = false, avisouAberto = false;
     const conexoes = [];
+    const convidados = new Map();   // anfitrião: id do convidado -> { c (servidor por onde ele veio), ultimo }
     const serv = BROKERS.map(() => '⏳');
     const mostraServ = () => h.servidores && h.servidores(serv);
     mostraServ();
     const pub = (c, topico, o, opts) => { try { c.publish(topico, JSON.stringify({ de: eu, v: VERSAO_REDE, ...o }), opts || {}); } catch (e) {} };
     const envia = (topico, o, opts) => { if (cli && !fechado) pub(cli, topico, o, opts); };
+    // anfitrião manda pra todos os servidores onde tem convidado
+    const enviaConvidados = o => { if (fechado) return; new Set([...convidados.values()].map(x => x.c)).forEach(c => pub(c, T.g, o)); };
     const meuTopico = souAnfitriao ? T.g : T.h, topicoDele = souAnfitriao ? T.h : T.g;
     const fechaOutras = fica => conexoes.forEach(c => {
       if (c === fica) return;
-      if (souAnfitriao) { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} }
       setTimeout(() => c.end(true), 300);
     });
+    const tiraConvidado = id => { if (convidados.delete(id)) h.caiu(id); };
     const recebeu = c => (topico, buf) => {
       if (fechado) return;
       const txt = buf.toString();
@@ -58,23 +68,35 @@
       if (topico !== topicoDele || !txt) return;
       let d; try { d = JSON.parse(txt); } catch (e) { return; }
       if (d.de === eu) return;
-      if (souAnfitriao && d.oi) {
-        if (d.v !== VERSAO_REDE) { pub(c, T.g, { versao: true, para: d.de }); return; }
-        if (!par) { par = d.de; cli = c; ultimo = Date.now(); fechaOutras(c); pub(c, T.g, { oiVolta: true, para: d.de }); h.conectou(); }
-        else if (par === d.de) pub(c, T.g, { oiVolta: true, para: d.de });
-        else pub(c, T.g, { cheia: true, para: d.de });
+      if (souAnfitriao) {
+        if (d.oi) {
+          if (d.v !== VERSAO_REDE) { pub(c, T.g, { versao: true, para: d.de }); return; }
+          const ja = convidados.get(d.de);
+          if (ja) { ja.c = c; ja.ultimo = Date.now(); pub(c, T.g, { oiVolta: true, para: d.de }); }
+          else if (convidados.size < MAX_CONVIDADOS && (!h.podeEntrar || h.podeEntrar())) {
+            convidados.set(d.de, { c, ultimo: Date.now() });
+            pub(c, T.g, { oiVolta: true, para: d.de }); h.conectou(d.de);
+          } else pub(c, T.g, { cheia: true, para: d.de });
+          return;
+        }
+        const g = convidados.get(d.de);
+        if (!g) return;
+        g.ultimo = Date.now(); g.c = c;
+        if (d.tchau) { tiraConvidado(d.de); return; }
+        if (d.m) h.msg(d.m, d.de);
         return;
       }
-      if (!souAnfitriao && d.para === eu) {
+      if (d.para && d.para !== eu) return;
+      if (d.para === eu && !par) {
         if (d.cheia) { fechado = true; h.erro('cheia'); return; }
         if (d.versao) { fechado = true; h.erro('versao'); return; }
-        if (d.oiVolta && !par) { par = d.de; ultimo = Date.now(); h.conectou(); }
+        if (d.oiVolta) { par = d.de; ultimo = Date.now(); h.conectou(); }
         return;
       }
       if (d.de !== par || c !== cli) return;
       ultimo = Date.now();
       if (d.tchau) { fechado = true; h.caiu(); return; }
-      if (d.m) h.msg(d.m);
+      if (d.m) h.msg(d.m, d.de);
     };
     const conecta = (url, i, will) => conectaBroker(url, will).then(c => {
       if (fechado) { c.end(true); return null; }
@@ -82,7 +104,7 @@
     }).catch(() => { serv[i] = '❌'; mostraServ(); return null; });
 
     if (souAnfitriao) {
-      // abre a sala em TODOS os servidores que conectarem: o convidado acha em qualquer um que ele também alcance
+      // abre a sala em TODOS os servidores que conectarem: cada convidado acha em qualquer um que ele também alcance
       const prontos = BROKERS.map((url, i) => conecta(url, i, { topic: T.sala, payload: '', retain: true, qos: 0 }).then(c => new Promise(ok => {
         if (!c) return ok(false);
         let ocupada = false;
@@ -134,58 +156,87 @@
         envia(T.h, { oi: true });
       });
     }
-    // sinal de vida: se o outro sumir por 12s, caiu
+    // sinal de vida: quem sumir por 12s caiu
     const vida = setInterval(() => {
       if (fechado) { clearInterval(vida); return; }
-      if (par) { envia(meuTopico, { ping: 1 }); if (Date.now() - ultimo > 12000) { fechado = true; clearInterval(vida); h.caiu(); } }
+      if (souAnfitriao) {
+        if (convidados.size) enviaConvidados({ ping: 1 });
+        convidados.forEach((g, id) => { if (Date.now() - g.ultimo > 12000) tiraConvidado(id); });
+      } else if (par) { envia(meuTopico, { ping: 1 }); if (Date.now() - ultimo > 12000) { fechado = true; clearInterval(vida); h.caiu(); } }
     }, 2500);
     addEventListener('beforeunload', () => {
-      if (cli) pub(cli, meuTopico, { tchau: true });
-      if (souAnfitriao) conexoes.forEach(c => { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} });
+      if (souAnfitriao) { enviaConvidados({ tchau: true }); conexoes.forEach(c => { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} }); }
+      else if (cli) pub(cli, meuTopico, { tchau: true });
     });
     return {
-      manda: m => { if (par) envia(meuTopico, { m }); },
+      // para: id de um convidado (só o anfitrião usa); sem para vai pra todos
+      manda: (m, para) => {
+        if (souAnfitriao) { if (convidados.size) enviaConvidados(para ? { m, para } : { m }); }
+        else if (par) envia(meuTopico, { m });
+      },
+      expulsa: id => { if (souAnfitriao && convidados.has(id)) { enviaConvidados({ tchau: true, para: id }); convidados.delete(id); } },
       fecha: () => {
         if (fechado && !conexoes.length) return;
+        if (souAnfitriao) enviaConvidados({ tchau: true });
+        else if (cli && par) pub(cli, meuTopico, { tchau: true });
         fechado = true; clearInterval(vida);
-        if (cli && par) pub(cli, meuTopico, { tchau: true });
         conexoes.forEach(c => { if (souAnfitriao) { try { c.publish(T.sala, '', { retain: true }); } catch (e) {} } setTimeout(() => c.end(), 300); });
       },
     };
   }
-  // canal de teste (mesmo navegador): imita uma conexão
+  // canal de teste (mesmo navegador): imita a conexão
   function redeLocal(codigo, souAnfitriao, h) {
     const bc = new BroadcastChannel(PREFIXO + codigo), eu = Math.random().toString(36).slice(2);
     let par = null;
+    const convidados = new Set();
+    const post = o => bc.postMessage({ de: eu, ...o });
     bc.onmessage = ({ data }) => {
       if (data.de === eu) return;
-      if (data.oi && souAnfitriao && !par) { par = data.de; bc.postMessage({ de: eu, oiVolta: true }); h.conectou(); return; }
-      if (data.oiVolta && !souAnfitriao && !par) { par = data.de; h.conectou(); return; }
+      if (souAnfitriao) {
+        if (data.oi) {
+          if (convidados.has(data.de)) post({ oiVolta: true, para: data.de });
+          else if (convidados.size < MAX_CONVIDADOS && (!h.podeEntrar || h.podeEntrar())) { convidados.add(data.de); post({ oiVolta: true, para: data.de }); h.conectou(data.de); }
+          else post({ cheia: true, para: data.de });
+          return;
+        }
+        if (!convidados.has(data.de)) return;
+        if (data.tchau) { convidados.delete(data.de); h.caiu(data.de); return; }
+        if (data.m) h.msg(data.m, data.de);
+        return;
+      }
+      if (data.para && data.para !== eu) return;
+      if (!par) { if (data.oiVolta) { par = data.de; h.conectou(); } else if (data.cheia) h.erro('cheia'); return; }
+      if (data.de !== par) return;
       if (data.tchau) { h.caiu(); return; }
-      if (data.m && data.de === par) h.msg(data.m);
+      if (data.m) h.msg(data.m, data.de);
     };
     if (souAnfitriao) setTimeout(() => h.aberto(), 50);
-    else setTimeout(() => bc.postMessage({ de: eu, oi: true }), 80);
-    addEventListener('beforeunload', () => bc.postMessage({ de: eu, tchau: true }));
-    return { manda: m => bc.postMessage({ de: eu, m }), fecha: () => { bc.postMessage({ de: eu, tchau: true }); bc.close(); } };
+    else setTimeout(() => post({ oi: true }), 80);
+    addEventListener('beforeunload', () => post({ tchau: true }));
+    return {
+      manda: (m, para) => post(para ? { m, para } : { m }),
+      expulsa: id => { post({ tchau: true, para: id }); convidados.delete(id); },
+      fecha: () => { post({ tchau: true }); bc.close(); },
+    };
   }
-  const manda = m => { if (rede && conectado) rede.manda(m); };
+  const manda = (m, para) => { if (rede && conectado) rede.manda(m, para); };
 
   // ---------- tela da sala ----------
   const tela = document.createElement('div');
   tela.className = 'tela capa'; tela.id = 'telaCoop';
   tela.innerHTML = `<div class="caixa coopCaixa">
     <h1>👥 Jogar online</h1>
-    <p class="coopSub">Dois sonoplastas na mesma cabine: um cuida do <b>computador</b>, o outro da <b>mesa de som</b>.</p>
+    <p class="coopSub">2 ou 3 jogadores: um no <b>computador</b>, um na <b>mesa de som</b> e (se tiver o terceiro) um que <b>anda pela igreja</b> resolvendo os problemas do salão.</p>
     <div id="coopEscolha">
       <div class="coopPapel"><span>Eu fico no:</span>
-        <button data-papel="pc" class="ativo">🖥️ Computador</button><button data-papel="mesa">🎚️ Mesa de som</button></div>
+        <button data-papel="pc" class="ativo">🖥️ Computador</button><button data-papel="mesa">🎚️ Mesa de som</button><button data-papel="igreja">🚶 Igreja</button></div>
       <button id="coopCriar" class="btnMenu principal">➕ Criar sala</button>
       <div class="coopEntrar"><input id="coopCodigo" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off"><button id="coopEntrar" class="btnMenu">Entrar</button></div>
     </div>
     <div id="coopEspera" style="display:none">
       <div class="coopCodigoGrande" id="coopCodigoGrande">----</div>
       <p id="coopStatus">Conectando...</p>
+      <div id="coopLista" class="coopLista"></div>
       <p id="coopServ" class="coopServ"></p>
       <button id="coopComecar" class="btnMenu principal" style="display:none">▶ Começar o culto</button>
     </div>
@@ -196,7 +247,7 @@
   const status = t => { $c('coopStatus').innerHTML = t; };
 
   const btnOnline = document.createElement('button');
-  btnOnline.id = 'btnOnline'; btnOnline.className = 'btnMenu'; btnOnline.textContent = '👥 ONLINE (2 JOGADORES)';
+  btnOnline.id = 'btnOnline'; btnOnline.className = 'btnMenu'; btnOnline.textContent = '👥 ONLINE (2 OU 3 JOGADORES)';
   document.querySelector('#inicio .menuBotoes').appendChild(btnOnline);
   btnOnline.addEventListener('click', () => { $c('inicio').classList.remove('aberta'); tela.classList.add('aberta'); mostraEscolha(); });
 
@@ -211,23 +262,22 @@
 
   let geracao = 0;
   const handlers = (souAnfitriao, g = geracao) => {
-    const vivo = f => (...a) => { if (g === geracao) f(...a); };
+    const vivo = f => (...a) => (g === geracao ? f(...a) : undefined);
     const h = {
-    aberto: () => status('Passe esse código pro seu parceiro.<br><small>Esperando ele entrar...</small>'),
-    conectou: () => {
+    aberto: () => { status('Passe esse código pros seus amigos (até 2).<br><small>Esperando alguém entrar...</small>'); mostraLista(); },
+    conectou: id => {
       conectado = true;
-      if (souAnfitriao) {
-        status('✅ Parceiro conectado!'); $c('coopComecar').style.display = '';
-        manda({ t: 'ola', papel: papel === 'pc' ? 'mesa' : 'pc', noite });
-      } else status('✅ Conectado! Esperando o anfitrião começar o culto...');
+      if (souAnfitriao) status('✅ Alguém entrou! Pode começar ou esperar o terceiro.');
+      else { status('✅ Conectado! Esperando o anfitrião começar o culto...'); manda({ t: 'quero', papel }); }
     },
-    msg: m => recebe(m),
+    msg: (m, de) => recebe(m, de),
     servidores: lista => { $c('coopServ').textContent = 'Servidores: ' + lista.join(' ') + '  ·  versão online ' + VERSAO_REDE; },
-    caiu: () => quedaConexao(),
+    caiu: id => { if (souAnfitriao && id) saiuJogador(id); else quedaConexao(); },
+    podeEntrar: () => !(window.modoCoop && (estado === 'jogando' || estado === 'contagem')),
     erro: tipo => {
       if (tipo === 'ocupado' && souAnfitriao) { criaSala(); return; }
       status(tipo === 'naoachou' ? '❌ Não achei essa sala. Confere o código e se o seu amigo ainda está com ela aberta.<br><small>Se continuar, os dois recarreguem a página com Ctrl+Shift+R (pode ser versão velha do jogo).</small>'
-        : tipo === 'cheia' ? '❌ Essa sala já tem dois jogadores.'
+        : tipo === 'cheia' ? '❌ Essa sala já está cheia (3 jogadores) ou o culto já começou.'
         : tipo === 'versao' ? '❌ Vocês estão com versões diferentes do jogo.<br><small>Os dois recarreguem a página com Ctrl+Shift+R e criem uma sala nova.</small>'
         : '❌ Não deu pra conectar nos servidores. Confere a internet (alguns Wi-Fi de escola/trabalho bloqueiam).');
       if (!souAnfitriao) setTimeout(() => { if (!conectado && g === geracao) mostraEscolha(); }, tipo === 'naoachou' || tipo === 'versao' ? 7000 : 3500);
@@ -239,7 +289,8 @@
   async function criaSala() {
     saiDaSala(true);
     codigoSala = String(Math.floor(1000 + Math.random() * 9000));
-    window.souConvidado = false;
+    window.souConvidado = false; meuId = 'h';
+    jogadores.clear(); jogadores.set('h', papel);
     $c('coopEscolha').style.display = 'none'; $c('coopEspera').style.display = '';
     $c('coopCodigoGrande').textContent = codigoSala; status('Criando a sala...');
     const g = ++geracao;
@@ -254,6 +305,7 @@
     if (!/^\d{4}$/.test(c)) { $c('coopCodigo').focus(); return; }
     saiDaSala(true);
     codigoSala = c; window.souConvidado = true;
+    jogadores.clear();
     $c('coopEscolha').style.display = 'none'; $c('coopEspera').style.display = '';
     $c('coopCodigoGrande').textContent = codigoSala; status('Procurando a sala...');
     const g = ++geracao;
@@ -265,7 +317,29 @@
   }
   $c('coopCriar').addEventListener('click', criaSala);
   $c('coopEntrar').addEventListener('click', entraSala);
-  $c('coopComecar').addEventListener('click', () => { manda({ t: 'inicia', noite }); comecaCulto(); });
+  $c('coopComecar').addEventListener('click', () => { if (jogadores.size < 2) return; mandaLista(); manda({ t: 'inicia', noite }); comecaCulto(); });
+
+  // ---------- lista de jogadores (anfitrião decide quem fica onde) ----------
+  const listaArr = () => [...jogadores].map(([id, p]) => [id, p]);
+  function mostraLista() {
+    const el = $c('coopLista'); if (!el) return;
+    el.innerHTML = [...jogadores].map(([id, p]) => `<div>${NOME_PAPEL[p]} ${id === meuId ? '<b>(você)</b>' : id === 'h' ? '(anfitrião)' : ''}</div>`).join('');
+    if (!window.souConvidado) $c('coopComecar').style.display = jogadores.size >= 2 ? '' : 'none';
+  }
+  function mandaLista() { manda({ t: 'lista', jog: listaArr() }); }
+  function aplicaLista(arr) {
+    jogadores.clear(); arr.forEach(([id, p]) => jogadores.set(id, p));
+    if (jogadores.has(meuId)) papel = jogadores.get(meuId);
+    mostraLista(); sincronizaAvatares();
+  }
+  function saiuJogador(id) {
+    const p = jogadores.get(id);
+    jogadores.delete(id);
+    if (!jogadores.size || [...jogadores.keys()].every(k => k === 'h')) { quedaConexao(); return; }
+    mandaLista(); mostraLista(); sincronizaAvatares();
+    if (window.modoCoop && p) aviso(`❌ O jogador do ${NOME_PAPEL[p]} saiu`, true);
+    else if (tela.classList.contains('aberta')) status('Um jogador saiu. Esperando...');
+  }
 
   function saiDaSala(semVoltar) {
     geracao++;
@@ -285,19 +359,28 @@
   }
 
   // ---------- liga / desliga o modo ----------
+  const POSTO = { pc: [-1.05, 0, Math.PI / 2], mesa: [0.4, 0, 0] };   // x, z, yaw de quem senta na cabine
+  const INICIO_ANDARILHO = [0, -1.95, 0];                             // em pé no corredor, de frente pro púlpito
+  window.ehAndarilho = () => !!window.modoCoop && papel === 'igreja';
   function ligaModo() {
     window.modoCoop = true;
     document.body.classList.add('coop');
-    window.camX = papel === 'pc' ? -1.05 : 0.4;
-    yaw = papel === 'pc' ? Math.PI / 2 : 0; pitch = -0.12;
-    parceiro.visible = true;
-    parceiro.position.x = papel === 'pc' ? 0.4 : -1.05;
+    document.body.classList.toggle('andarilho', papel === 'igreja');
+    camera.rotation.order = 'YXZ';   // olhar de primeira pessoa (sem entortar quando vira de lado)
+    const [x, z, y] = papel === 'igreja' ? INICIO_ANDARILHO : POSTO[papel];
+    window.camX = x; window.camZ = z; window.camY = papel === 'igreja' ? 1.6 : 1.35;
+    yaw = y; pitch = papel === 'igreja' ? -0.05 : -0.12;
+    camDe.clear();
+    sincronizaAvatares();
+    if (window.coopExt && coopExt.comeca) coopExt.comeca();
   }
   function desligaModo() {
     soltaMouse();
-    window.modoCoop = false; window.souConvidado = false; window.camX = 0;
-    document.body.classList.remove('coop');
-    parceiro.visible = false; camera.rotation.x = -0.12; rotP.style.display = 'none';
+    if (window.modoCoop && window.coopExt && coopExt.termina) coopExt.termina();
+    window.modoCoop = false; window.souConvidado = false; window.camX = 0; window.camZ = 0; window.camY = 1.35;
+    document.body.classList.remove('coop', 'andarilho');
+    camera.rotation.order = 'XYZ'; camera.rotation.x = -0.12;
+    sincronizaAvatares();
     if (noiteReal != null) { noite = noiteReal; noiteReal = null; }
   }
   function comecaCulto() {
@@ -308,37 +391,61 @@
     seqTarefa = 0;
     aplicaCamera();
   }
-  // o "jogar de novo" do fim: o anfitrião recomeça pros dois; o convidado espera
+  // o "jogar de novo" do fim: o anfitrião recomeça pra todos; os convidados esperam
   $c('btnDeNovo').addEventListener('click', e => {
     if (!window.modoCoop && !conectado) return;
     e.stopImmediatePropagation();
     if (window.souConvidado) return;
     if (!conectado) return;
+    mandaLista();
     manda({ t: 'inicia', noite });
     comecaCulto();
   }, true);
   $c('btnFimMenu').addEventListener('click', () => { if (conectado) { manda({ t: 'sair' }); saiDaSala(); } else desligaModo(); }, true);
 
-  // ---------- parceiro (bonequinho) ----------
-  const parceiro = new THREE.Group(); parceiro.visible = false; scene.add(parceiro);
-  const corpoP = new THREE.Group(); parceiro.add(corpoP);
-  box(0.42, 0.6, 0.24, 0x2563eb, 0, 1.0, 0, corpoP);
-  box(0.13, 0.55, 0.13, 0x1e3a8a, -0.1, 0.42, 0, corpoP); box(0.13, 0.55, 0.13, 0x1e3a8a, 0.1, 0.42, 0, corpoP);
-  const cabeca = new THREE.Group(); cabeca.position.y = 1.42; parceiro.add(cabeca);
-  box(0.24, 0.26, 0.24, 0xd9a066, 0, 0, 0, cabeca);
-  box(0.26, 0.08, 0.26, 0x3b2a1a, 0, 0.13, 0, cabeca);
-  box(0.04, 0.04, 0.01, 0x111111, -0.05, 0.02, -0.122, cabeca); box(0.04, 0.04, 0.01, 0x111111, 0.05, 0.02, -0.122, cabeca);
-  box(0.2, 0.07, 0.07, 0x111111, 0, 0.1, 0.0, cabeca).position.set(0, 0.02, 0.14);   // fone de ouvido atrás
-  const rotP = document.createElement('div'); rotP.className = 'rotulo coopNome'; document.body.appendChild(rotP);
-  parceiro.position.set(0.35, 0, 0.05);
-  let camParceiro = [0, -0.12];
+  // ---------- os outros jogadores (bonequinhos) ----------
+  const avatares = new Map();   // id -> boneco
+  const camDe = new Map();      // id -> [yaw, pitch, x, z] (o que cada um está olhando e onde está)
+  const COR = { pc: [0x2563eb, 0x1e3a8a], mesa: [0x16a34a, 0x14532d], igreja: [0xea580c, 0x7c2d12] };
+  function criaAvatar(p) {
+    const g = new THREE.Group(); scene.add(g);
+    box(0.42, 0.6, 0.24, COR[p][0], 0, 1.0, 0, g);
+    const pernas = [-0.1, 0.1].map(x => { const pv = new THREE.Group(); pv.position.set(x, 0.7, 0); g.add(pv); box(0.13, 0.55, 0.13, COR[p][1], 0, -0.28, 0, pv); return pv; });
+    const bracos = [-0.27, 0.27].map(x => { const pv = new THREE.Group(); pv.position.set(x, 1.25, 0); g.add(pv); box(0.1, 0.5, 0.12, COR[p][0], 0, -0.24, 0, pv); return pv; });
+    const cabeca = new THREE.Group(); cabeca.position.y = 1.42; g.add(cabeca);
+    box(0.24, 0.26, 0.24, 0xd9a066, 0, 0, 0, cabeca);
+    box(0.26, 0.08, 0.26, 0x3b2a1a, 0, 0.13, 0, cabeca);
+    box(0.04, 0.04, 0.01, 0x111111, -0.05, 0.02, -0.122, cabeca); box(0.04, 0.04, 0.01, 0x111111, 0.05, 0.02, -0.122, cabeca);
+    if (p !== 'igreja') box(0.2, 0.07, 0.07, 0x111111, 0, 0.02, 0.14, cabeca);   // fone de ouvido atrás
+    if (p === 'igreja') g.scale.setScalar(1.12);
+    const rot = document.createElement('div'); rot.className = 'rotulo coopNome p-' + p; document.body.appendChild(rot);
+    const [x, z] = p === 'igreja' ? INICIO_ANDARILHO : POSTO[p];
+    g.position.set(x, 0, p === 'igreja' ? z : 0.05);
+    return { g, cabeca, pernas, bracos, rot, papel: p, fase: 0 };
+  }
+  function tiraAvatar(a) {
+    scene.remove(a.g); a.rot.remove();
+    a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  }
+  function sincronizaAvatares() {
+    for (const [id, a] of avatares) {
+      if (!window.modoCoop || id === meuId || jogadores.get(id) !== a.papel) { tiraAvatar(a); avatares.delete(id); }
+    }
+    if (!window.modoCoop) return;
+    for (const [id, p] of jogadores) if (id !== meuId && !avatares.has(id)) avatares.set(id, criaAvatar(p));
+  }
 
   // ---------- câmera livre ----------
   function aplicaCamera() {
-    yaw = Math.max(-Math.PI / 2 - 0.55, Math.min(Math.PI / 2 + 0.55, yaw));
     pitch = Math.max(-0.95, Math.min(0.55, pitch));
+    if (papel === 'igreja') {
+      yaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));   // volta inteira, sem limite
+      passos = 5;                                        // não está olhando pra nenhum lado da cabine
+    } else {
+      yaw = Math.max(-Math.PI / 2 - 0.55, Math.min(Math.PI / 2 + 0.55, yaw));
+      passos = yaw > Math.PI / 4 ? 1 : yaw < -Math.PI / 4 ? -1 : 0;
+    }
     atual = alvo = yaw;
-    passos = yaw > Math.PI / 4 ? 1 : yaw < -Math.PI / 4 ? -1 : 0;
     camera.rotation.x = pitch;
   }
   const tela3d = renderer.domElement;
@@ -364,13 +471,15 @@
     yaw -= e.movementX * 0.0026; pitch -= e.movementY * 0.0026;
     aplicaCamera();
   });
+  // quem anda pela igreja não clica nas coisas da cabine: o "usar" é o da igreja
+  const usarAqui = ev => { if (papel === 'igreja') { if (window.coopExt && coopExt.usar) coopExt.usar(); } else usaObjeto(ev); };
   // celular: arrasta o dedo pra olhar, toque rápido usa
   let arrasto = null;
   tela3d.addEventListener('pointerdown', e => {
     if (!window.modoCoop) return;
     e.stopImmediatePropagation();
     if (noPC()) {
-      if (mouseTravado()) usaObjeto({ clientX: innerWidth / 2, clientY: innerHeight / 2 });
+      if (mouseTravado()) usarAqui({ clientX: innerWidth / 2, clientY: innerHeight / 2 });
       else travaMouse();
       return;
     }
@@ -394,19 +503,22 @@
     e.stopImmediatePropagation();
     if (!arrasto || arrasto.id !== e.pointerId) return;
     const a = arrasto; arrasto = null;
-    if (a.andou < 14 && e.type === 'pointerup') usaObjeto({ clientX: a.x0, clientY: a.y0 });
+    if (a.andou < 14 && e.type === 'pointerup') usarAqui({ clientX: a.x0, clientY: a.y0 });
   };
   tela3d.addEventListener('pointerup', solta, true);
   tela3d.addEventListener('pointercancel', solta, true);
-  // teclado: setas/A-D giram 90°, W/S olham pra cima/baixo
+  // teclado: setas/A-D giram 90° (na cabine); na igreja WASD anda (coop-igreja.js)
   const girarOrig = girar;
-  girar = lado => { if (!window.modoCoop) return girarOrig(lado); if (estado !== 'jogando' || telaAberta) return; yaw += lado * Math.PI / 2; aplicaCamera(); };
+  girar = lado => { if (!window.modoCoop) return girarOrig(lado); if (estado !== 'jogando' || telaAberta || papel === 'igreja') return; yaw += lado * Math.PI / 2; aplicaCamera(); };
 
-  // cada um só abre o seu posto
+  // cada um só abre o seu posto (se o posto do outro estiver vazio, pode usar os dois)
   const abreTelaOrig = abreTela;
   abreTela = nome => {
-    if (window.modoCoop && nome === 'pc' && papel !== 'pc') { aviso('🖥️ O computador é com o seu parceiro! Pede pra ele.'); return; }
-    if (window.modoCoop && nome === 'mixer' && papel !== 'mesa') { aviso('🎚️ A mesa de som é com o seu parceiro! Pede pra ele.'); return; }
+    if (window.modoCoop) {
+      if (papel === 'igreja' && (nome === 'pc' || nome === 'mixer')) { aviso('🚶 Você cuida da igreja! Computador e mesa são com o pessoal da cabine.'); return; }
+      if (nome === 'pc' && papel !== 'pc' && ocupado('pc')) { aviso('🖥️ O computador é com o seu parceiro! Pede pra ele.'); return; }
+      if (nome === 'mixer' && papel !== 'mesa' && ocupado('mesa')) { aviso('🎚️ A mesa de som é com o seu parceiro! Pede pra ele.'); return; }
+    }
     abreTelaOrig(nome);
     if (window.modoCoop && telaAberta) soltaMouse();
   };
@@ -416,13 +528,30 @@
   atualizacoes.push(dt => {
     if (!window.modoCoop) return;
     atual = alvo = yaw;      // a câmera não "anda" sozinha
-    // parceiro
-    parceiro.rotation.y = camParceiro[0];
-    cabeca.rotation.x = camParceiro[1] + 0.12;
-    const v = new THREE.Vector3(parceiro.position.x, 1.75, parceiro.position.z), s = naTela(v);
-    const ve = s.frente && s.x > -50 && s.x < innerWidth + 50;
-    rotP.style.display = ve ? 'block' : 'none';
-    if (ve) { rotP.style.left = s.x + 'px'; rotP.style.top = s.y + 'px'; rotP.textContent = papel === 'pc' ? '🎚️ Parceiro (mesa)' : '🖥️ Parceiro (PC)'; }
+    camera.rotation.x = pitch;
+    const k = 1 - Math.exp(-dt * 10);
+    for (const [id, a] of avatares) {
+      const c = camDe.get(id);
+      let tx = a.g.position.x, tz = a.g.position.z;
+      if (a.papel === 'igreja') { if (c && c[2] != null) { tx = c[2]; tz = c[3]; } }
+      else { tx = POSTO[a.papel][0]; tz = 0.05; }
+      const dx = tx - a.g.position.x, dz = tz - a.g.position.z, dist = Math.hypot(dx, dz);
+      if (dist > 3) a.g.position.set(tx, a.g.position.y, tz);
+      else { a.g.position.x += dx * k; a.g.position.z += dz * k; }
+      const vel = dt > 0 ? Math.min(1, dist * k / dt / 2.5) : 0;
+      a.fase += dt * 9 * (vel > 0.08 ? 1 : 0);
+      const balanco = vel > 0.08 ? Math.sin(a.fase) * 0.55 * vel : 0;
+      a.pernas[0].rotation.x = balanco; a.pernas[1].rotation.x = -balanco;
+      a.bracos[0].rotation.x = -balanco * 0.8; a.bracos[1].rotation.x = balanco * 0.8;
+      const alturaY = a.papel === 'igreja' && a.g.position.z < -13.4 ? 0.35 : 0;
+      a.g.position.y += (alturaY - a.g.position.y) * k;
+      if (c) { a.g.rotation.y = c[0]; a.cabeca.rotation.x = c[1] + 0.12; }
+      const topo = a.papel === 'igreja' ? 1.95 : 1.75;
+      const s = naTela(new THREE.Vector3(a.g.position.x, a.g.position.y + topo, a.g.position.z));
+      const ve = s.frente && s.x > -50 && s.x < innerWidth + 50;
+      a.rot.style.display = ve ? 'block' : 'none';
+      if (ve) { a.rot.style.left = s.x + 'px'; a.rot.style.top = s.y + 'px'; a.rot.textContent = NOME_PAPEL[a.papel]; }
+    }
   });
   atualizacoes.find(f => f === atualizacoes[atualizacoes.length - 1]).naAta = true;
 
@@ -496,12 +625,19 @@
     itf: interferencia ? [interferencia.canal, !!interferencia.cortou] : null,
     jan: window._janelaRede ? window._janelaRede.get() : null,
     tar: tarefas.filter(t => t.id && !t.feita).map(t => [t.id, isFinite(t.prazo) ? +t.prazo.toFixed(2) : null, t.texto, t.chave, t.hinoAlvo]),
-    cam: [+yaw.toFixed(3), +pitch.toFixed(3)],
+    jog: [['h', ...minhaCam()], ...[...camDe].filter(([id]) => jogadores.has(id)).map(([id, c]) => [id, ...c])],
+    jl: listaArr(),
   });
+  const r3 = v => +(+v || 0).toFixed(3);
+  const minhaCam = () => [r3(yaw), r3(pitch), r3(window.camX), r3(window.camZ)];
   setInterval(() => {
     if (!window.modoCoop || !conectado) return;
-    if (window.souConvidado) { manda({ t: 'cam', cam: [+yaw.toFixed(3), +pitch.toFixed(3)] }); return; }
-    if (estado === 'jogando' || estado === 'contagem' || estado === 'pausado') manda(pacote());
+    if (window.souConvidado) { manda({ t: 'cam', cam: minhaCam() }); return; }
+    if (estado === 'jogando' || estado === 'contagem' || estado === 'pausado') {
+      const s = pacote();
+      if (window.coopExt && coopExt.snap) coopExt.snap(s);
+      manda(s);
+    }
   }, 140);
 
   // ---------- convidado: o loop do culto só mostra, quem manda é o anfitrião ----------
@@ -544,6 +680,7 @@
   embrulha('entregaCaneta', 'x');
   const usaOrig = usaObjeto;
   usaObjeto = e => {
+    if (window.modoCoop && papel === 'igreja') return;   // quem anda pela igreja não mexe na cabine
     usaOrig(e);
     if (ehConvidadoAtivo()) { trava('pil'); manda({ t: 'pil', ...estadoPilhas() }); }
   };
@@ -559,17 +696,29 @@
   }
 
   // ---------- recebendo ----------
-  function recebe(m) {
+  function recebe(m, de) {
     aplicandoRemoto = true;
-    try { trata(m); } catch (e) { console.error('coop', e); }
+    try { trata(m, de); } catch (e) { console.error('coop', e); }
     aplicandoRemoto = false;
   }
-  function trata(m) {
+  function trata(m, de) {
     switch (m.t) {
-      case 'ola': papel = m.papel; break;
+      case 'ola': papel = m.papel; meuId = m.id; status(`✅ Conectado! Você vai ficar no <b>${NOME_PAPEL[papel]}</b>.<br><small>Esperando o anfitrião começar o culto...</small>`); break;
+      case 'quero': {   // anfitrião: um convidado pediu um papel
+        if (window.souConvidado || !de) break;
+        const usados = [...jogadores].filter(([id]) => id !== de).map(([, p]) => p);
+        const p = !usados.includes(m.papel) && PAPEIS.includes(m.papel) ? m.papel : PAPEIS.find(x => !usados.includes(x));
+        if (!p) { if (rede && rede.expulsa) rede.expulsa(de); break; }
+        jogadores.set(de, p);
+        manda({ t: 'ola', papel: p, id: de, noite }, de);
+        mandaLista(); mostraLista();
+        status(`✅ ${jogadores.size} jogadores na sala. ${jogadores.size < 3 ? 'Pode começar ou esperar o terceiro.' : 'Sala cheia, bora!'}`);
+        break;
+      }
+      case 'lista': if (window.souConvidado) aplicaLista(m.jog); break;
       case 'inicia': if (noiteReal == null) noiteReal = noite; noite = m.noite; comecaCulto(); break;
-      case 'sair': quedaConexao(); break;
-      case 'cam': camParceiro = m.cam; break;
+      case 'sair': if (window.souConvidado) quedaConexao(); else if (de) { if (rede && rede.expulsa) rede.expulsa(de); saiuJogador(de); } break;
+      case 'cam': if (de) camDe.set(de, m.cam); break;
       case 's': return aplicaEstado(m);
       case 'tarefa': {
         criaTarefa({ p: m.p, texto: m.texto, chave: m.chave, curto: m.curto, tipo: m.tipo, hinoAlvo: m.hinoAlvo, telao: m.telao, mic: m.mic, prazo: 9, ok: () => false });
@@ -594,11 +743,14 @@
       case 'op': if (['projeta', 'tocaPlayback', 'paraPlayback', 'registraAcaoHino', 'resolveFalhaProjetor', 'entregaCaneta'].includes(m.f)) window[m.f](...(m.a || [])); break;
       case 'pil': aplicaPilhas(m); break;
       case 'jan': if (window._janelaRede) window._janelaRede.puxa(m.f); break;
+      default: if (window.coopExt && coopExt.msg) coopExt.msg(m, de);
     }
   }
   function aplicaEstado(s) {
     minuto = s.min; paciencia = s.pac; combo = s.combo;
-    camParceiro = s.cam;
+    if (s.jl && JSON.stringify(s.jl) !== JSON.stringify(listaArr())) aplicaLista(s.jl);
+    if (s.jog) for (const [id, ...c] of s.jog) if (id !== meuId) camDe.set(id, c);
+    if (window.coopExt && coopExt.aplica) coopExt.aplica(s);
     let mudouMix = false;
     for (const c in s.niv) if (!travado('niv_' + c) && niveis[c] !== s.niv[c]) { niveis[c] = s.niv[c]; mudouMix = true; }
     for (const c in s.mut) if (!travado('mut_' + c) && mutados[c] !== s.mut[c]) { mutados[c] = s.mut[c]; mudouMix = true; }
@@ -627,5 +779,12 @@
   const pausaOrig = window.alternaPause;
   if (pausaOrig) window.alternaPause = () => { if (window.modoCoop) { aviso('No online não dá pra pausar. Pra sair, use "Sair da sala" no fim.'); return; } pausaOrig(); };
 
-  window._coop = { info: () => ({ modo: window.modoCoop, convidado: window.souConvidado, papel, conectado, codigo: codigoSala, yaw, passos, tarefas: tarefas.filter(t => !t.feita).map(t => t.id + ':' + t.chave), minuto: +minuto.toFixed(1), estado }), criaSala, entraSala, setYaw: (y, p) => { yaw = y; if (p != null) pitch = p; aplicaCamera(); } };
+  // o que o coop-igreja.js usa daqui
+  window.coopApi = {
+    papel: () => papel, meuId: () => meuId, souHost: () => !window.souConvidado, andarilhoId, ocupado,
+    manda, yaw: () => yaw, pitch: () => pitch,
+    avisa: (txt, ruim, bom, para) => { if (para && para !== meuId) manda({ t: 'av', txt, ruim: !!ruim, bom: !!bom }, para); else avisoOrig(txt, ruim, bom); },
+    get aplicandoRemoto() { return aplicandoRemoto; },
+  };
+  window._coop = { info: () => ({ modo: window.modoCoop, convidado: window.souConvidado, papel, meuId, jogadores: listaArr(), avatares: [...avatares].map(([id, a]) => [id, a.papel, +a.g.position.x.toFixed(2), +a.g.position.z.toFixed(2)]), cam: [+(window.camX || 0).toFixed(2), +(window.camZ || 0).toFixed(2)], conectado, codigo: codigoSala, yaw, passos, tarefas: tarefas.filter(t => !t.feita).map(t => t.id + ':' + t.chave), minuto: +minuto.toFixed(1), estado }), criaSala, entraSala, setYaw: (y, p) => { yaw = y; if (p != null) pitch = p; aplicaCamera(); } };
 })();
