@@ -1,4 +1,4 @@
-// ================= O irmão que reclama da vida =================
+// ================= Irmão Seu Manoel, que reclama da vida =================
 // De tempos em tempos ele chega na frente da mesa. Você fica 15s olhando pra ele
 // (não dá pra virar nem abrir nada) enquanto ele reclama; o balão vai crescendo até sair da tela.
 (() => {
@@ -48,7 +48,7 @@
     passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {}
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;
     balao.textContent = ''; balao.style.maxWidth = '230px';
-    aviso('😩 Lá vem ele... vai ter que ouvir.', false, true);
+    aviso('😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
   }
   function vaiEmbora() {
     fase = 'saindo'; t = 0; balao.classList.remove('visivel');
@@ -95,7 +95,7 @@
         txt += frase[pos++];
       }
       if (tVoz <= 0) { tVoz = 0.07; voz(); }
-      balao.textContent = txt;
+      balao.innerHTML = '<b class="nomeRecl">Irmão Seu Manoel</b>' + txt;
       // o balão cresce com as frases (letra sempre do mesmo tamanho) até sair da tela
       balao.style.maxWidth = (230 + Math.sqrt(txt.length) * 30) + 'px';
       // boca de fantoche + braços gesticulando
