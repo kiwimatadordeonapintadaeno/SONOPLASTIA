@@ -430,9 +430,10 @@
     // no online nada muda no progresso de ninguém (noite, ofertas, loja, sequência)
     const guarda = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('sono_')) guarda[k] = localStorage.getItem(k); }
     const vars = JSON.stringify({ noite, moedas, compras, equipados, noiteMax, sequencia, recordeSequencia });
-    fimOrig(venceu);
+    try { fimOrig(venceu); } finally {
     for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k.startsWith('sono_') && !(k in guarda)) localStorage.removeItem(k); }
     Object.keys(guarda).forEach(k => localStorage.setItem(k, guarda[k]));
+    }
     const v = JSON.parse(vars);
     noite = v.noite; moedas = v.moedas; compras = v.compras; equipados = v.equipados; noiteMax = v.noiteMax; sequencia = v.sequencia; recordeSequencia = v.recordeSequencia;
     document.querySelectorAll('#fimRelatorio .fimMoedas').forEach(b => b.remove());
