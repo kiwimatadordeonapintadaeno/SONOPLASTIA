@@ -211,7 +211,7 @@
     // depois de um tempo alguém abre a janela de novo pra ventilar
     if (!ativo && fechado > 0 && tReabre > 0) { tReabre -= dt; if (tReabre <= 0) tReabre = -1; }
     if (!ativo && fechado > 0 && tReabre < 0) { fechado = Math.max(0, fechado - dt * 0.8); desenhaJanela(); if (fechado === 0) tReabre = 0; }
-    if (!ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela')) aparece();
+    if (!ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando) aparece();
 
     if (caindo > 0) {                                  // cai depois que a janela fecha
       caindo += dt; corpo.position.y = -caindo * caindo * 4;

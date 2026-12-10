@@ -107,6 +107,10 @@
   .balao b{display:block;font-size:11px;color:#8a5629;margin-bottom:3px}
   .balao .kw{color:#dc2626;font-weight:800;background:#fee2e2;padding:0 4px;border-radius:4px}
   .balao i{display:block;margin-top:5px;color:#1a7f37;font-style:normal;font-weight:600}
+  /* irmão que reclama */
+  #balaoRecl{position:fixed;z-index:60;display:none;transform:translate(-8%,-100%);background:#fff;color:#1f1f1f;border:3px solid #222;border-radius:18px;padding:.5em .8em;font:700 16px system-ui,sans-serif;line-height:1.25;pointer-events:none;width:max-content;box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+  #balaoRecl.visivel{display:block}
+  #balaoRecl::after{content:"";position:absolute;left:8%;bottom:-14px;border:12px solid transparent;border-top-color:#222;border-bottom:0}
   /* segredo do 67 */
   #chiado67{display:none;position:fixed;inset:0;width:100vw;height:100vh;z-index:210;image-rendering:pixelated;pointer-events:none}
   #chiado67.ativo{display:block}
@@ -788,5 +792,7 @@
 <script src="js/loja.js"></script>
 <script src="js/fotos67.js"></script>
 <script src="js/segredo67.js"></script>
+<script src="js/fotos-recl.js"></script>
+<script src="js/reclamao.js"></script>
 </body>
 </html>

@@ -6,7 +6,7 @@ const DURACAO = 150;       // até 22:30 (150 min)
 // e cada noite fica um pouco mais longa (normal na noite 8, e ainda cresce um tiquinho depois)
 const fatorNoite = () => Math.min(1.2, 0.375 + (noite - 1) * 0.09);
 // os problemas vão aparecendo aos poucos com as noites
-const DESBLOQUEIO = { interferencia: 2, projetor: 2, ata: 2, disparo: 3, anuncios: 3, npcRaro: 3, janela: 4, telaAzul: 4, caos: 5 };
+const DESBLOQUEIO = { interferencia: 2, projetor: 2, ata: 2, disparo: 3, anuncios: 3, npcRaro: 3, janela: 1, telaAzul: 4, caos: 5 };
 const liberado = k => noite >= (DESBLOQUEIO[k] || 1);
 // nas primeiras noites o culto é mais enxuto: alguns itens do programa ficam de fora
 const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126] };
