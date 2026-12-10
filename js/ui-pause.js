@@ -110,6 +110,8 @@ elPause.addEventListener('click', e => {
     elPause.classList.remove('aberta');
     estado = 'inicio';
     document.getElementById('inicio').classList.add('aberta');
+    if (typeof saiTutorial === 'function') saiTutorial();
+    if (typeof atualizaMenu === 'function') atualizaMenu();
     atualizaSetas();
   } else if (b.id === 'cfgTremorBtn') {
     tremorCamera = !tremorCamera;

@@ -10,6 +10,7 @@ let interferencia = null, proxInterferencia = 42;
 let proxProjetorFalha = 55;
 let proxDisparoAcidental = 64;
 const tarefas = [], fila = [];
+let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
 let pressa = 1, noite = 1, motivoQueixa = '', quente = 0, proxExtra = 15, proxNpcRaro = 26;
 try { noite = +localStorage.getItem('sono_noite') || 1; } catch (e) {}
 const sorteia = a => a[Math.floor(Math.random() * a.length)];
@@ -578,14 +579,14 @@ function proxCooldownImprevisto() {
 
 atualizacoes.push(dt => {
   const dtMin = dt / SEG_POR_MIN;
-  minuto += dtMin;
+  if (!modoTutorial) minuto += dtMin;
 
-  while (idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
+  while (!modoTutorial && idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
     fila.push(PROGRAMA[idxPrograma++]);
   }
 
-  if (minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa; }
-  if (minuto >= proxNpcRaro && minuto < 142) {
+  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa; }
+  if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142) {
     proxNpcRaro = minuto + 28 + Math.random() * 24;
     if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
   }
@@ -723,6 +724,7 @@ atualizacoes.push(dt => {
   if (telaAberta === 'mixer') atualizaMixerBat();
   atualizaHUD();
 
-  if (paciencia <= 0) fim(false);
+  if (modoTutorial) paciencia = Math.max(paciencia, 50);
+  else if (paciencia <= 0) fim(false);
   else if (minuto >= DURACAO) { minuto = DURACAO; fim(true); }
 });

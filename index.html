@@ -353,9 +353,9 @@
   body.mobile .cfgLinha input[type="range"]{width:110px}
   body.mobile .capa{overflow-y:auto;place-items:start center;padding:calc(16px + var(--st)) 16px calc(16px + var(--sb))}
   body.mobile .capa .caixa{margin:auto 0}
-  body.mobile .capa h1{font-size:26px}
-  body.mobile .capa p, body.mobile .capa ul{font-size:13px}
-  body.mobile .capa button{width:100%;max-width:340px;padding:15px 20px}
+  body.mobile #fim h1{font-size:26px}
+  body.mobile #fim p, body.mobile #fim ul{font-size:13px}
+  body.mobile #fim button#btnDeNovo{width:100%;max-width:340px;padding:15px 20px}
   body.mobile #desafioHalter{width:min(340px,88vw)}
 
   /* celular em pé: pede pra girar (o jogo é só na horizontal) */
@@ -387,6 +387,75 @@
   body.mobile #micsHud .iconeMic{width:12px;height:26px}
   body.mobile.baixa .canal .bat{min-height:40px}
   body.mobile.baixa .canal .bat .iconeMic{width:19px;height:40px}
+
+  /* ================= Menu inicial ================= */
+  #inicio{background:radial-gradient(ellipse at center,rgba(20,24,40,.72),rgba(4,5,10,.94));overflow-y:auto}
+  .menuInicial{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:520px;width:100%;margin:auto}
+  .capa h1.logo{margin:0;font:900 clamp(40px,9vw,84px)/1 system-ui,sans-serif;letter-spacing:.06em;color:#ffd166;
+    text-shadow:0 4px 0 #8a5a00,0 10px 28px rgba(0,0,0,.7),0 0 40px rgba(255,209,102,.35)}
+  .logoSub{margin:0 0 6px;font-size:15px;opacity:.8;letter-spacing:.08em;text-transform:uppercase}
+  .logoOndas{display:flex;align-items:flex-end;gap:5px;height:34px}
+  .logoOndas i{display:block;width:7px;border-radius:4px;background:linear-gradient(#4ade80,#16a34a);animation:onda 1s ease-in-out infinite alternate}
+  .logoOndas i:nth-child(1){animation-delay:-.1s}.logoOndas i:nth-child(2){animation-delay:-.5s}.logoOndas i:nth-child(3){animation-delay:-.2s}
+  .logoOndas i:nth-child(4){animation-delay:-.8s}.logoOndas i:nth-child(5){animation-delay:-.3s}.logoOndas i:nth-child(6){animation-delay:-.6s}.logoOndas i:nth-child(7){animation-delay:-.15s}
+  @keyframes onda{from{height:6px}to{height:34px}}
+  .menuBotoes{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
+  .capa button.btnMenu{margin:0;width:100%;padding:14px 20px;font-size:18px;font-weight:900;letter-spacing:.08em;border-radius:12px;
+    background:rgba(255,255,255,.1);color:#fff;border:2px solid rgba(255,255,255,.25)}
+  .capa button.btnMenu:hover{background:rgba(255,255,255,.18)}
+  .capa button.btnMenu.principal{background:#f0b429;color:#1c1400;border-color:#ffd166;box-shadow:0 5px 0 #8a5a00}
+  .capa button.btnMenu.principal:hover{background:#fbbf24}
+  .capa button.btnMenu.principal:active{transform:translateY(3px);box-shadow:0 2px 0 #8a5a00}
+  .primeiraVez{margin:0;font-size:13px;color:#93c5fd}
+  .progresso{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px;margin-top:6px;font-size:14px;opacity:.9}
+  .progresso b{color:#ffd166}
+  .capa button.btnZerar,.capa button.btnSecundario{margin:0;padding:6px 12px;font-size:12.5px;font-weight:700;background:transparent;color:#cbd5e1;border:1px solid rgba(255,255,255,.25);border-radius:8px}
+  .capa button.btnZerar.confirmar{background:#991b1b;color:#fff;border-color:#f87171}
+  .capa button.btnSecundario{display:block;margin:10px auto 0;font-size:14px;padding:9px 18px}
+
+  /* ================= Tutorial prático ================= */
+  #tutCard{display:none;position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:min(460px,calc(100% - 560px));min-width:min(300px,90vw);
+    background:rgba(13,20,38,.95);color:#fff;border:2px solid #ffd166;border-radius:14px;padding:10px 14px 12px;z-index:60;
+    box-shadow:0 10px 34px rgba(0,0,0,.6);font-size:14.5px;line-height:1.45;text-shadow:none}
+  body.tutorial #tutCard{display:block}
+  /* o texto do cartão não bloqueia toques no jogo; só os botões dele são clicáveis */
+  #tutCard{pointer-events:none}
+  #tutCard button{pointer-events:auto}
+  .tutCardTopo{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font:800 11px system-ui;letter-spacing:.1em;color:#ffd166}
+  #tutPular{background:none;border:0;color:#94a3b8;font-size:11.5px;font-weight:700;cursor:pointer;padding:2px 0}
+  #tutCardTexto b{color:#ffd166}
+  #tutCardTexto .tag{font-size:10.5px;vertical-align:middle}
+  .tutOk{display:none;margin-top:8px;padding:8px 14px;border:0;border-radius:9px;background:#f0b429;color:#1c1400;font-weight:800;font-size:14px;cursor:pointer}
+  .tutOk.sec{background:rgba(255,255,255,.14);color:#fff}
+  #tutCard.manual #tutOk{display:inline-block}
+  .tutFimBotoes{display:none;gap:8px;flex-wrap:wrap}
+  #tutCard.final .tutFimBotoes{display:flex}
+  #tutCard.final .tutFimBotoes .tutOk{display:inline-block}
+  /* com uma janela aberta (computador / mesa de som), o cartão vai pra cima e encolhe */
+  body.tutorial.janelaAberta #tutCard{top:6px;bottom:auto;padding:6px 12px 8px;font-size:13px;width:min(440px,60vw);min-width:0}
+  body.tutorial.janelaAberta .tutCardTopo{margin-bottom:2px}
+  #tutAponta{display:none;position:fixed;z-index:59;font-size:38px;pointer-events:none;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 4px rgba(0,0,0,.8));animation:tutPula .7s ease-in-out infinite alternate}
+  #tutAponta.baixo{transform:translate(-50%,0)}
+  @keyframes tutPula{to{margin-top:-14px}}
+  .seta.tutAlvo svg{stroke:#ffd166;animation:setaTut .55s infinite alternate}
+  @keyframes setaTut{to{transform:scale(1.3);filter:drop-shadow(0 0 10px #ffd166) drop-shadow(0 2px 3px rgba(0,0,0,.9))}}
+  .tutBrilho{outline:3px solid #ffd166!important;outline-offset:2px;animation:tutBrilho .7s infinite alternate}
+  @keyframes tutBrilho{to{outline-color:rgba(255,209,102,.25)}}
+  body.mobile #tutCard{bottom:calc(8px + var(--sb));left:calc(30vw + 16px + var(--sl));right:calc(150px + var(--sr));width:auto;min-width:0;transform:none;font-size:12.5px;padding:7px 10px 9px}
+  body.mobile.tutorial.janelaAberta #tutCard{left:50%;right:auto;transform:translateX(-50%)}
+  body.mobile.tutorial.janelaAberta #tutCard{font-size:12px;width:min(380px,56vw)}
+  body.mobile .tutOk{padding:7px 12px;font-size:13px;margin-top:5px}
+  body.mobile #tutAponta{font-size:30px}
+  body.tutorial #pontos{display:none}
+
+  /* celular deitado: tudo mais compacto */
+  body.baixa .menuInicial{gap:6px}
+  body.baixa .capa h1.logo{font-size:clamp(34px,8vh,52px)}
+  body.baixa .logoOndas{height:20px}
+  body.baixa .logoSub{font-size:12px;margin-bottom:2px}
+  body.baixa .menuBotoes{flex-direction:row;width:min(460px,100%)}
+  body.baixa .capa button.btnMenu{padding:11px 14px;font-size:15px}
+  body.baixa .primeiraVez,body.baixa .progresso{font-size:12px}
 </style>
 </head>
 <body>
@@ -437,24 +506,35 @@
 <div class="tela" id="pc"></div>
 <div class="tela" id="mixer"></div>
 <div class="tela" id="pauseMenu"></div>
-<div class="tela capa aberta" id="inicio"><div class="caixa">
-  <h1>Sonoplastia</h1>
-  <p>Você é o sonoplasta do culto. Sobreviva das <b>20:00 às 22:30</b> mantendo a qualidade do som e a paciência da igreja.</p>
-  <ul>
-    <li class="soPC">Clique na <b>borda da tela</b> (onde tem a seta), <b>A/D</b> ou <b>←/→</b> giram pros 3 lados da cabine. <b>1/2/3</b> vão direto pra cada lado.</li>
-    <li class="soMobile"><b>Deslize o dedo</b> pro lado ou toque na <b>borda da tela</b> (onde tem a seta) pra girar pros 3 lados da cabine.</li>
-    <li><b>Frente (Mesa de som):</b> ligue o <b>microfone</b> certo de quem vai falar, abaixe a música na <b>pregação</b> e corte <b>microfonia/interferência</b> rápido.</li>
-    <li><b>Esquerda (Computador):</b> navegue nas abas de <b>Músicas</b> (já projeta a letra e toca junto!), <b>Vídeos</b> e <b>Aberturas</b>.</li>
-    <li><b>Direita (Pilhas):</b> pegue pilhas na caixa aberta, carregue e tire antes de explodir. Elas só gastam carga quando estão no microfone.</li>
-  </ul>
-  <p class="atalhos soPC">⌨️ <b>Espaço</b> abre a mesa de som ou o computador · <b>P</b>/<b>Esc</b> pausa</p>
-  <button id="btnComecar">Começar o culto</button>
+<div class="tela capa aberta" id="inicio"><div class="menuInicial">
+  <div class="logoOndas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1 class="logo">SONOPLASTIA</h1>
+  <p class="logoSub">O culto não pode parar.</p>
+  <div class="menuBotoes">
+    <button id="btnComecar" class="btnMenu principal">▶ JOGAR</button>
+    <button id="btnTutorial" class="btnMenu">📖 TUTORIAL</button>
+  </div>
+  <p class="primeiraVez" id="dicaPrimeiraVez">Primeira vez? Jogue o tutorial antes: é rapidinho.</p>
+  <div class="progresso">
+    <span>🌙 Noite <b id="menuNoite">1</b></span>
+    <span>🏆 Recorde <b id="menuRecorde">0</b> pts</span>
+    <button id="btnZerar" class="btnZerar">↺ Recomeçar da noite 1</button>
+  </div>
 </div></div>
+
+<div id="tutCard" aria-live="polite">
+  <div class="tutCardTopo"><span id="tutCardPasso">TUTORIAL</span><button id="tutPular">Pular tutorial ✕</button></div>
+  <div id="tutCardTexto"></div>
+  <button id="tutOk" class="tutOk">Entendi →</button>
+  <div class="tutFimBotoes" id="tutFimBotoes"><button id="tutJogar" class="tutOk">▶ Jogar a primeira noite</button><button id="tutMenu" class="tutOk sec">Menu</button></div>
+</div>
+<div id="tutAponta" aria-hidden="true">👇</div>
 <div class="tela capa" id="fim"><div class="caixa">
   <h1 id="fimTitulo"></h1>
   <p id="fimTexto"></p>
   <div class="relatorio" id="fimRelatorio"></div>
   <button id="btnDeNovo">Jogar de novo</button>
+  <button id="btnFimMenu" class="btnSecundario">Menu inicial</button>
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -477,5 +557,6 @@
 <script src="js/igreja.js"></script>
 <script src="js/caos.js"></script>
 <script src="js/juice.js"></script>
+<script src="js/menu.js"></script>
 </body>
 </html>
