@@ -1,4 +1,4 @@
-// Congregação que reage, clima de noite e telão em miniatura
+// Congregação que reagee clima de noite
 (() => {
   const fieis = [], roupas = [0x35507a,0x7a3540,0x2f5e48,0x6b5a80,0x8a6a35,0x444a55];
   for (let r = 0; r < 9; r++) for (const x of [-4,-3,-1.8,1.8,3,4]) {
@@ -14,7 +14,6 @@
   const luzes = scene.children.filter(o => o.isLight);
   scene.background.set(0x07080f);
   luzes[0].color.set(0xffe2bd); luzes[0].groundColor.set(0x2a2438);
-  document.body.appendChild(telaoCanvas); telaoCanvas.id = 'mini';
   const fala = document.createElement('div'); fala.id = 'povo'; document.body.appendChild(fala);
   let t = 0, tFala = 0;
   atualizacoes.push(dt => {

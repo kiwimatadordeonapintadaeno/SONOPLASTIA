@@ -3,9 +3,15 @@
 // No PC: HUD completo e atalhos de teclado.
 // Para testar, dá pra forçar o modo com ?modo=mobile ou ?modo=pc no endereço.
 const modoForcado = new URLSearchParams(location.search).get('modo');
+// Celular = tem tela de toque e a tela é pequena, ou o navegador se diz celular.
+// (Celulares com caneta, como Samsung com S Pen, se dizem "ponteiro fino"; por isso não dá pra confiar só nisso.)
+const temToque = navigator.maxTouchPoints > 0 || 'ontouchstart' in window || matchMedia('(any-pointer: coarse)').matches;
+const telaPequena = Math.min(screen.width, screen.height) <= 900;
+const uaCelular = /Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) ||
+  (navigator.userAgentData && navigator.userAgentData.mobile);
 const ehToque = modoForcado
   ? modoForcado === 'mobile'
-  : matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
+  : (temToque && (telaPequena || uaCelular)) || !!uaCelular;
 
 function modoMobile() { return ehToque; }
 

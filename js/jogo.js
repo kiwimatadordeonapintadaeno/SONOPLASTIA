@@ -411,8 +411,6 @@ function abreTela(nome) {
   if (nome === 'mixer') atualizaMixerUI();
   if (nome === 'pc') {
     atualizaPCUI();
-    // no celular não foca a busca: o teclado virtual cobriria a tela inteira
-    if (!modoMobile()) setTimeout(() => { const inp = $('inputBuscaHino'); if (inp) inp.focus(); }, 50);
   }
   atualizaSetas();
 }

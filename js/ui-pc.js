@@ -163,11 +163,13 @@ elPC.addEventListener('input', e => {
 function renderListaHinos() {
   const listaEl = document.getElementById('listaHinos');
   const sugEl = document.getElementById('sugestoesBusca');
-  if (!listaEl || !sugEl) return;
+  if (!listaEl) return;
 
   const encontrados = buscaHinos(termoBusca);
 
-  if (termoBusca.trim().length > 0 && encontrados.length > 0) {
+  if (!sugEl) {
+    // sem barra de pesquisa: lista todos os hinos
+  } else if (termoBusca.trim().length > 0 && encontrados.length > 0) {
     sugEl.innerHTML = encontrados.slice(0, 3).map(r =>
       `<button class="sugChip" data-hino="${r.hino.id}">▶ ${r.hino.titulo}</button>`
     ).join('');
@@ -224,11 +226,6 @@ function atualizaPCUI() {
         </div>
         <button class="parar" style="width:auto;margin:0;padding:6px 11px" data-parar>■ Parar</button>
       </div>
-      <div class="buscaWrap">
-        <input type="text" class="buscaInput" id="inputBuscaHino" value="${termoBusca.replace(/"/g, '&quot;')}" placeholder="Pesquisar hino, nº ou trecho..." autocomplete="off">
-        <button class="buscaLimpar" data-limpar-busca title="Limpar busca">✕</button>
-      </div>
-      <div class="sugestoes" id="sugestoesBusca"></div>
       <div class="lista" id="listaHinos"></div>
       <div class="historicoBox">
         <h4>Histórico recente</h4>
