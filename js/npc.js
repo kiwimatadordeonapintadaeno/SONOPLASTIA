@@ -1,0 +1,323 @@
+// ================= NPCs: pessoas que vêm até a cabine pedir coisas =================
+// Ficam em pé na frente da mesa de som (vista do meio). Duas vagas.
+const vagas = [{ x: -0.6, z: -2.25, npc: null }, { x: 0.75, z: -2.25, npc: null }];
+const npcs = [];
+const vagaLivre = () => vagas.some(v => !v.npc);
+
+function modeloPessoa(p) {
+  const g = new THREE.Group();
+  const pele = mat(p.pele || 0xc68a5e);
+  const calca = p.saia ? mat(p.camisa) : mat(0x2b2b33);
+  if (p.saia) {
+    const saia = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.26, 0.6, 6), calca); saia.position.y = 0.55; g.add(saia);
+    box(0.08, 0.3, 0.08, pele, -0.08, 0.15, 0, g); box(0.08, 0.3, 0.08, pele, 0.08, 0.15, 0, g);
+  } else {
+    box(0.13, 0.82, 0.16, calca, -0.09, 0.41, 0, g); box(0.13, 0.82, 0.16, calca, 0.09, 0.41, 0, g);
+  }
+  box(0.42, 0.58, 0.24, mat(p.camisa), 0, 1.12, 0, g);                 // tronco
+  box(0.1, 0.55, 0.12, mat(p.camisa), -0.27, 1.1, 0, g);              // braços
+  box(0.1, 0.55, 0.12, mat(p.camisa), 0.27, 1.1, 0, g);
+  box(0.08, 0.1, 0.1, pele, -0.27, 0.78, 0, g); box(0.08, 0.1, 0.1, pele, 0.27, 0.78, 0, g);
+  const cabeca = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), pele); cabeca.position.y = 1.58; g.add(cabeca);
+  box(0.28, 0.08, 0.26, mat(p.cabelo || 0x2a1d14), 0, 1.7, -0.02, g); // cabelo
+  box(0.035, 0.035, 0.02, PRETO, -0.055, 1.6, 0.14, g);                // olhos
+  box(0.035, 0.035, 0.02, PRETO, 0.055, 1.6, 0.14, g);
+  if (p.gravata) box(0.06, 0.35, 0.02, mat(0x8b1d1d), 0, 1.2, 0.125, g);
+  return g;
+}
+
+function chamaNPC(pessoa, tarefa) {
+  const vaga = vagas.find(v => !v.npc);
+  const grupo = modeloPessoa(pessoa);
+  grupo.position.set(vaga.x, 0, -5);
+  scene.add(grupo);
+  const balao = document.createElement('div'); balao.className = 'balao';
+  document.getElementById('hud').appendChild(balao);
+  const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0 };
+  vaga.npc = npc;
+  clicavel(grupo, 'npc', npc);
+  npcs.push(npc);
+  return npc;
+}
+
+function dispensaNPC(npc, fala) {
+  npc.fala = fala;
+  npc.tSair = 1.8;
+}
+
+function clicaNPC(npc) {
+  const t = npc.tarefa;
+  if (t.tipo === 'caneta' && !t.feita) { aviso('Pegue a caneta no estojo da mesa do computador!'); return; }
+  if (t.tipo !== 'pilha' || t.feita) return;
+  if (!mao) { aviso('Você não tem pilha na mão. Pegue no carregador (parede da direita).'); erroSom(); return; }
+  const m = mics[t.mic];
+  m.bateria = mao.carga;
+  if (mao.carga < 60) aviso(`Essa pilha só tinha ${Math.round(mao.carga)}%... vai acabar logo.`);
+  mao = null;
+  t.entregue = true;
+}
+
+// Formata a frase destacando a palavra-chave (ou termos em MAIÚSCULO / entre aspas) em vermelho
+function formataFalaNPC(texto, palavraChave) {
+  if (!texto) return '';
+  if (palavraChave) {
+    const esc = palavraChave.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return texto.replace(new RegExp(`(${esc})`, 'gi'), '<span class="kw">$1</span>');
+  }
+  // Fallback: destaca palavras inteiras em MAIÚSCULO (ex: AVISOS, MIC 1, INFORMATIVO)
+  return texto.replace(/\b([A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2,}(?:\s+[A-Z0-9ÁÉÍÓÚÂÊÔÃÕÇ]+)*)\b/g, '<span class="kw">$1</span>');
+}
+
+const _cab = new THREE.Vector3();
+atualizacoes.push(dt => {
+  for (let i = npcs.length - 1; i >= 0; i--) {
+    const n = npcs[i], g = n.grupo;
+    if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }
+    const alvoZ = n.saindo ? -5.5 : n.vaga.z;
+    const dz = alvoZ - g.position.z;
+    const passo = 1.6 * dt;
+    if (Math.abs(dz) > 0.01) {
+      g.position.z += Math.sign(dz) * Math.min(Math.abs(dz), passo);
+      g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
+      g.rotation.y = n.saindo ? Math.PI : 0;
+    } else {
+      g.position.y = 0;
+      if (!n.saindo) n.chegou = true;
+    }
+    if (n.saindo && Math.abs(dz) <= 0.01) {
+      scene.remove(g);
+      n.balao.remove();
+      clicaveis.splice(clicaveis.indexOf(g), 1);
+      if (n.vaga.npc === n) n.vaga.npc = null;
+      npcs.splice(i, 1);
+      continue;
+    }
+    if (n.saindo && n.vaga.npc === n && g.position.z < -3) n.vaga.npc = null;
+
+    // balão de fala
+    const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
+    n.balao.style.display = mostra ? 'block' : 'none';
+    if (mostra) {
+      _cab.set(g.position.x, 1.95, g.position.z);
+      const p = naTela(_cab);
+      n.balao.style.left = p.x + 'px'; n.balao.style.top = p.y + 'px';
+      let txt = n.fala ? n.fala : formataFalaNPC(n.tarefa.texto, n.tarefa.chave);
+      if (!n.fala && n.tarefa.tipo === 'pilha' && mao) txt += '<i>👉 Clique em mim pra entregar a pilha</i>';
+      n.balao.classList.toggle('fala-musica', n.tarefa.tipo === 'louvor');
+      n.balao.classList.toggle('fala-video', n.tarefa.tipo === 'video');
+      n.balao.classList.toggle('fala-abertura', n.tarefa.tipo === 'abertura');
+      n.balao.innerHTML = `<b>${n.pessoa.nome}</b>${txt}`;
+    }
+  }
+});
+
+
+// ================= NPC Raro: Falador de Sílabas / Perseguidor =================
+const SILABAS_RARAS = ['BA', 'KE', 'ZRU', 'TA', 'VO', 'PEX', 'MI', 'KRA', 'DO', 'NYX', 'SHU', 'TU', 'GA', 'VRE'];
+let stalker = null;
+
+function limpaStalker() {
+  if (!stalker) return;
+  if (stalker.grupo) {
+    scene.remove(stalker.grupo);
+    const idx = clicaveis.indexOf(stalker.grupo);
+    if (idx >= 0) clicaveis.splice(idx, 1);
+  }
+  if (stalker.balao) stalker.balao.remove();
+  stalker = null;
+}
+
+function tocaSilabaRara() {
+  const s = SILABAS_RARAS[Math.floor(Math.random() * SILABAS_RARAS.length)];
+  const baseFreq = 155 + Math.random() * 210;
+  bip(baseFreq, 0.075, 0.16, 'sawtooth');
+  setTimeout(() => bip(baseFreq * 1.22, 0.06, 0.11, 'square'), 45);
+  return s;
+}
+
+function disparaAnimacaoSoco(x, y) {
+  const maoEl = document.getElementById('socoMao');
+  if (maoEl) {
+    maoEl.classList.remove('ativo');
+    void maoEl.offsetWidth;
+    maoEl.classList.add('ativo');
+    setTimeout(() => maoEl.classList.remove('ativo'), 450);
+  }
+  const pow = document.createElement('div');
+  pow.className = 'powBurst';
+  pow.textContent = 'POW!';
+  pow.style.left = (x || innerWidth * 0.5) + 'px';
+  pow.style.top = (y || innerHeight * 0.45) + 'px';
+  document.body.appendChild(pow);
+  setTimeout(() => pow.remove(), 650);
+
+  const fl = document.getElementById('flash');
+  if (fl) {
+    fl.classList.remove('ativo');
+    void fl.offsetWidth;
+    fl.classList.add('ativo');
+  }
+  explosaoSom();
+  if (typeof shakeCamera === 'function') shakeCamera(0.42);
+}
+
+function tentarInvocarNpcRaro() {
+  if (stalker || estado !== 'jogando') return;
+  // Chance rara de aparecer (nem sempre aparece)
+  if (Math.random() > 0.525) return;
+
+  const pessoaRara = {
+    nome: '???',
+    camisa: 0x18181b,
+    pele: 0xd4d4d8,
+    cabelo: 0x09090b,
+  };
+  const grupo = modeloPessoa(pessoaRara);
+  // Olhos vermelhos brilhantes no NPC raro
+  const olhoMat = new THREE.MeshBasicMaterial({ color: 0xff1e2d });
+  const oEsq = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.025), olhoMat);
+  oEsq.position.set(-0.055, 1.6, 0.145);
+  const oDir = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.025), olhoMat);
+  oDir.position.set(0.055, 1.6, 0.145);
+  grupo.add(oEsq, oDir);
+
+  const startX = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.55);
+  const startZ = -11.5 - Math.random() * 2.5;
+  grupo.position.set(startX, 0, startZ);
+  scene.add(grupo);
+  clicavel(grupo, 'stalker');
+
+  const balao = document.createElement('div');
+  balao.className = 'balao stalkerBalao';
+  document.getElementById('hud').appendChild(balao);
+
+  stalker = {
+    grupo,
+    balao,
+    velocidadeZ: 0,
+    etapas: 0,
+    posicoes: [
+      [-1.7, -9.2, 'longe'], [1.8, -7.1, 'janela'], [-2.6, -5.5, 'banco'],
+      [2.4, -4.0, 'banco'], [-0.8, -2.9, 'perto'], [0.9, -1.9, 'muito perto']
+    ],
+    silabaAtual: tocaSilabaRara(),
+    tSilaba: 0.55,
+    estado: 'aproximando', // 'aproximando' | 'ragdoll' | 'jumpscare'
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    rotVelX: 0,
+    rotVelY: 0,
+    rotVelZ: 0,
+  };
+  aviso('👁️ Tem alguém estranho no fundo da igreja...', true);
+}
+
+function golpearStalker(clientX, clientY) {
+  if (!stalker || stalker.estado !== 'aproximando') return;
+  stalker.estado = 'ragdoll';
+  const g = stalker.grupo;
+  const idx = clicaveis.indexOf(g);
+  if (idx >= 0) clicaveis.splice(idx, 1);
+  if (stalker.balao) stalker.balao.style.display = 'none';
+
+  disparaAnimacaoSoco(clientX, clientY);
+  combo++;
+  ganha(4);
+  if (typeof disparaPopup === 'function') disparaPopup('SOCO! POW! +4%');
+  aviso('💥 POW! Você deu um socão e ele saiu voando!', false, true);
+
+  // Impulso de ragdoll voando para longe
+  const dirX = g.position.x >= 0 ? 1 : -1;
+  stalker.vx = dirX * (7.5 + Math.random() * 3.5);
+  stalker.vy = 6.2 + Math.random() * 2.2;
+  stalker.vz = -(9.5 + Math.random() * 3.5);
+  stalker.rotVelX = (Math.random() - 0.5) * 18;
+  stalker.rotVelY = (Math.random() - 0.5) * 16;
+  stalker.rotVelZ = -dirX * 14;
+}
+
+function acionarJumpscareStalker() {
+  if (!stalker || stalker.estado === 'jumpscare') return;
+  stalker.estado = 'jumpscare';
+  if (stalker.balao) stalker.balao.remove();
+  stalker.balao = null;
+
+  // Cara bem perto do jogador e jumpscare imediato
+  stalker.grupo.position.set(0, -0.18, -0.45);
+  stalker.grupo.rotation.set(0.08, Math.PI, 0);
+  stalker.grupo.scale.set(1.55, 1.55, 1.55);
+
+  explosaoSom();
+  bip(140, 0.45, 0.35, 'sawtooth');
+  bip(920, 0.25, 0.25, 'square');
+  if (typeof shakeCamera === 'function') shakeCamera(0.75);
+
+  const fl = document.getElementById('flash');
+  if (fl) {
+    fl.classList.remove('ativo');
+    void fl.offsetWidth;
+    fl.classList.add('ativo');
+  }
+
+  setTimeout(() => {
+    limpaStalker();
+    if (estado === 'jogando') {
+      paciencia = 0;
+      fim(false);
+    }
+  }, 550);
+}
+
+atualizacoes.push(dt => {
+  if (!stalker) return;
+  const g = stalker.grupo;
+
+  if (stalker.estado === 'aproximando') {
+    // Ele só avança quando o jogador retorna à visão central dos bancos.
+    const mostra = passos === 0 && Math.abs(alvo - atual) < 0.08 && !telaAberta;
+    if (mostra && !stalker.naVisaoCentral) {
+      const jaEstavaNoUltimoPonto = stalker.etapas >= stalker.posicoes.length;
+      stalker.naVisaoCentral = true;
+      if (jaEstavaNoUltimoPonto) { acionarJumpscareStalker(); return; }
+      const pos = stalker.posicoes[Math.min(stalker.etapas, stalker.posicoes.length - 1)];
+      if (pos) {
+        g.position.set(pos[0], 0, pos[1]);
+        stalker.etapas++;
+      }
+      tocaSilabaRara();
+    }
+    if (!mostra) stalker.naVisaoCentral = false;
+    g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
+    g.rotation.x = 0;
+    g.rotation.z = Math.sin(performance.now() / 110) * 0.035;
+    // Em posições de banco, deixa apenas a cabeça e parte dos ombros visíveis.
+    const escondido = stalker.etapas === 4 || stalker.etapas === 5;
+    g.position.y = escondido ? -0.92 : 0;
+    stalker.balao.style.display = mostra ? 'block' : 'none';
+    if (mostra) {
+      _cab.set(g.position.x, escondido ? 0.85 : 1.92, g.position.z);
+      const p = naTela(_cab);
+      stalker.balao.style.left = p.x + 'px';
+      stalker.balao.style.top = p.y + 'px';
+      stalker.balao.innerHTML = `<b>${stalker.etapas >= stalker.posicoes.length ? '⚠️ CLIQUE NA CARA DELE!' : '???'}</b>${stalker.silabaAtual}!`;
+    }
+  } else if (stalker.estado === 'ragdoll') {
+    stalker.vy -= 18.5 * dt;
+    g.position.x += stalker.vx * dt;
+    g.position.y += stalker.vy * dt;
+    g.position.z += stalker.vz * dt;
+    g.rotation.x += stalker.rotVelX * dt;
+    g.rotation.y += stalker.rotVelY * dt;
+    g.rotation.z += stalker.rotVelZ * dt;
+    if (g.position.y < 0.12) {
+      g.position.y = 0.12;
+      stalker.vy = Math.abs(stalker.vy) * 0.35;
+      stalker.vx *= 0.72;
+      stalker.vz *= 0.72;
+    }
+    if (g.position.z < -15.5 || Math.abs(g.position.x) > 9) {
+      limpaStalker();
+    }
+  }
+});

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sonoplastia</title>
+<meta name="claude:search" content="Jogo 3D low poly de sobrevivência no estilo FNAF dentro da cabine de som de uma igreja. O jogador gira entre a mesa do computador, a mesa de som com vista para os bancos e o telão, e uma parede com carregador de pilhas, atendendo pedidos da programação do culto das 20:00 às 22:30.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#222;font-family:system-ui,sans-serif;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  canvas{display:block}
+  .seta{position:fixed;top:50%;transform:translateY(-50%);width:72px;height:72px;border:none;border-radius:50%;background:rgba(255,255,255,.88);box-shadow:0 4px 0 rgba(0,0,0,.25);cursor:pointer;display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:opacity .2s,transform .15s;z-index:4}
+  .seta:active{transform:translateY(calc(-50% + 3px)) scale(.95);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .seta.off{opacity:0;pointer-events:none}
+  .seta svg{width:34px;height:34px}
+  #esq{left:20px} #dir{right:20px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  .seta.chamando{background:#ffdddd;animation:pisca .5s infinite alternate}
+  @keyframes pisca{to{background:#ff5a4a;box-shadow:0 0 0 8px rgba(255,90,74,.35)}}
+  #hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:3}
+  #relogio{position:fixed;right:18px;bottom:14px;text-align:right}
+  #hora{font:800 44px/1 ui-monospace,Menlo,monospace}
+  #relogio small{display:block;font-size:12px;letter-spacing:.12em;opacity:.9}
+  #faseBadge{display:inline-block;padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.16);font-weight:700;margin-top:3px}
+  #faseBadge.medio{background:rgba(240,180,41,.35);color:#ffe08a}
+  #faseBadge.dificil{background:rgba(229,72,59,.45);color:#ffb3ad}
+  #micsHud{display:flex;gap:10px;justify-content:flex-end;font-size:13px;margin-bottom:4px;flex-wrap:wrap}
+  #micsHud .fraca{color:#ff6b5e;font-weight:700}
+  #micsHud .ativoMic{color:#7ef29a;font-weight:700}
+  #pac{position:fixed;left:16px;top:14px;width:min(260px,45vw);font-size:12px;font-weight:600}
+  #pac .trilho{height:10px;background:rgba(0,0,0,.45);border-radius:6px;overflow:hidden;margin-top:4px;box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+  #pacBarra{height:100%;width:100%;transition:width .25s ease-out,background .3s}
+
+  #noArHud{position:fixed;left:16px;top:52px;background:rgba(13,42,82,.82);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:5px 10px;font-size:12px;display:flex;align-items:center;gap:7px;max-width:min(330px,52vw)}
+  #noArHud .dot{width:8px;height:8px;border-radius:50%;background:#6c757d;flex-shrink:0}
+  #noArHud.tocando .dot{background:#4ad25a;box-shadow:0 0 8px #4ad25a;animation:pulsoNoAr 1s infinite alternate}
+  @keyframes pulsoNoAr{to{opacity:.45}}
+  #noArHud span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  #tarefas{position:fixed;left:16px;bottom:14px;max-width:min(360px,56vw);font-size:13px;background:rgba(0,0,0,.48);border-radius:10px;padding:0 10px;backdrop-filter:blur(2px)}
+  #tarefas:not(:empty){padding:8px 10px}
+  #tarefas div{margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;animation:popIn .22s cubic-bezier(.2,1.35,.4,1)}
+  #tarefas small{opacity:.85}
+  #tarefas .novo{color:#ffd166;font-weight:700}
+  .tag{font-size:10px;font-weight:800;text-transform:uppercase;padding:1px 5px;border-radius:4px;letter-spacing:.04em}
+  .tag.louvor{background:#dc2626;color:#fff}
+  .tag.microfone{background:#059669;color:#fff}
+  .tag.pregacao{background:#7c3aed;color:#fff}
+  .tag.video{background:#2563eb;color:#fff}
+  .tag.abertura{background:#16a34a;color:#fff}
+  .balao.fala-musica{border:2px solid #dc2626;background:#fff1f2}.balao.fala-musica .kw{background:#fecaca;color:#991b1b}
+  .balao.fala-video{border:2px solid #2563eb;background:#eff6ff}.balao.fala-video .kw{background:#bfdbfe;color:#1e40af}
+  .balao.fala-abertura{border:2px solid #16a34a;background:#f0fdf4}.balao.fala-abertura .kw{background:#bbf7d0;color:#166534}
+  .tag.emergencia{background:#dc2626;color:#fff}
+  .tag.pilha{background:#4b5563;color:#fff}
+
+  #mao{position:fixed;right:16px;top:14px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.2);padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700;display:none;animation:popIn .2s ease-out}
+  #alerta{position:fixed;top:46px;left:50%;transform:translateX(-50%);color:#ff6b5e;font-weight:800;text-align:center;font-size:14px;animation:pisca2 .6s infinite alternate;background:rgba(20,0,0,.65);padding:4px 12px;border-radius:8px}
+  #alerta:empty{display:none}
+  @keyframes pisca2{to{opacity:.45}}
+
+  /* Avisos dinâmicos / feedback dopaminérgico */
+  #aviso{position:fixed;top:16px;left:50%;transform:translate(-50%,-14px) scale(.94);background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.16);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1);max-width:82vw;text-align:center;z-index:6;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #aviso.mostra{opacity:1;transform:translate(-50%,0) scale(1)}
+  #aviso.ruim{background:rgba(185,28,28,.95);border-color:#fca5a5;animation:shakeAviso .32s ease}
+  #aviso.bom{background:rgba(21,128,61,.95);border-color:#86efac}
+  @keyframes shakeAviso{
+    0%,100%{transform:translate(-50%,0)}
+    25%{transform:translate(calc(-50% - 7px),0)}
+    75%{transform:translate(calc(-50% + 7px),0)}
+  }
+
+  /* Popup flutuante de acerto/combo */
+  .floatPop{position:fixed;left:50%;top:22%;transform:translate(-50%,0);font-weight:900;font-size:20px;color:#4ade80;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 18px rgba(74,222,128,.55);pointer-events:none;z-index:8;animation:floatUp .85s cubic-bezier(.16,1,.3,1) forwards;white-space:nowrap}
+  .floatPop.ruim{color:#f87171;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 18px rgba(248,113,113,.5)}
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate(-50%,10px) scale(.75)}
+    20%{opacity:1;transform:translate(-50%,0) scale(1.12)}
+    100%{opacity:0;transform:translate(-50%,-38px) scale(.95)}
+  }
+
+  /* Contagem regressiva 3, 2, 1... COMEÇOU! */
+  #contagem{position:fixed;inset:0;display:none;place-items:center;background:radial-gradient(circle,rgba(15,23,42,.55),rgba(0,0,0,.78));z-index:15;pointer-events:none}
+  #contagem.ativa{display:grid}
+  #contagemNum{font:900 clamp(76px,18vw,160px)/1 system-ui,sans-serif;color:#ffd166;text-shadow:0 8px 32px rgba(0,0,0,.85),0 0 45px rgba(255,209,102,.55);letter-spacing:.03em;animation:impactPop .68s cubic-bezier(.15,1.45,.35,1) both}
+  #contagemNum.go{color:#4ade80;text-shadow:0 8px 36px rgba(0,0,0,.9),0 0 55px rgba(74,222,128,.75)}
+  @keyframes impactPop{
+    0%{opacity:0;transform:scale(2.3) rotate(-6deg)}
+    45%{opacity:1;transform:scale(.92) rotate(2deg)}
+    70%{transform:scale(1.06) rotate(-1deg)}
+    100%{opacity:1;transform:scale(1) rotate(0deg)}
+  }
+  @keyframes popIn{
+    0%{opacity:0;transform:scale(.86)}
+    100%{opacity:1;transform:scale(1)}
+  }
+
+  .balao{position:fixed;transform:translate(-50%,-100%);background:#fff;color:#222;text-shadow:none;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.35;max-width:min(275px,45vw);box-shadow:0 4px 14px rgba(0,0,0,.3);display:none;animation:popIn .18s ease-out}
+  .balao::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
+  .balao b{display:block;font-size:11px;color:#8a5629;margin-bottom:3px}
+  .balao .kw{color:#dc2626;font-weight:800;background:#fee2e2;padding:0 4px;border-radius:4px}
+  .balao i{display:block;margin-top:5px;color:#1a7f37;font-style:normal;font-weight:600}
+  .rotulo{position:fixed;transform:translate(-50%,-100%);background:rgba(0,0,0,.75);padding:3px 7px;border-radius:6px;font:700 13px ui-monospace,monospace;display:none}
+  .rotulo.perigo{background:#d62828;animation:pisca2 .3s infinite alternate}
+  .rotulo.queimado{background:#111;color:#888}
+  #flash{position:fixed;inset:0;background:radial-gradient(circle,#fff6c2,#ff7b00 60%,transparent);opacity:0;pointer-events:none;z-index:5}
+  #flash.ativo{animation:explode 1s ease-out}
+  @keyframes explode{0%{opacity:1}100%{opacity:0}}
+
+  /* Botão discreto de Pause no canto superior direito durante o jogo */
+  #btnPauseHud{position:fixed;right:16px;top:48px;pointer-events:auto;background:rgba(15,23,42,.75);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:800;cursor:pointer;z-index:4;transition:transform .12s,background .15s;display:none}
+  #btnPauseHud.visivel{display:block}
+  #btnPauseHud:hover{background:rgba(30,41,59,.95);transform:scale(1.04)}
+  #btnPauseHud:active{transform:scale(.95)}
+
+  /* Telas modais (PC, Mixer, Pause, Config, Início, Fim) */
+  .tela{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;place-items:center;padding:16px;z-index:10;backdrop-filter:blur(2px)}
+  .tela.aberta{display:grid;animation:fadeModal .16s ease-out}
+  @keyframes fadeModal{from{opacity:0}to{opacity:1}}
+  .janela{background:#eef1f5;color:#1d2330;border-radius:12px;overflow:hidden;width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 14px 48px rgba(0,0,0,.6);animation:janelaPop .2s cubic-bezier(.2,1.25,.4,1)}
+  @keyframes janelaPop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
+  .barra{background:#0d2a52;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;flex-shrink:0}
+  .fechar{background:#e5483b;color:#fff;border:0;border-radius:6px;width:32px;height:28px;font-size:15px;cursor:pointer}
+
+  /* Layout em Abas do Computador (tamanho estável e scroll suave sem tremor) */
+  #pc .janela{height:560px;max-height:92vh}
+  .pcLayout{display:grid;grid-template-columns:220px 1fr;flex:1;min-height:0;overflow:hidden}
+  @media (max-width:640px){#pc .janela{height:86vh}.pcLayout{grid-template-columns:1fr;grid-template-rows:auto 1fr;overflow:hidden}.pcSidebar{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid #c5cedb}.pcSideStatus{display:none}}
+  .pcSidebar{background:#dde3ec;border-right:1px solid #c5cedb;padding:12px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+  .pcNavBtn{display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;border:1px solid #bcc6d6;border-radius:8px;background:#fff;color:#1e293b;font-size:14px;font-weight:700;cursor:pointer;text-align:left;transition:background-color .14s,color .14s,border-color .14s}
+  .pcNavBtn:hover{background:#f1f5f9}
+  .pcNavBtn.ativa{background:#1f4e8c;color:#fff;border-color:#1f4e8c;box-shadow:0 2px 6px rgba(31,78,140,.3)}
+  .pcNavBtn[data-aba=musicas]{border-left:6px solid #dc2626}.pcNavBtn[data-aba=videos]{border-left:6px solid #2563eb}.pcNavBtn[data-aba=aberturas]{border-left:6px solid #16a34a}
+  .pcNavBtn[data-aba=musicas].ativa{background:#b91c1c;border-color:#b91c1c}.pcNavBtn[data-aba=videos].ativa{background:#1d4ed8;border-color:#1d4ed8}.pcNavBtn[data-aba=aberturas].ativa{background:#15803d;border-color:#15803d}
+  #pcConteudoAba.aba-musicas{border-top:5px solid #dc2626}#pcConteudoAba.aba-videos{border-top:5px solid #2563eb}#pcConteudoAba.aba-aberturas{border-top:5px solid #16a34a}
+  #pcConteudoAba.aba-musicas h3{color:#b91c1c}#pcConteudoAba.aba-videos h3{color:#1d4ed8}#pcConteudoAba.aba-aberturas h3{color:#15803d}
+  #eventoExtra{position:fixed;inset:0;z-index:18;pointer-events:none;color:#fff;text-shadow:0 2px 5px #000}
+  #pausaOracao{display:none;position:absolute;top:12%;left:50%;transform:translateX(-50%);text-align:center;background:rgba(15,23,42,.94);border:2px solid #facc15;border-radius:16px;padding:16px 28px;min-width:240px;box-shadow:0 10px 35px #0008}
+  #pausaOracao.visivel{display:flex;flex-direction:column;gap:6px}#pausaOracao strong{font-size:clamp(20px,4vw,32px);color:#fde68a}#pausaOracao span{font:900 42px ui-monospace,monospace}#pausaOracao small{font-size:12px}
+  #desafioHalter{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;text-align:center;width:min(360px,85vw);padding:20px;background:rgba(15,23,42,.96);border:2px solid #60a5fa;border-radius:16px;box-shadow:0 12px 45px #0009;cursor:ns-resize}
+  #desafioHalter.visivel{display:block}#desafioHalter strong{font-size:22px;color:#93c5fd}#desafioHalter p{font-size:13px;line-height:1.4}#desafioHalter .halterIcon{font-size:76px;line-height:1.3}#desafioHalter b{display:block;font:900 28px ui-monospace,monospace;color:#fde68a}#desafioHalter small{font-size:11px;opacity:.8}
+
+  .pcSideStatus{margin-top:auto;background:#cbd5e1;border-radius:8px;padding:9px 10px;font-size:12px;color:#1e293b;line-height:1.4}
+  .pcSideStatus b{display:block;font-size:11px;text-transform:uppercase;color:#475569;margin-top:4px}
+  .pcSideStatus b:first-child{margin-top:0}
+  .pcMain{padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;display:flex;flex-direction:column;min-height:0}
+  .pcMain h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.05em;color:#334155;flex-shrink:0}
+
+  .lista{display:flex;flex-direction:column;gap:6px;flex:1;min-height:160px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:4px}
+  .lista button,.parar{text-align:left;border:1px solid #c9d1de;background:#fff;border-radius:7px;padding:9px 11px;font-size:13.5px;cursor:pointer;color:#1d2330;flex-shrink:0;transition:background-color .14s,border-color .14s}
+  .lista button:hover{background:#f0f5ff}
+  .lista button.ativo{background:#1f4e8c;color:#fff;border-color:#1f4e8c;font-weight:700}
+  .parar{margin-top:8px;width:100%;text-align:center;background:#f6dede;border-color:#e3b4b4;font-weight:600}
+
+  .noArBox{background:#0f294a;color:#fff;border-radius:8px;padding:9px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .noArBox .badge{background:#22c55e;color:#052e16;font-size:10px;font-weight:800;padding:2px 6px;border-radius:4px;text-transform:uppercase}
+  .noArBox.parado .badge{background:#64748b;color:#fff}
+  .noArBox .titulo{font-weight:700;font-size:14px;display:block;margin-top:2px}
+  .buscaWrap{position:relative;margin-bottom:8px}
+  .buscaInput{width:100%;box-sizing:border-box;padding:9px 30px 9px 10px;border:1.5px solid #9eb1cc;border-radius:7px;font-size:14px;outline:none}
+  .buscaInput:focus{border-color:#1f4e8c;box-shadow:0 0 0 3px rgba(31,78,140,.15)}
+  .buscaLimpar{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:#64748b;cursor:pointer;font-size:14px}
+  .sugestoes{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+  .sugChip{background:#dbeafe;color:#1e3a8a;border:1px solid #93c5fd;border-radius:99px;padding:3px 10px;font-size:12px;cursor:pointer;font-weight:600}
+  .sugChip:hover{background:#bfdbfe}
+  .historicoBox{margin-top:10px;border-top:1px solid #cbd5e1;padding-top:8px}
+  .historicoBox h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;color:#64748b;letter-spacing:.05em}
+  .histItem{font-size:12px;color:#334155;display:flex;justify-content:space-between;padding:2px 0}
+  .matchTipo{font-size:10px;opacity:.75;margin-left:6px}
+
+  /* Mesa de som */
+  .mesa{background:#2e3238;color:#eee;width:min(560px,100%)}
+  .dica{font-size:12px;opacity:.8;margin:10px 14px 0}
+  .canais{display:flex;justify-content:space-around;padding:12px 8px 16px;gap:4px}
+  .canal{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;border-radius:8px;min-width:74px;background:rgba(0,0,0,.18)}
+  .canal .nome{font-size:12px;font-weight:700}
+  .canal .valor{font:700 18px ui-monospace,monospace}
+  .canal input{writing-mode:vertical-lr;direction:rtl;width:40px;height:165px;accent-color:#ddd;cursor:pointer}
+  .canal .bat{font-size:11px;min-height:14px}
+  .canal .bat.fraca{color:#ff6b5e;font-weight:700}
+  .canal.microfonia{background:#7a1a1a;animation:pisca3 .25s infinite alternate}
+  .canal.interferencia{background:#7c4a03;animation:pisca4 .35s infinite alternate}
+  .canal.baixo .valor{color:#f0b429}
+  .btnMute{border:1px solid #555;background:#1f2226;color:#cbd5e1;border-radius:5px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer}
+  .btnMute.mutado{background:#dc2626;color:#fff;border-color:#f87171}
+  .btnMute.ativo{background:#16a34a;color:#fff;border-color:#4ade80}
+  @keyframes pisca3{to{background:#c62828}}
+  @keyframes pisca4{to{background:#b45309}}
+
+  /* Menu Pause e Configurações */
+  .menuPauseBox{background:#172030;color:#f8fafc;width:min(420px,100%)}
+  .menuPauseBody{padding:20px;display:flex;flex-direction:column;gap:10px}
+  .menuBtn{width:100%;padding:12px 16px;border-radius:9px;border:1px solid rgba(255,255,255,.15);background:#243247;color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:transform .12s,background .15s;display:flex;align-items:center;justify-content:center;gap:8px}
+  .menuBtn:hover{background:#30425e;transform:translateY(-1px)}
+  .menuBtn:active{transform:scale(.97)}
+  .menuBtn.primario{background:#22c55e;color:#052e16;border-color:#4ade80}
+  .menuBtn.primario:hover{background:#4ade80}
+  .menuBtn.perigoBtn{background:#991b1b;border-color:#f87171}
+  .menuBtn.perigoBtn:hover{background:#b91c1c}
+  .cfgLinha{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.06);padding:12px 14px;border-radius:8px;font-size:14px}
+  .cfgLinha input[type="range"]{width:140px;accent-color:#f0b429;cursor:pointer}
+
+  /* Capa e Relatório Final */
+  .capa{background:rgba(10,14,22,.85);color:#fff;text-align:center}
+  .capa .caixa{max-width:560px;width:100%}
+  .capa h1{margin:0 0 6px;font-size:30px}
+  .capa p{opacity:.92;line-height:1.45}
+  .capa ul{text-align:left;font-size:13.5px;line-height:1.5;padding-left:20px}
+  .capa button{margin-top:12px;font-size:17px;font-weight:700;padding:12px 26px;border:0;border-radius:10px;background:#f0b429;color:#222;cursor:pointer;transition:transform .12s,background .15s}
+  .capa button:hover{background:#fbbf24;transform:scale(1.03)}
+  .capa button:active{transform:scale(.96)}
+  .relatorio{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:14px 16px;margin-top:12px;text-align:left}
+  .notaGeral{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.15);padding-bottom:10px;margin-bottom:10px}
+  .notaGeral .conceito{font-size:34px;font-weight:900;color:#f0b429;line-height:1}
+  .metricasGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;font-size:13.5px}
+  @media (max-width:480px){.metricasGrid{grid-template-columns:1fr}}
+  .metrica{display:flex;justify-content:space-between;background:rgba(0,0,0,.25);padding:7px 10px;border-radius:7px}
+  .metrica b{color:#ffd166}
+  #tarefas div{animation:none}
+  #mini{position:fixed;right:16px;top:90px;width:min(210px,38vw);border:3px solid #111;border-radius:4px;pointer-events:none;z-index:2}
+  #povo{position:fixed;left:16px;top:86px;max-width:45vw;background:#fff;color:#222;padding:4px 10px;border-radius:10px;font-size:12px;z-index:2}
+  #relogio{background:rgba(0,0,0,.55);border-radius:10px;padding:6px 10px;right:8px;bottom:8px}
+  @media(max-width:640px){#tarefas{bottom:104px;max-width:90vw}}
+  #pontos{position:fixed;left:50%;bottom:6px;transform:translateX(-50%);color:#ffd166;font-weight:800;font-size:13px;text-shadow:0 1px 3px #000;white-space:nowrap;z-index:3}
+  @media(max-width:640px){#pontos{bottom:84px}}
+  #vinheta{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px #d00;opacity:0;z-index:2}
+  .surto #vinheta{animation:pisca2 .45s infinite alternate;opacity:1}
+  .jp,.jonda,.jgrito,.jfadetext{position:fixed;pointer-events:none;z-index:30}
+  .jp{border-radius:2px;font-size:24px}
+  .jonda{width:60px;height:60px;border:4px solid #ffd166;border-radius:50%}
+  .jgrito{left:50%;top:36%;font:900 clamp(38px,9vw,88px)/1 system-ui;white-space:nowrap;-webkit-text-stroke:3px #1a1030;text-shadow:0 7px 0 #1a1030}
+  .jfadetext{left:50%;top:54%;font:900 clamp(26px,5.5vw,52px)/1.05 system-ui;white-space:nowrap;-webkit-text-stroke:2px #1a1030;text-shadow:0 5px 14px rgba(0,0,0,.65);will-change:transform,opacity}
+  #jflash{position:fixed;inset:0;opacity:0;pointer-events:none;z-index:20}
+  #jcombo{position:fixed;right:18px;top:34%;color:#ffd166;font:900 15px system-ui;text-align:center;text-shadow:0 3px 0 #000;pointer-events:none;z-index:12}
+  #jcombo b{display:block;font-size:56px;line-height:1}
+  .fogo #jcombo{color:#ff8a3d}
+  .fogo #hud{box-shadow:inset 0 0 70px 14px rgba(255,138,61,.65)}
+  #pacBarra{transition:width .5s cubic-bezier(.2,2.2,.4,1)}
+
+  .balao.stalkerBalao{background:#18090c;color:#ff4d6d;border:2px solid #dc2626;box-shadow:0 0 22px rgba(220,38,38,.75);font-weight:900;letter-spacing:.08em;font-size:16px}
+  .balao.stalkerBalao::after{border-top-color:#18090c}
+  .balao.stalkerBalao b{color:#fca5a5}
+  #socoMao{position:fixed;right:12%;bottom:-260px;width:min(240px,42vw);height:min(280px,46vh);pointer-events:none;z-index:26;display:none;filter:drop-shadow(0 12px 24px rgba(0,0,0,.75))}
+  #socoMao.ativo{display:block;animation:socoRapido .42s cubic-bezier(.12,1.25,.28,1) forwards}
+  @keyframes socoRapido{
+    0%{transform:translate(110px,180px) scale(.65) rotate(-28deg);opacity:0}
+    35%{transform:translate(-40px,-95px) scale(1.18) rotate(8deg);opacity:1}
+    65%{transform:translate(-25px,-75px) scale(1.05) rotate(3deg);opacity:1}
+    100%{transform:translate(80px,160px) scale(.85) rotate(-18deg);opacity:0}
+  }
+  .powBurst{position:fixed;transform:translate(-50%,-50%) scale(.2) rotate(-14deg);font:900 clamp(44px,10vw,96px)/1 Impact,system-ui,sans-serif;color:#ffd166;-webkit-text-stroke:3px #991b1b;text-shadow:0 6px 0 #7f1d1d,0 0 32px rgba(255,209,102,.9);pointer-events:none;z-index:32;white-space:nowrap;animation:powAnim .62s cubic-bezier(.15,1.4,.3,1) forwards}
+  @keyframes powAnim{
+    0%{opacity:0;transform:translate(-50%,-50%) scale(.2) rotate(-16deg)}
+    30%{opacity:1;transform:translate(-50%,-50%) scale(1.28) rotate(6deg)}
+    65%{opacity:1;transform:translate(-50%,-50%) scale(1.05) rotate(-3deg)}
+    100%{opacity:0;transform:translate(-50%,-58%) scale(.9) rotate(4deg)}
+  }
+</style>
+</head>
+<body>
+<button class="seta" id="esq" aria-label="Girar para a esquerda">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<button class="seta" id="dir" aria-label="Girar para a direita">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+</button>
+
+<div id="hud">
+  <div id="pac">Paciência da igreja<div class="trilho"><div id="pacBarra"></div></div></div>
+  <div id="noArHud"><span class="dot"></span><span id="noArHudTxt">Silêncio no som</span></div>
+  <div id="mao"></div>
+  <div id="alerta"></div>
+  <div id="aviso"></div>
+  <div id="tarefas"></div>
+  <div id="relogio">
+    <div id="micsHud"></div>
+    <div id="hora">20:00</div>
+    <small>NOITE 1 · <span id="faseBadge">INÍCIO (FÁCIL)</span></small>
+  </div>
+</div>
+<button id="btnPauseHud" title="Pausar jogo (P / Esc)">⏸ PAUSE</button>
+<div id="contagem"><div id="contagemNum">3</div></div>
+<div id="flash"></div>
+<div id="socoMao" aria-hidden="true">
+  <svg viewBox="0 0 240 280" width="100%" height="100%">
+    <path d="M135 280 L118 150 L172 136 L205 280 Z" fill="#2563eb" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="112" y="122" width="66" height="24" rx="6" transform="rotate(-14 145 134)" fill="#f8fafc" stroke="#0f172a" stroke-width="5"/>
+    <path d="M88 64 Q122 44 162 66 L176 124 L112 138 Z" fill="#c68a5e" stroke="#0f172a" stroke-width="6" stroke-linejoin="round"/>
+    <rect x="74" y="54" width="32" height="22" rx="9" fill="#c68a5e" stroke="#0f172a" stroke-width="5"/>
+    <rect x="92" y="48" width="34" height="22" rx="9" fill="#c68a5e" stroke="#0f172a" stroke-width="5"/>
+    <rect x="114" y="50" width="34" height="22" rx="9" fill="#c68a5e" stroke="#0f172a" stroke-width="5"/>
+    <rect x="134" y="56" width="30" height="20" rx="9" fill="#c68a5e" stroke="#0f172a" stroke-width="5"/>
+    <path d="M78 76 Q106 94 142 84" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M48 36 L68 50 M38 66 L62 68 M66 18 L78 40" stroke="#ffd166" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<div class="tela" id="pc"></div>
+<div class="tela" id="mixer"></div>
+<div class="tela" id="pauseMenu"></div>
+<div class="tela capa aberta" id="inicio"><div class="caixa">
+  <h1>Sonoplastia</h1>
+  <p>Você é o sonoplasta do culto. Sobreviva das <b>20:00 às 22:30</b> mantendo a qualidade do som e a paciência da igreja.</p>
+  <ul>
+    <li><b>Setas</b> (ou A/D) giram pros 3 lados da cabine.</li>
+    <li><b>Frente (Mesa de som):</b> ligue o <b>microfone</b> certo de quem vai falar, abaixe a música na <b>pregação</b> e corte <b>microfonia/interferência</b> rápido.</li>
+    <li><b>Esquerda (Computador):</b> navegue nas abas de <b>Músicas</b> (já projeta a letra e toca junto!), <b>Vídeos</b> e <b>Aberturas</b>.</li>
+    <li><b>Direita (Pilhas):</b> pegue pilhas na caixa aberta, carregue e tire antes de explodir. Elas só gastam carga quando estão no microfone.</li>
+  </ul>
+  <button id="btnComecar">Começar o culto</button>
+</div></div>
+<div class="tela capa" id="fim"><div class="caixa">
+  <h1 id="fimTitulo"></h1>
+  <p id="fimTexto"></p>
+  <div class="relatorio" id="fimRelatorio"></div>
+  <button id="btnDeNovo">Jogar de novo</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/base.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/salao.js"></script>
+<script src="js/telao.js"></script>
+<script src="js/mesa-som.js"></script>
+<script src="js/computador.js"></script>
+<script src="js/parede.js"></script>
+<script src="js/pilhas.js"></script>
+<script src="js/npc.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/ui-pc.js"></script>
+<script src="js/ui-mixer.js"></script>
+<script src="js/ui-pause.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/giro.js"></script>
+<script src="js/igreja.js"></script>
+<script src="js/caos.js"></script>
+<script src="js/juice.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+// ================= Base =================
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf2f0ea);
+
+const camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.05, 60);
+camera.position.set(0, 1.35, 0);
+camera.rotation.order = 'YXZ';
+camera.rotation.x = -0.12;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8b4ac, 0.85));
+const luz = new THREE.DirectionalLight(0xffffff, 0.45);
+luz.position.set(2, 6, 3);
+scene.add(luz);
+
+const mats = {};
+function mat(c) { return mats[c] || (mats[c] = new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 })); }
+function box(w, h, d, m, x, y, z, parent = scene) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'number' ? mat(m) : m);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+function texCanvas(w, h, desenha) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  desenha(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.anisotropy = 4;
+  return t;
+}
+
+// cores
+const PAREDE = 0xefebe3, TETO = 0xf7f6f2, PISO = 0xd8d4cb, MADEIRA = 0x95602f, PRETO = 0x1c1c1e;
+
+// ================= Texturas =================
+// grade das janelas (venezianas cinza escuro)
+const texGrade = texCanvas(128, 192, (g, w, h) => {
+  g.fillStyle = '#5b5f63'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#3a3d40';
+  for (let y = 4; y < h; y += 9) g.fillRect(0, y, w, 4);
+  g.fillStyle = '#8b8f93';
+  for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 3, h);
+});
+const matGrade = new THREE.MeshLambertMaterial({ map: texGrade });
+
+// superfície da mesa de som
+const texMixer = texCanvas(1024, 400, (g, w, h) => {
+  g.fillStyle = '#4a4e55'; g.fillRect(0, 0, w, h);
+  const canais = 24, larg = (w - 120) / canais;
+  const coresKnob = ['#c9c9c9', '#c9c9c9', '#3d7fd1', '#3d7fd1', '#d8c23a', '#c9c9c9', '#d24a3a'];
+  for (let c = 0; c < canais; c++) {
+    const x = 10 + c * larg + larg / 2;
+    g.strokeStyle = '#3a3d42'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(10 + c * larg, 0); g.lineTo(10 + c * larg, h); g.stroke();
+    coresKnob.forEach((cor, i) => {
+      g.fillStyle = '#222'; g.beginPath(); g.arc(x, 22 + i * 30, 10, 0, 7); g.fill();
+      g.fillStyle = cor; g.beginPath(); g.arc(x, 22 + i * 30, 7, 0, 7); g.fill();
+    });
+    g.fillStyle = '#222'; g.fillRect(x - 3, 240, 6, 140);
+    g.fillStyle = '#ddd'; g.fillRect(x - 9, 290 + (c * 37 % 60), 18, 12);
+    g.fillStyle = c % 3 ? '#4ad25a' : '#e04a3a'; g.fillRect(x - 3, 228, 6, 6);
+  }
+  // seção master
+  g.fillStyle = '#3c4046'; g.fillRect(w - 110, 0, 110, h);
+  for (let i = 0; i < 6; i++) { g.fillStyle = '#222'; g.fillRect(w - 95 + i * 15, 240, 6, 140); g.fillStyle = '#ddd'; g.fillRect(w - 100 + i * 15, 300, 16, 10); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = '#c9c9c9'; g.beginPath(); g.arc(w - 80 + (i % 3) * 25, 30 + Math.floor(i / 3) * 30, 8, 0, 7); g.fill(); }
+});
+
+// teclado
+const texTeclado = texCanvas(512, 160, (g, w, h) => {
+  g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#2b2b2e';
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 22; c++) {
+    if (c > 14 && c < 16) continue;
+    g.fillRect(8 + c * 22.5, 8 + r * 25, 19, 21);
+  }
+});
+
+// janela com moldura e grade (usada em todos os lados)
+function janela(x, y, z, larg, alt, rotY, parent = scene) {
+  const g = new THREE.Group();
+  box(larg + 0.12, alt + 0.12, 0.06, 0xdedad2, 0, 0, 0, g);           // moldura
+  const vidro = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt), matGrade);
+  vidro.position.z = 0.035; g.add(vidro);
+  box(larg + 0.2, 0.05, 0.12, 0xdedad2, 0, -alt / 2 - 0.06, 0.04, g);  // peitoril
+  g.position.set(x, y, z); g.rotation.y = rotY;
+  parent.add(g);
+  return g;
+}
+
+// ================= Interação =================
+const atualizacoes = [];   // funções chamadas a cada quadro com f(dt)
+const clicaveis = [];      // objetos que dá pra clicar
+let telaAberta = null;     // 'pc' | 'mixer' | null
+function clicavel(obj, acao, dados) {
+  obj.userData.acao = acao;
+  obj.userData.dados = dados;
+  clicaveis.push(obj);
+  return obj;
+}
+// posição 3D -> posição na tela (px)
+const _v = new THREE.Vector3();
+function naTela(pos) {
+  _v.copy(pos).project(camera);
+  return { x: (_v.x + 1) / 2 * innerWidth, y: (1 - _v.y) / 2 * innerHeight, frente: _v.z < 1 };
+}
+// chamada quando o telão ou a música mudam
+function aoMudarPC() {
+  if (typeof atualizaMonitor === 'function') atualizaMonitor();
+  if (typeof atualizaPCUI === 'function') atualizaPCUI();
+}
+// no celular em pé, abre o campo de visão pra caber mais coisa
+function ajustaCamera() {
+  camera.aspect = innerWidth / innerHeight;
+  const hMin = 75 * Math.PI / 180;
+  const v = 2 * Math.atan(Math.tan(hMin / 2) / camera.aspect) * 180 / Math.PI;
+  camera.fov = Math.min(100, Math.max(68, v));
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+ajustaCamera();

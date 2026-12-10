@@ -1,0 +1,132 @@
+// ================= Sistema de Pause + Configurações =================
+const elPause = document.getElementById('pauseMenu');
+const btnPauseHud = document.getElementById('btnPauseHud');
+let subTelaPause = 'menu'; // 'menu' | 'config'
+let volumeGeral = 0.6;
+let tremorCamera = true;
+let efeitoCliqueMouse = true;
+
+function aplicaVolumeMaster() {
+  if (typeof master !== 'undefined' && master) {
+    master.gain.value = volumeGeral;
+  }
+}
+
+elPause.innerHTML = `
+  <div class="janela menuPauseBox">
+    <div class="barra">
+      <b id="tituloPauseBarra">⏸ Jogo Pausado</b>
+      <button class="fechar" data-continuar>✕</button>
+    </div>
+    <div class="menuPauseBody" id="corpoPause"></div>
+  </div>`;
+
+function renderPauseConteudo() {
+  const tituloBarra = document.getElementById('tituloPauseBarra');
+  const corpo = document.getElementById('corpoPause');
+  if (!tituloBarra || !corpo) return;
+
+  if (subTelaPause === 'menu') {
+    tituloBarra.textContent = '⏸ Jogo Pausado';
+    corpo.innerHTML = `
+      <button class="menuBtn primario" data-continuar>▶ Continuar</button>
+      <button class="menuBtn" data-reiniciar>🔄 Reiniciar</button>
+      <button class="menuBtn" data-config>⚙️ Configurações</button>
+      <button class="menuBtn perigoBtn" data-sair>🚪 Sair</button>
+    `;
+  } else {
+    tituloBarra.textContent = '⚙️ Configurações';
+    corpo.innerHTML = `
+      <div class="cfgLinha">
+        <span>🔊 Volume do áudio</span>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" id="cfgVolRange" min="0" max="100" value="${Math.round(volumeGeral * 100)}">
+          <b id="cfgVolVal" style="min-width:38px;text-align:right">${Math.round(volumeGeral * 100)}%</b>
+        </div>
+      </div>
+      <div class="cfgLinha">
+        <span>💥 Efeito de impacto na câmera</span>
+        <button class="btnMute ${tremorCamera ? 'ativo' : 'mutado'}" id="cfgTremorBtn">${tremorCamera ? 'LIGADO' : 'DESLIGADO'}</button>
+      </div>
+      <div class="cfgLinha">
+        <span>🖱️ Efeito ao clicar com o mouse</span>
+        <button class="btnMute ${efeitoCliqueMouse ? 'ativo' : 'mutado'}" id="cfgCliqueBtn">${efeitoCliqueMouse ? 'LIGADO' : 'DESLIGADO'}</button>
+      </div>
+      <button class="menuBtn" data-voltar-pause style="margin-top:6px">← Voltar ao Pause</button>
+    `;
+  }
+}
+
+function alternaPause() {
+  if (estado === 'jogando') {
+    if (telaAberta && telaAberta !== 'pauseMenu') fechaTelas();
+    estado = 'pausado';
+    if (ctxAudio && ctxAudio.state === 'running') ctxAudio.suspend();
+    subTelaPause = 'menu';
+    renderPauseConteudo();
+    elPause.classList.add('aberta');
+    bip(440, 0.05, 0.09, 'sine');
+    atualizaSetas();
+  } else if (estado === 'pausado') {
+    elPause.classList.remove('aberta');
+    estado = 'jogando';
+    if (ctxAudio) ctxAudio.resume();
+    bip(660, 0.05, 0.09, 'sine');
+    atualizaSetas();
+  }
+}
+
+btnPauseHud.addEventListener('click', () => {
+  if (estado === 'jogando' || estado === 'pausado') alternaPause();
+});
+
+elPause.addEventListener('click', e => {
+  if (e.target === elPause) {
+    if (estado === 'pausado') alternaPause();
+    return;
+  }
+  const b = e.target.closest('button');
+  if (!b) return;
+
+  if ('continuar' in b.dataset) {
+    if (estado === 'pausado') alternaPause();
+  } else if ('reiniciar' in b.dataset) {
+    bip(580, 0.06, 0.1, 'sine');
+    elPause.classList.remove('aberta');
+    iniciaContagemRegressiva(true);
+  } else if ('config' in b.dataset) {
+    subTelaPause = 'config';
+    bip(620, 0.04, 0.08, 'sine');
+    renderPauseConteudo();
+  } else if ('voltarPause' in b.dataset) {
+    subTelaPause = 'menu';
+    bip(520, 0.04, 0.08, 'sine');
+    renderPauseConteudo();
+  } else if ('sair' in b.dataset) {
+    bip(320, 0.08, 0.1, 'sine');
+    paraPlayback();
+    microfoniaSom(false);
+    interferenciaSom(false);
+    elPause.classList.remove('aberta');
+    estado = 'inicio';
+    document.getElementById('inicio').classList.add('aberta');
+    atualizaSetas();
+  } else if (b.id === 'cfgTremorBtn') {
+    tremorCamera = !tremorCamera;
+    bip(tremorCamera ? 720 : 400, 0.05, 0.09, 'sine');
+    renderPauseConteudo();
+  } else if (b.id === 'cfgCliqueBtn') {
+    efeitoCliqueMouse = !efeitoCliqueMouse;
+    bip(efeitoCliqueMouse ? 720 : 400, 0.05, 0.09, 'sine');
+    renderPauseConteudo();
+  }
+});
+
+elPause.addEventListener('input', e => {
+  if (e.target && e.target.id === 'cfgVolRange') {
+    volumeGeral = (+e.target.value) / 100;
+    aplicaVolumeMaster();
+    const vEl = document.getElementById('cfgVolVal');
+    if (vEl) vEl.textContent = `${Math.round(volumeGeral * 100)}%`;
+  }
+});

@@ -1,0 +1,680 @@
+// ================= Jogo: relógio, dificuldade, tarefas variadas, imprevistos e avaliação =================
+const SEG_POR_MIN = 2.5;   // 1 minuto no jogo = 2,5 segundos de verdade
+const INICIO = 20 * 60;    // 20:00
+const DURACAO = 150;       // até 22:30 (150 min)
+
+let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
+let minuto = 0, paciencia = 100, combo = 0;
+let microfonia = null, proxMicrofonia = 28;
+let interferencia = null, proxInterferencia = 42;
+let proxProjetorFalha = 55;
+let proxDisparoAcidental = 64;
+const tarefas = [], fila = [];
+let pressa = 1, noite = 1, motivoQueixa = '', quente = 0, proxExtra = 15, proxNpcRaro = 26;
+try { noite = +localStorage.getItem('sono_noite') || 1; } catch (e) {}
+const sorteia = a => a[Math.floor(Math.random() * a.length)];
+const ritmo = () => 1 + Math.min(noite - 1, 5) * 0.12;
+
+const stats = {
+  louvoresPedidos: 0,
+  louvoresCertos: 0,
+  louvoresErrados: 0,
+  temposResposta: [],
+  errosTotais: 0,
+  problemasResolvidos: 0,
+  problemasFalhados: 0,
+  tarefasConcluidas: 0,
+  tarefasExpiradas: 0,
+};
+
+const PESSOAS = {
+  diaconisa: { nome: 'Diaconisa Marta', camisa: 0x8c3b6b, saia: true, cabelo: 0x3b2414 },
+  louvor:    { nome: 'Ana (louvor)', camisa: 0xd9a441, saia: true, pele: 0x8d5a3b },
+  anciao:    { nome: 'Ancião Jorge', camisa: 0x3b4a6b, cabelo: 0x9a9a9a, gravata: true },
+  pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
+  diacono:   { nome: 'Diácono Paulo', camisa: 0x2f6f4f },
+  cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
+};
+
+function etapaCulto() {
+  if (minuto < 50) {
+    return { id: 'inicio', nome: 'INÍCIO (FÁCIL)', multPrazo: 1.25, cdImprevisto: [26, 38] };
+  }
+  if (minuto < 105) {
+    return { id: 'meio', nome: 'MEIO (MÉDIO)', multPrazo: 1.0, cdImprevisto: [18, 28] };
+  }
+  return { id: 'dificil', nome: 'FINAL (DIFÍCIL)', multPrazo: 0.78, cdImprevisto: [12, 20] };
+}
+
+const hinoOk = id => () => tocando === id && !mutados.pc && niveis.pc >= 30 && !projetorFalhando;
+const fundoSuaveOk = () => !tocando || mutados.pc || niveis.pc <= 25;
+
+function criaProgramaBase() {
+  return [
+    { min: 0,   p: 'diaconisa', tipo: 'louvor', curto: 'AVISOS', chave: 'AVISOS', prazo: 10,
+      texto: 'AVISOS', ok: () => telaoAtual === 'avisos' && !projetorFalhando },
+    { min: 10,  p: 'anciao', tipo: 'microfone', curto: 'MIC 1', chave: 'MIC 1', prazo: 9,
+      texto: 'MIC 1',
+      ok: () => canalAtivo('mic1') && mics[0].bateria > 0 },
+    { min: 22,  p: 'louvor', tipo: 'louvor', hinoAlvo: 'h1', curto: 'Grandioso És Tu', chave: 'Grandioso És Tu', prazo: 10,
+      texto: 'Grandioso És Tu', ok: hinoOk('h1') },
+    { min: 36,  p: 'diacono', tipo: 'video', curto: 'Informativo da Semana', chave: 'Informativo da Semana', prazo: 10,
+      texto: 'Informativo da Semana',
+      ok: () => telaoAtual === 'v_anuncios' && !projetorFalhando },
+
+    { min: 52,  p: 'louvor', tipo: 'louvor', hinoAlvo: 'h2', curto: 'Castelo Forte', chave: 'Castelo Forte', prazo: 9,
+      texto: 'Castelo Forte', ok: hinoOk('h2') },
+    { min: 68,  p: 'cantora', tipo: 'microfone', curto: 'MIC 2', chave: 'MIC 2', prazo: 8,
+      texto: 'MIC 2',
+      ok: () => canalAtivo('mic2') && mics[1].bateria > 0 },
+    { min: 70,  p: 'cantora', tipo: 'louvor', hinoAlvo: 'h3', curto: 'Mais Perto Quero Estar', chave: 'Mais Perto Quero Estar', prazo: 8,
+      texto: 'Mais Perto Quero Estar', ok: hinoOk('h3') },
+    { min: 85,  p: 'pastor', tipo: 'pregacao', curto: 'SERMÃO + PÚLPITO', chave: 'SERMÃO + PÚLPITO', prazo: 8,
+      texto: 'SERMÃO + PÚLPITO',
+      antes: () => {
+        if (!tocando) tocaPlayback('h8', { silencioso: true });
+        niveis.pc = 65; mutados.pc = false;
+        niveis.pulpito = 15; mutados.pulpito = true;
+        atualizaMixerUI();
+      },
+      ok: () => telaoAtual === 'sermao' && !projetorFalhando && fundoSuaveOk() && canalAtivo('pulpito') },
+
+    { min: 106, p: 'diacono', tipo: 'video', curto: 'Carta Missionária', chave: 'Carta Missionária', prazo: 7,
+      texto: 'Carta Missionária',
+      ok: () => telaoAtual === 'v_missoes' && !projetorFalhando && fundoSuaveOk() },
+    { min: 116, p: 'diaconisa', tipo: 'louvor', hinoAlvo: 'h5', curto: 'Tu És Fiel, Senhor', chave: 'Tu És Fiel, Senhor', prazo: 7,
+      texto: 'Tu És Fiel, Senhor', ok: hinoOk('h5') },
+    { min: 126, p: 'anciao', tipo: 'microfone', curto: 'MIC 1', chave: 'MIC 1', prazo: 6,
+      texto: 'MIC 1',
+      ok: () => canalAtivo('mic1') && mics[0].bateria > 0 && fundoSuaveOk() },
+    { min: 135, p: 'louvor', tipo: 'louvor', hinoAlvo: 'h4', curto: 'Sou Feliz com Jesus', chave: 'Sou Feliz com Jesus', prazo: 7,
+      texto: 'Sou Feliz com Jesus', ok: hinoOk('h4') },
+    { min: 143, p: 'pastor', tipo: 'pregacao', curto: 'ORAÇÃO + PÚLPITO', chave: 'ORAÇÃO + PÚLPITO', prazo: 6,
+      texto: 'ORAÇÃO + PÚLPITO',
+      ok: () => telaoAtual === 'oracao' && !projetorFalhando && canalAtivo('pulpito') },
+  ];
+}
+
+// cada partida sorteia hinos e horários
+function criaPrograma() {
+  const hinos = HINOS.filter(h => h.id !== 'h8').sort(() => Math.random() - .5);
+  return criaProgramaBase().map(it => {
+    if (it.min) it.min += Math.floor(Math.random() * 5) - 2;
+    if (it.hinoAlvo) {
+      const h = hinos.pop();
+      Object.assign(it, { hinoAlvo: h.id, ok: hinoOk(h.id), curto: h.titulo, chave: h.titulo, texto: h.titulo, muda: Math.random() < .35 });
+    }
+    return it;
+  });
+}
+function pedidoExtra() {
+  const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
+  return sorteia([
+    { p: 'diaconisa', tipo: 'video', chave: s[1], curto: s[1], texto: s[1], ok: () => telaoAtual === s[0] && !projetorFalhando },
+    { p: 'diacono', tipo: 'video', chave: v.titulo.slice(7), curto: v.titulo.slice(7), texto: v.titulo.slice(7), ok: () => telaoAtual === v.id && !projetorFalhando },
+    { p: 'anciao', tipo: 'microfone', chave: 'MIC 1', curto: 'MIC 1', texto: 'MIC 1', ok: () => canalAtivo('mic1') && mics[0].bateria > 0 },
+  ]);
+}
+let PROGRAMA = criaPrograma();
+let idxPrograma = 0;
+
+function resetarEstadoPartida() {
+  if (typeof resetaEventosExtras === 'function') resetaEventosExtras();
+  paraPlayback(true);
+  microfoniaSom(false);
+  interferenciaSom(false);
+
+  while (npcs.length) {
+    const n = npcs.pop();
+    scene.remove(n.grupo);
+    n.balao.remove();
+    const idxC = clicaveis.indexOf(n.grupo);
+    if (idxC >= 0) clicaveis.splice(idxC, 1);
+    if (n.vaga && n.vaga.npc === n) n.vaga.npc = null;
+  }
+  vagas.forEach(v => { v.npc = null; });
+  tarefas.length = 0;
+  fila.length = 0;
+  historicoMusicas.length = 0;
+
+  minuto = 0;
+  paciencia = 100;
+  combo = 0;
+  microfonia = null; proxMicrofonia = 28;
+  interferencia = null; proxInterferencia = 42;
+  proxProjetorFalha = 55;
+  proxDisparoAcidental = 64;
+
+  stats.louvoresPedidos = 0;
+  stats.louvoresCertos = 0;
+  stats.louvoresErrados = 0;
+  stats.temposResposta = [];
+  stats.errosTotais = 0;
+  stats.problemasResolvidos = 0;
+  stats.problemasFalhados = 0;
+  stats.tarefasConcluidas = 0;
+  stats.tarefasExpiradas = 0;
+
+  niveis.pulpito = 60; niveis.mic1 = 60; niveis.mic2 = 60; niveis.pc = 60;
+  mutados.pulpito = false; mutados.mic1 = true; mutados.mic2 = true; mutados.pc = false;
+  atualizaMixerUI();
+
+  mics[0].bateria = 65; mics[0].pedido = false;
+  mics[1].bateria = 90; mics[1].pedido = false;
+  mao = null;
+  estoqueCaixa.length = 0;
+  repoePilhasNaCaixa(4);
+  slots.forEach(s => {
+    s.estado = 'vazio'; s.carga = 0; s.excesso = 0; s.bipT = 0;
+    s.matCorpo.color.setHex(0x2f9e44);
+  });
+
+  setFalhaProjetor(false);
+  projeta('preta');
+  PROGRAMA = criaPrograma();
+  motivoQueixa = ''; quente = 0; proxExtra = 15;
+  proxNpcRaro = 24 + Math.random() * 18;
+  idxPrograma = 0;
+  if (typeof limpaStalker === 'function') limpaStalker();
+
+  if (typeof passos !== 'undefined') {
+    passos = 0; alvo = 0; atual = 0;
+    camera.rotation.y = 0;
+  }
+  atualizaHUD();
+}
+
+// ---------- Contagem regressiva 3, 2, 1... COMEÇOU ----------
+let timersContagem = [];
+function limpaContagem() {
+  timersContagem.forEach(id => clearTimeout(id));
+  timersContagem = [];
+  document.getElementById('contagem').classList.remove('ativa');
+}
+
+function disparaPopup(texto, ruim = false) {
+  const el = document.createElement('div');
+  el.className = 'floatPop' + (ruim ? ' ruim' : '');
+  el.textContent = texto;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function iniciaContagemRegressiva(reiniciando = false) {
+  iniciaAudio();
+  limpaContagem();
+  resetarEstadoPartida();
+  estado = 'contagem';
+  atualizaSetas();
+
+  const wrap = document.getElementById('contagem');
+  const numEl = document.getElementById('contagemNum');
+  wrap.classList.add('ativa');
+
+  const passosSeq = [
+    { txt: '3', go: false, freq: 520, dur: 0.11, delay: 0 },
+    { txt: '2', go: false, freq: 620, dur: 0.11, delay: 750 },
+    { txt: '1', go: false, freq: 760, dur: 0.13, delay: 1500 },
+    { txt: 'COMEÇOU!', go: true, freq: 980, dur: 0.22, delay: 2250 },
+  ];
+  const k = reiniciando ? .35 : 1;
+
+  passosSeq.forEach(p => {
+    const id = setTimeout(() => {
+      numEl.classList.remove('go');
+      numEl.style.animation = 'none';
+      void numEl.offsetWidth;
+      numEl.textContent = p.txt;
+      if (p.go) numEl.classList.add('go');
+      numEl.style.animation = 'impactPop .68s cubic-bezier(.15,1.45,.35,1) both';
+      bip(p.freq, p.dur, 0.16, p.go ? 'triangle' : 'square');
+      if (p.go) {
+        setTimeout(() => okSom(), 70);
+        if (typeof tremorCamera !== 'undefined' && tremorCamera && typeof shakeCamera === 'function') {
+          shakeCamera(0.22);
+        }
+      }
+    }, p.delay * k);
+    timersContagem.push(id);
+  });
+
+  const fimContagemId = setTimeout(() => {
+    wrap.classList.remove('ativa');
+    estado = 'jogando';
+    atualizaSetas();
+    if (reiniciando) aviso('Culto reiniciado! Mãos na mesa!', false, true);
+  }, 2950 * k);
+  timersContagem.push(fimContagemId);
+}
+
+function criaTarefa(it) {
+  if (it.antes) it.antes();
+  const etapa = etapaCulto();
+  const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 : Infinity;
+  const t = {
+    pessoa: PESSOAS[it.p],
+    texto: it.texto,
+    chave: it.chave || null,
+    curto: it.curto,
+    prazo: prazoAjustado,
+    prazoInicial: prazoAjustado,
+    ok: it.ok,
+    tipo: it.tipo || 'louvor',
+    hinoAlvo: it.hinoAlvo || null,
+    mic: it.mic,
+    visto: false,
+    feita: false,
+    entregue: false,
+    criadaEm: performance.now(),
+  };
+  if (t.hinoAlvo) stats.louvoresPedidos++;
+  if (t.tipo === 'pilha') t.ok = () => t.entregue;
+  t.npc = chamaNPC(t.pessoa, t);
+  tarefas.push(t);
+  psiuSom();
+}
+
+function registraAcaoHino(idHino) {
+  const pendLouvor = tarefas.find(t => !t.feita && t.hinoAlvo);
+  if (pendLouvor) {
+    if (pendLouvor.hinoAlvo === idHino) {
+      stats.louvoresCertos++;
+    } else {
+      stats.louvoresErrados++;
+      stats.errosTotais++;
+      combo = 0;
+      perde(5, 'Hino errado! Confira o pedido.');
+    }
+  }
+}
+
+function resolveFalhaProjetor() {
+  if (!projetorFalhando) return;
+  setFalhaProjetor(false);
+  stats.problemasResolvidos++;
+  combo++;
+  ganha(4);
+  okSom();
+  disparaPopup(combo >= 2 ? `SINAL OK! ×${combo}` : 'SINAL HDMI OK!');
+  aviso('Projetor reiniciado! Sinal HDMI restabelecido.', false, true);
+  const t = tarefas.find(x => !x.feita && x.tipo === 'emergencia_proj');
+  if (t) { t.feita = true; }
+}
+
+function perde(qtd, msg) {
+  paciencia = Math.max(0, paciencia - qtd);
+  if (msg) {
+    combo = 0;
+    stats.errosTotais++;
+    disparaPopup(msg, true);
+    aviso(msg, true);
+    erroSom();
+    if (typeof tremorCamera !== 'undefined' && tremorCamera && typeof shakeCamera === 'function') {
+      shakeCamera(0.25);
+    }
+  }
+}
+function ganha(qtd) { paciencia = Math.min(100, paciencia + qtd); }
+
+const $ = id => document.getElementById(id);
+let avisoTimer = null;
+function aviso(txt, ruim, bom) {
+  const el = $('aviso');
+  el.textContent = txt;
+  el.className = 'mostra' + (ruim ? ' ruim' : bom ? ' bom' : '');
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => el.className = '', 2800);
+}
+const horaTxt = m => { const t = INICIO + Math.floor(m); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+
+const TAG_NOMES = {
+  louvor: 'Louvor',
+  microfone: 'Mic',
+  pregacao: 'Pregação',
+  video: 'Vídeo',
+  emergencia: 'Urgente',
+  pilha: 'Pilha',
+};
+
+function atualizaHUD() {
+  $('hora').textContent = horaTxt(minuto);
+  const etapa = etapaCulto();
+  const badge = $('faseBadge');
+  badge.parentNode.firstChild.textContent = `NOITE ${noite} · `;
+  badge.textContent = etapa.nome;
+  badge.className = etapa.id;
+
+  const pauseBtn = $('btnPauseHud');
+  pauseBtn.classList.toggle('visivel', estado === 'jogando' || estado === 'pausado');
+
+  const b = $('pacBarra');
+  b.style.width = paciencia + '%';
+  b.style.background = paciencia > 50 ? '#4ad25a' : paciencia > 25 ? '#f0b429' : '#e5483b';
+
+  const noArHud = $('noArHud');
+  const noArTxt = $('noArHudTxt');
+  const hAtual = HINOS.find(x => x.id === tocando);
+  if (hAtual && !mutados.pc && niveis.pc > 5) {
+    noArHud.classList.add('tocando');
+    noArTxt.textContent = `NO AR: ${hAtual.titulo} (${Math.round(niveis.pc)}%)`;
+  } else if (hAtual) {
+    noArHud.classList.remove('tocando');
+    noArTxt.textContent = `MUTADO/BAIXO: ${hAtual.titulo}`;
+  } else {
+    noArHud.classList.remove('tocando');
+    noArTxt.textContent = 'Silêncio no som';
+  }
+
+  $('micsHud').innerHTML = mics.map((m, idx) => {
+    const cId = `mic${idx + 1}`;
+    const ligado = !mutados[cId];
+    return `<span class="${m.bateria < 20 ? 'fraca' : ligado ? 'ativoMic' : ''}">${m.nome} ${ligado ? 'ON' : 'OFF'} · ${m.bateria <= 0 ? '0%' : Math.round(m.bateria) + '%'}</span>`;
+  }).join('');
+
+  $('mao').textContent = mao ? `🔋 Na mão: pilha ${Math.round(mao.carga)}%` : '';
+  $('mao').style.display = mao ? 'block' : 'none';
+
+  const pend = tarefas.filter(t => !t.feita);
+  const htmlTarefas = pend.length ? '<b>Pedidos ativos</b>' + pend.map(t => {
+    const tagCls = t.tipo;
+    const tagLbl = TAG_NOMES[t.tipo] || 'Pedido';
+    if (!t.visto) {
+      return `<div class="novo"><span class="tag ${tagCls}">${tagLbl}</span> ❗ Alguém te chamando na frente</div>`;
+    }
+    return `<div><span class="tag ${tagCls}">${tagLbl}</span> <span>${t.texto}</span>${t.prazo !== Infinity ? `<small>${Math.max(0, Math.ceil(t.prazo))}m</small>` : ''}</div>`;
+  }).join('') : '';
+  if ($('tarefas').dataset.h !== htmlTarefas) $('tarefas').innerHTML = $('tarefas').dataset.h = htmlTarefas;
+
+  const alertas = [];
+  if (microfonia) alertas.push('📢 MICROFONIA! Abaixe o canal na mesa de som');
+  if (interferencia) alertas.push(`⚡ INTERFERÊNCIA no ${interferencia.canal.toUpperCase()}! MUTE e LIGUE de novo`);
+  if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
+  if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
+  mics.forEach(m => { if (m.bateria <= 0) alertas.push(`🔇 ${m.nome} sem pilha! Pegue uma e clique no receptor`); });
+  $('alerta').innerHTML = alertas.join('<br>');
+
+  const chamaFrente = pend.some(t => !t.visto) || (pend.some(t => t.tipo === 'pilha') && mao) || !!microfonia || !!interferencia;
+  const chamaEsquerda = !!projetorFalhando;
+  const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100);
+  let esq = false, dirr = false;
+  if (chamaFrente && passos !== 0) (passos > 0 ? dirr = true : esq = true);
+  if (chamaEsquerda && passos !== 1) esq = true;
+  if (chamaDireita && passos !== -1) dirr = true;
+  btnEsq.classList.toggle('chamando', esq);
+  btnDir.classList.toggle('chamando', dirr);
+}
+
+function abreTela(nome) {
+  if (estado !== 'jogando') return;
+  telaAberta = nome;
+  $(nome).classList.add('aberta');
+  if (nome === 'mixer') atualizaMixerUI();
+  if (nome === 'pc') { atualizaPCUI(); setTimeout(() => { const inp = $('inputBuscaHino'); if (inp) inp.focus(); }, 50); }
+  atualizaSetas();
+}
+function fechaTelas() {
+  if (!telaAberta) return;
+  $(telaAberta).classList.remove('aberta');
+  telaAberta = null;
+  atualizaSetas();
+}
+addEventListener('keydown', e => {
+  if (telaAberta && e.key !== 'Escape') return;
+  if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+    if (telaAberta && e.key === 'Escape') {
+      fechaTelas();
+    } else if (estado === 'jogando' || estado === 'pausado') {
+      alternaPause();
+    }
+  }
+});
+
+const ray = new THREE.Raycaster(), ponteiro = new THREE.Vector2();
+function alvoEm(e) {
+  ponteiro.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ponteiro, camera);
+  for (const h of ray.intersectObjects(clicaveis, true)) {
+    let o = h.object;
+    while (o && !o.userData.acao) o = o.parent;
+    if (o) return o;
+  }
+  return null;
+}
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (estado !== 'jogando' || telaAberta || Math.abs(alvo - atual) > 0.05) return;
+  const o = alvoEm(e);
+  if (!o) return;
+  const a = o.userData.acao, d = o.userData.dados;
+  if (a === 'pc') abreTela('pc');
+  else if (a === 'mixer') abreTela('mixer');
+  else if (a === 'caixa') clicaCaixa();
+  else if (a === 'slot') clicaSlot(d);
+  else if (a === 'receptor') {
+    if (!mao) return aviso(`${mics[d].nome}: ${Math.round(mics[d].bateria)}%. Traga uma pilha na mão para trocar.`);
+    const velha = mics[d].bateria; mics[d].bateria = mao.carga; mao = velha > 0 ? { carga: velha } : null; okSom();
+  }
+  else if (a === 'npc') clicaNPC(d);
+  else if (a === 'estojo') { if (passos === 1) entregaCaneta(); else aviso('Vire para o computador para pegar uma caneta.'); }
+  else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  renderer.domElement.style.cursor = estado === 'jogando' && !telaAberta && alvoEm(e) ? 'pointer' : 'default';
+});
+
+$('btnComecar').addEventListener('click', () => {
+  $('inicio').classList.remove('aberta');
+  iniciaContagemRegressiva(false);
+});
+
+function geraRelatorioFinal(venceu) {
+  const totalLouvores = Math.max(1, stats.louvoresPedidos);
+  const precisaoLouvor = Math.min(100, Math.round((stats.louvoresCertos / totalLouvores) * 100));
+  const mediaResp = stats.temposResposta.length
+    ? (stats.temposResposta.reduce((a, b) => a + b, 0) / stats.temposResposta.length).toFixed(1) + 's'
+    : '—';
+  const totalProb = stats.problemasResolvidos + stats.problemasFalhados;
+  const probTxt = totalProb ? `${stats.problemasResolvidos}/${totalProb}` : 'Nenhum ocorreu';
+
+  let score = Math.round(
+    paciencia * 0.45 +
+    precisaoLouvor * 0.25 +
+    Math.max(0, 30 - stats.errosTotais * 4 - stats.problemasFalhados * 8)
+  );
+  if (!venceu) score = Math.min(score, 45);
+  score = Math.max(0, Math.min(100, score));
+
+  let conceito = 'D';
+  let tituloQualidade = 'Precisa treinar mais';
+  if (score >= 90) { conceito = 'S'; tituloQualidade = 'Sonoplasta Lendário!'; }
+  else if (score >= 78) { conceito = 'A'; tituloQualidade = 'Excelente Sonoplastia!'; }
+  else if (score >= 62) { conceito = 'B'; tituloQualidade = 'Bom Trabalho'; }
+  else if (score >= 45) { conceito = 'C'; tituloQualidade = 'Culto Sobrevivido no Sufoco'; }
+
+  return `
+    <div class="notaGeral">
+      <div>
+        <div style="font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:.06em">Qualidade Geral da Sonoplastia</div>
+        <div style="font-size:17px;font-weight:700">${tituloQualidade} (${score}/100)</div>
+      </div>
+      <div class="conceito">${conceito}</div>
+    </div>
+    <div class="metricasGrid">
+      <div class="metrica"><span>🎵 Precisão dos louvores</span><b>${precisaoLouvor}%</b></div>
+      <div class="metrica"><span>⚡ Tempo médio de resposta</span><b>${mediaResp}</b></div>
+      <div class="metrica"><span>❌ Quantidade de erros</span><b>${stats.errosTotais}</b></div>
+      <div class="metrica"><span>🛠️ Problemas resolvidos</span><b>${probTxt}</b></div>
+    </div>
+  `;
+}
+
+function fim(venceu) {
+  estado = 'fim';
+  const jogada = noite;
+  if (venceu) noite++;
+  try { localStorage.setItem('sono_noite', noite); } catch (e) {}
+  document.querySelector('#btnDeNovo').textContent = venceu ? `Ir para a noite ${noite}` : `Tentar a noite ${jogada} de novo`;
+  fechaTelas();
+  paraPlayback(); microfoniaSom(false); interferenciaSom(false);
+  $('fimTitulo').textContent = venceu ? '22:30 — Culto encerrado!' : 'Você foi tirado da sonoplastia...';
+  $('fimTexto').textContent = venceu
+    ? `Você conduziu o som do culto até o final com ${Math.round(paciencia)}% de paciência da igreja.`
+    : `A paciência da igreja acabou às ${horaTxt(minuto)}. O ancião assumiu a mesa de som.`;
+  $('fimRelatorio').innerHTML = geraRelatorioFinal(venceu);
+  $('fim').classList.add('aberta');
+  atualizaSetas();
+}
+$('btnDeNovo').addEventListener('click', () => {
+  $('fim').classList.remove('aberta');
+  iniciaContagemRegressiva(true);
+});
+
+function proxCooldownImprevisto() {
+  const [minCd, maxCd] = etapaCulto().cdImprevisto;
+  return minCd + Math.random() * (maxCd - minCd);
+}
+
+atualizacoes.push(dt => {
+  const dtMin = dt / SEG_POR_MIN;
+  minuto += dtMin;
+
+  while (idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
+    fila.push(PROGRAMA[idxPrograma++]);
+  }
+
+  if (minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa; }
+  if (minuto >= proxNpcRaro && minuto < 142) {
+    proxNpcRaro = minuto + 28 + Math.random() * 24;
+    if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
+  }
+
+  while (vagaLivre()) {
+    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]));
+    if (i < 0) break;
+    const it = fila.splice(i, 1)[0];
+    criaTarefa({ prazo: 9, curto: it.chave, ...it });
+    tarefas[tarefas.length - 1].muda = it.muda;
+  }
+
+  for (const t of tarefas) {
+    if (t.feita) continue;
+    if (t.npc.chegou && passos === 0 && !telaAberta && Math.abs(alvo - atual) < 0.05) t.visto = true;
+    if (t.ok()) {
+      t.feita = true;
+      combo++;
+      stats.tarefasConcluidas++;
+      const tempoSeg = (performance.now() - t.criadaEm) / 1000;
+      stats.temposResposta.push(tempoSeg);
+      const bonus = Math.min(4, 1 + Math.floor(combo / 3));
+      ganha(bonus);
+      okSom();
+      disparaPopup(combo >= 2 ? `FEITO! ×${combo} (+${bonus}%)` : `MANDOU BEM! (+${bonus}%)`);
+      if (t.tipo === 'pilha') mics[t.mic].pedido = false;
+      dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
+      continue;
+    }
+    if (t.npc.chegou) t.prazo -= dtMin * ritmo();
+    if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
+      const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
+      Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });
+      t.npc.tarefa = t; aviso(`${t.pessoa.nome} mudou o hino!`, true); psiuSom();
+    }
+    if (t.prazo <= 0) {
+      t.feita = true;
+      stats.tarefasExpiradas++;
+      perde(24, `${t.pessoa.nome} cansou de esperar!`);
+      dispensaNPC(t.npc, 'Ah... deixa pra lá.');
+    }
+  }
+
+  const alto = ['pulpito','mic1','mic2'].find(c => !mutados[c] && niveis[c] > 70);
+  quente = alto ? quente + dt : 0;
+  if (!microfonia && (minuto >= proxMicrofonia || quente > 1)) {
+    const c = alto || sorteia(['pulpito', 'mic1', 'mic2']);
+    niveis[c] = 96;
+    mutados[c] = false;
+    microfonia = { canal: c, tempo: 0 };
+    microfoniaSom(true);
+    if (telaAberta === 'mixer') atualizaMixerUI();
+  }
+  if (microfonia) {
+    microfonia.tempo += dt;
+    if (niveis[microfonia.canal] <= 70 || mutados[microfonia.canal]) {
+      microfonia = null; microfoniaSom(false);
+      stats.problemasResolvidos++;
+      combo++;
+      ganha(3); okSom();
+      disparaPopup(combo >= 2 ? `SEM APIO! ×${combo}` : 'MICROFONIA CORTADA!');
+      aviso('Microfonia controlada!', false, true);
+      proxMicrofonia = minuto + proxCooldownImprevisto();
+      if (telaAberta === 'mixer') atualizaMixerUI();
+    } else {
+      perde(2.2 * dt * (microfonia.tempo > 6 ? 2 : 1));
+    }
+  }
+
+  if (!interferencia && minuto >= proxInterferencia) {
+    const c = ['mic1', 'mic2'][Math.floor(Math.random() * 2)];
+    mutados[c] = false;
+    if (niveis[c] < 45) niveis[c] = 60;
+    interferencia = { canal: c, tempo: 0 };
+    interferenciaSom(true);
+    aviso(`⚡ Interferência no ${c.toUpperCase()}! MUTE e LIGUE de novo!`, true);
+    if (telaAberta === 'mixer') atualizaMixerUI();
+  }
+  if (interferencia) {
+    interferencia.tempo += dt;
+    if (mutados[interferencia.canal]) interferencia.cortou = true;
+    if (interferencia.cortou && !mutados[interferencia.canal]) {
+      interferencia = null; interferenciaSom(false);
+      stats.problemasResolvidos++;
+      combo++;
+      ganha(3); okSom();
+      disparaPopup(combo >= 2 ? `LIMPO! ×${combo}` : 'INTERFERÊNCIA FORA!');
+      aviso('Interferência eliminada!', false, true);
+      proxInterferencia = minuto + proxCooldownImprevisto() + 6;
+      if (telaAberta === 'mixer') atualizaMixerUI();
+    } else {
+      if (!interferencia.cortou) perde(2 * dt * (interferencia.tempo > 6 ? 2 : 1));
+    }
+  }
+
+  if (!projetorFalhando && minuto >= proxProjetorFalha) {
+    setFalhaProjetor(true);
+    aviso('📺 O projetor perdeu o sinal! Reinicie no computador!', true);
+    erroSom();
+    proxProjetorFalha = minuto + proxCooldownImprevisto() + 14;
+  }
+  if (projetorFalhando) {
+    perde(1.8 * dt);
+  }
+
+  if (minuto >= proxDisparoAcidental) {
+    const algumLouvorAtivo = tarefas.some(t => !t.feita && t.tipo === 'louvor');
+    if (!tocando && !algumLouvorAtivo) {
+      const hAleat = HINOS[Math.floor(Math.random() * HINOS.length)];
+      mutados.pc = false;
+      if (niveis.pc < 45) niveis.pc = 65;
+      tocaPlayback(hAleat.id, { acidental: true });
+      aviso(`⚠️ "${hAleat.titulo}" disparou sozinho no PC! Pare a música!`, true);
+      erroSom();
+    }
+    proxDisparoAcidental = minuto + proxCooldownImprevisto() + 16;
+  }
+
+  const emPregacaoOuOracao = (telaoAtual === 'sermao' || telaoAtual === 'oracao') && !projetorFalhando;
+  const algumLouvorPedido = tarefas.some(t => !t.feita && t.hinoAlvo);
+  if (emPregacaoOuOracao && !algumLouvorPedido && tocando && !mutados.pc && niveis.pc > 30) {
+    perde(0.9 * dt); motivoQueixa = 'Abaixa essa música, é hora de ouvir!';
+  } else motivoQueixa = '';
+
+  mics.forEach((m, i) => {
+    const cId = `mic${i + 1}`;
+    if (m.bateria <= 0 && !mutados[cId]) perde(0.8 * dt);
+  });
+
+  if (telaAberta === 'mixer') atualizaMixerBat();
+  atualizaHUD();
+
+  if (paciencia <= 0) fim(false);
+  else if (minuto >= DURACAO) { minuto = DURACAO; fim(true); }
+});
