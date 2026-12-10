@@ -44,7 +44,7 @@ function animaFoto(n, andando) {
   }
   if (andando) {
     const fase = (t * 5.2 + n.fasePulo) % 1, salto = Math.sin(fase * Math.PI);   // um pulinho por passo
-    n.grupo.position.y = salto * 0.11;
+    n.grupo.position.y = (n.chao || 0) + salto * 0.11;
     const ch = fase < 0.18 ? 1 - fase / 0.18 : 0;   // amassa quando encosta no chão
     const e = 1 + salto * 0.07 - ch * 0.12;
     mola.scale.set(1 / Math.sqrt(e), e, 1);
@@ -79,10 +79,24 @@ function modeloPessoa(p) {
   return g;
 }
 
+// quem pede pra ligar o microfone não vem na cabine: vai até o PÚLPITO, pega o microfone e levanta ele
+const VAGA_PULPITO = { x: 0, z: -14.62, npc: null, pulpito: true };
+const ALT_PALCO = 0.35;
+function modeloMicNaMao() {
+  const m = new THREE.Group();
+  box(0.09, 0.11, 0.09, 0xc68a62, 0, 0, 0, m);                                   // mão
+  const cabo = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.2, 8), mat(0x1f2937)); cabo.position.y = 0.09; m.add(cabo);
+  const cab = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), mat(0x9ca3af)); cab.position.y = 0.21; m.add(cab);
+  const luz = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.03, 0.01), new THREE.MeshBasicMaterial({ color: 0xff3b30 })); luz.position.set(0, 0.11, 0.022); m.add(luz);
+  m.userData.luz = luz;
+  return m;
+}
 function chamaNPC(pessoa, tarefa) {
-  const vaga = vagas.find(v => !v.npc);
+  const noPulpito = tarefa && tarefa.tipo === 'microfone' && !VAGA_PULPITO.npc;
+  const vaga = noPulpito ? VAGA_PULPITO : vagas.find(v => !v.npc);
   const grupo = modeloPessoa(pessoa);
   grupo.position.set(vaga.x, 0, -5);
+  if (noPulpito) grupo.position.set(-5.4, ALT_PALCO, -14.62);                      // entra pela lateral do palco
   scene.add(grupo);
   const balao = document.createElement('div'); balao.className = 'balao';
   document.getElementById('hud').appendChild(balao);
@@ -90,6 +104,14 @@ function chamaNPC(pessoa, tarefa) {
     altBalao: pessoa.foto ? pessoa.altFoto + 0.18 : null };
   grupo.scale.setScalar(npc.escala);
   vaga.npc = npc;
+  if (noPulpito) {
+    npc.pulpito = true; npc.chao = ALT_PALCO;
+    npc.rota = [[-0.2, -14.62], [0, -14.62]];
+    npc.mic = modeloMicNaMao();
+    npc.mic.position.set(0.36, 1.05, 0.12); npc.mic.scale.setScalar(1.7); npc.mic.visible = false;
+    (grupo.userData.mola || grupo).add(npc.mic);
+    npc.altBalao = (pessoa.foto ? pessoa.altFoto + 0.18 : 1.95) + 0.45;
+  }
   clicavel(grupo, 'npc', npc);
   npcs.push(npc);
   return npc;
@@ -132,7 +154,7 @@ function atualizaNPCs(dt) {
     if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }
 
     // ---- pausa da oração: vai pro banco, ajoelha e ora; quando acaba, volta pra cabine ----
-    const oracao = pausaOracaoAtiva && !n.saindo && n.tSair <= 0;
+    const oracao = pausaOracaoAtiva && !n.saindo && n.tSair <= 0 && !n.pulpito;
     if (oracao && !n.orando) {
       n.orando = true; n.chegou = false;
       const [kx, kz] = LUGARES_ORACAO[npcs.indexOf(n) % LUGARES_ORACAO.length];
@@ -147,19 +169,24 @@ function atualizaNPCs(dt) {
         const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt;
         if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
         else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
-        g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
+        g.position.y = (n.chao || 0) + Math.abs(Math.sin(performance.now() / 120)) * 0.04;
         animaFoto(n, true);
       } else if (n.orando) {
         g.position.y = -0.3;             // ajoelhado
         g.rotation.y = Math.PI;          // virado pro altar
         animaFoto(n, false);
       } else {
-        n.rota = null; g.rotation.y = 0; // voltou pra cabine
+        n.rota = null; g.rotation.y = 0; // voltou pra cabine (ou chegou no púlpito)
+        if (n.pulpito && n.saindo) n.saiu = true;
       }
-      n.balao.style.display = 'none';
-      continue;
+      if (!n.saiu) {
+        n.balao.style.display = 'none';
+        continue;
+      }
     }
-    const alvoZ = n.saindo ? -5.5 : n.vaga.z;
+    // no púlpito, sai pela lateral do palco
+    if (n.pulpito && n.saindo && !n.rotaSaida) { n.rotaSaida = true; n.mic.visible = false; n.rota = [[-5.4, g.position.z]]; continue; }
+    const alvoZ = n.saindo ? (n.pulpito ? g.position.z : -5.5) : n.vaga.z;
     const dz = alvoZ - g.position.z;
     const passo = 1.6 * dt;
     if (Math.abs(dz) > 0.01) {
@@ -168,9 +195,18 @@ function atualizaNPCs(dt) {
       g.rotation.y = n.saindo ? Math.PI : 0;
       animaFoto(n, true);
     } else {
-      g.position.y = 0;
+      g.position.y = n.chao || 0;
       animaFoto(n, false);
       if (!n.saindo) n.chegou = true;
+    }
+    // levanta o microfone e balança, pedindo pra ligar
+    if (n.mic && n.chegou && !n.saindo) {
+      n.tMic = (n.tMic || 0) + dt;
+      const k = Math.min(1, n.tMic / 0.5), e = 1 - Math.pow(1 - k, 3);
+      n.mic.visible = true;
+      n.mic.position.y = 1.05 + e * 0.95 + Math.sin(n.tMic * 7) * 0.035 * e;
+      n.mic.rotation.z = -0.25 + Math.sin(n.tMic * 3.5) * 0.18 * e;
+      n.mic.userData.luz.material.color.setHex(n.tarefa.feita ? 0x22c55e : (n.tMic % 0.8 < 0.4 ? 0xff3b30 : 0x400000));
     }
     if (n.saindo && Math.abs(dz) <= 0.01) {
       scene.remove(g);
@@ -186,7 +222,7 @@ function atualizaNPCs(dt) {
     const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';
     if (mostra) {
-      _cab.set(g.position.x, n.altBalao || 1.95 * n.escala + .05, g.position.z);
+      _cab.set(g.position.x, (n.chao || 0) + (n.altBalao || 1.95 * n.escala + .05), g.position.z);
       const p = naTela(_cab);
       n.balao.style.left = p.x + 'px'; n.balao.style.top = p.y + 'px';
       let txt = n.fala ? n.fala : formataFalaNPC(n.tarefa.texto, n.tarefa.chave);

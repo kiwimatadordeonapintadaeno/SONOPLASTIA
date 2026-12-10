@@ -109,11 +109,12 @@
   .balao i{display:block;margin-top:5px;color:#1a7f37;font-style:normal;font-weight:600}
   /* jumpscare do homem da janela */
   #jumpscare{display:none;position:fixed;inset:0;z-index:200;background:#000;overflow:hidden;align-items:flex-start;justify-content:center}
-  #jumpscare.ativo{display:flex;animation:jsFlash 1.7s steps(1) forwards}
-  #jumpscare img{height:260vh;margin-top:-18vh;image-rendering:pixelated;filter:contrast(1.5) brightness(1.15) saturate(.5);animation:jsZoom .16s ease-out,jsTreme .05s linear infinite}
+  #jumpscare.ativo{display:flex;animation:jsFlash 3.2s steps(1) forwards}
+  #jumpscare img{height:260vh;margin-top:-18vh;image-rendering:pixelated;filter:contrast(1.5) brightness(1.15) saturate(.5);animation:jsZoom .16s ease-out,jsTreme .05s linear infinite,jsCresce 3.2s ease-in forwards}
+  @keyframes jsCresce{from{scale:1}to{scale:1.35}}
   @keyframes jsZoom{from{transform:scale(.3)}to{transform:scale(1)}}
   @keyframes jsTreme{0%{translate:0 0;rotate:0deg}25%{translate:-3vw 2vh;rotate:-2deg}50%{translate:3vw -2vh;rotate:2deg}75%{translate:-2vw -3vh;rotate:1deg}100%{translate:2vw 3vh;rotate:-1deg}}
-  @keyframes jsFlash{0%{background:#fff}4%{background:#000}50%{background:#300}52%{background:#000}}
+  @keyframes jsFlash{0%{background:#fff}3%{background:#000}30%{background:#300}32%{background:#000}60%{background:#400}62%{background:#000}85%{background:#fff}86%{background:#000}}
   .rotulo{position:fixed;transform:translate(-50%,-100%);background:rgba(0,0,0,.75);padding:3px 7px;border-radius:6px;font:700 13px ui-monospace,monospace;display:none}
   .rotulo.mini{font-size:10px;padding:1px 4px;background:rgba(0,0,0,.7);pointer-events:none}
   .rotulo.perigo{background:#d62828;animation:pisca2 .3s infinite alternate}
@@ -583,6 +584,49 @@
   .recGrade button.certo{background:#dcfce7;border-color:#22c55e;opacity:1}.recGrade button.certo b{background:#16a34a}
   .recGrade button.errado{background:#fee2e2;border-color:#f87171;opacity:1}
   body.pc .recGrade button:not(:disabled):hover{background:#f5f3ff;border-color:#7c3aed}
+  #halterArea.pesado .halterPeso{animation:halterTreme .07s linear infinite}
+  @keyframes halterTreme{0%{margin-left:-2px}50%{margin-left:2px}100%{margin-left:-2px}}
+  .avisoSairPause{font-size:12px;opacity:.8;margin:8px 0 0;line-height:1.35}.menuBtn small{font-size:11px;opacity:.75;font-weight:600}
+  .modoTag{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:4px auto 10px;padding:6px 14px;border-radius:12px;background:#7c3aed33;border:1px solid #a78bfa88;font-weight:900;letter-spacing:.08em;font-size:14px}
+  .modoTag small{font-weight:600;letter-spacing:0;font-size:11px;opacity:.85}
+  .avisoSeq{color:#fdba74;font-size:13px;margin:6px 0}
+  .fmSeq{margin-top:6px;font-size:15px}.fmSeq .novoRec{color:#facc15;font-weight:900;animation:pisca2 .5s infinite alternate}
+  .fimPerdeu .fmGanho{color:#f87171}
+  /* ===== anúncios em tela cheia ===== */
+  #telaRecados{position:fixed;inset:0;z-index:40;background:#fff;color:#1e1b2e;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;overflow:auto;backdrop-filter:none}
+  #telaRecados.aberta{display:flex}
+  .trTarja{flex:none;display:flex;align-items:center;gap:18px;padding:10px 22px;min-height:150px;background:linear-gradient(100deg,#6d28d9,#a21caf 55%,#db2777);box-shadow:0 6px 18px #6d28d955}
+  .trJosi{display:flex;align-items:flex-end;gap:10px;flex:none}
+  .trFoto{width:92px;height:140px;background-size:auto 250%;background-position:50% 0;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 4px 8px #0006);border-radius:10px;background-color:#ffffff22}
+  .trNome{color:#fff;font-weight:900;font-size:18px;line-height:1.1;padding-bottom:8px}.trNome small{display:block;font-weight:600;font-size:12px;opacity:.8;text-transform:uppercase;letter-spacing:.08em}
+  .trBalao{position:relative;margin-left:auto;background:#fff;border-radius:18px;padding:14px 20px;font-size:22px;min-width:260px;max-width:min(560px,52vw);box-shadow:0 8px 24px #0005;visibility:hidden}
+  .trBalao.visivel{visibility:visible}
+  .trBalao:before{content:'';position:absolute;left:-14px;top:50%;margin-top:-11px;border:11px solid transparent;border-right-color:#fff;border-left:0}
+  .trBalao b{color:#a21caf;font-size:30px}
+  .trInfo{flex:none;padding:12px 22px 6px;max-width:1100px;width:100%;margin:0 auto;box-sizing:border-box}
+  #trStatus{font-size:18px;font-weight:800;color:#4c1d95;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #trStatus small{width:100%;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#a21caf}
+  #trStatus i{font-style:normal;display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#ede9fe;color:#6d28d9}
+  #trStatus i.ok{background:#22c55e;color:#fff}
+  .trTempo{height:8px;background:#f1e8ff;border-radius:6px;margin-top:8px;overflow:hidden}.trTempo i{display:block;height:100%;width:100%;background:#22c55e;transition:width .1s linear}
+  .trGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:10px 22px 22px;max-width:1100px;width:100%;margin:0 auto;box-sizing:border-box;flex:1;align-content:start}
+  .trGrade button{display:flex;align-items:center;gap:12px;text-align:left;background:#fff;border:2px solid #e9d5ff;border-radius:14px;padding:12px;font:inherit;color:#1e1b2e;cursor:pointer;transition:transform .08s,border-color .1s;min-height:74px}
+  .trGrade button:not(:disabled):hover{border-color:#a21caf;transform:translateY(-2px)}
+  .trGrade button:disabled{cursor:default;opacity:.75}
+  .trGrade button b{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff;font-size:24px}
+  .trGrade button em{font-style:normal;font-size:24px}
+  .trGrade button span{font-weight:700;font-size:15px}
+  .trGrade button.certo{border-color:#22c55e;background:#dcfce7;opacity:1}.trGrade button.certo b{background:#22c55e}
+  .trGrade button.errado{border-color:#ef4444;background:#fee2e2;opacity:1}.trGrade button.errado b{background:#ef4444}
+  #popAnuncios{display:none;position:fixed;left:50%;top:45%;z-index:60;transform:translate(-50%,-50%);font:900 clamp(44px,9vw,110px)/1 system-ui;color:#fff;letter-spacing:.04em;padding:18px 40px;border-radius:24px;background:linear-gradient(100deg,#6d28d9,#db2777);box-shadow:0 20px 60px #6d28d999;pointer-events:none;white-space:nowrap}
+  #popAnuncios.ativo{display:block;animation:popAn 1.5s cubic-bezier(.2,1.4,.4,1) forwards}
+  @keyframes popAn{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}15%{transform:translate(-50%,-50%) scale(1.1);opacity:1}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+  body.mobile .trTarja{min-height:0;padding:6px calc(12px + var(--sr,0px)) 6px calc(12px + var(--sl,0px));gap:10px}
+  body.mobile .trFoto{width:50px;height:76px}body.mobile .trNome{font-size:13px}
+  body.mobile .trBalao{font-size:15px;padding:8px 12px;min-width:150px}body.mobile .trBalao b{font-size:20px}
+  body.mobile .trInfo{padding:6px 14px 2px}body.mobile #trStatus{font-size:13px}body.mobile #trStatus i{width:26px;height:26px}
+  body.mobile .trGrade{gap:6px;padding:6px 14px 10px}body.mobile .trGrade button{min-height:0;padding:6px 8px;gap:6px}
+  body.mobile .trGrade button b{width:32px;height:32px;font-size:17px}body.mobile .trGrade button em{font-size:17px}body.mobile .trGrade button span{font-size:12px}
   /* balão da Irmã Josi vindo da direita */
   #balaoSara{display:none;position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:12;align-items:center;gap:10px;flex-direction:row-reverse;pointer-events:none;max-width:min(300px,30vw)}
   #balaoSara.visivel{display:flex}
@@ -671,13 +715,17 @@
   <div class="logoOndas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <h1 class="logo">SONOPLASTIA</h1>
   <p class="logoSub">O culto não pode parar.</p>
+  <div class="modoTag">♾️ MODO INFINITO <small>perdeu uma noite, perde tudo. Quantas você aguenta?</small></div>
   <div class="menuBotoes">
     <button id="btnComecar" class="btnMenu principal">▶ JOGAR</button>
     <button id="btnTutorial" class="btnMenu">📖 TUTORIAL</button>
   </div>
+  <p class="avisoSeq" id="avisoSeq" style="display:none"></p>
   <p class="primeiraVez" id="dicaPrimeiraVez">Primeira vez? Jogue o tutorial antes: é rapidinho.</p>
   <div class="progresso">
     <span>🌙 Noite <b id="menuNoite">1</b></span>
+    <span>🔥 Sequência <b id="menuSeq">0</b></span>
+    <span>👑 Melhor sequência <b id="menuRecSeq">0</b></span>
     <span>🏆 Recorde <b id="menuRecorde">0</b> pts</span>
     <button id="btnZerar" class="btnZerar">↺ Recomeçar da noite 1</button>
   </div>
@@ -717,6 +765,7 @@
 <script src="js/jogo.js"></script>
 <script src="js/giro.js"></script>
 <script src="js/igreja.js"></script>
+<script src="js/enfeites.js"></script>
 <script src="js/caos.js"></script>
 <script src="js/juice.js"></script>
 <script src="js/janela.js"></script>

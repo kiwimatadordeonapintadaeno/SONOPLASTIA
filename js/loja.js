@@ -182,6 +182,24 @@
     document.getElementById('btnFimMenu').style.display = '';
     document.getElementById('pausaOracao').classList.remove('visivel');   // não fica por cima do resultado
     if (modoTutorial) return;
+    // ---------- MODO INFINITO: perdeu, perde TUDO (melhorias, ofertas, slots) e volta pra noite 1 ----------
+    if (!venceu) {
+      const tinha = sequencia;
+      sequencia = 0; compras = {}; equipados = []; moedas = 0; noite = 1; noiteMax = 1;
+      salvaLoja(); salvaSequencia(); atualizaSaldoMenu();
+      try { localStorage.setItem('sono_noite', 1); } catch (e) {}
+      document.getElementById('btnDeNovo').textContent = '↺ Começar de novo (noite 1)';
+      const bloco = document.createElement('div');
+      bloco.className = 'fimMoedas fimPerdeu';
+      bloco.innerHTML = `
+        <div class="fmGanho">💀 Você perdeu tudo!</div>
+        <div class="fmTotal">${tinha ? `Sua sequência de <b>${tinha}</b> ${tinha === 1 ? 'vitória' : 'vitórias'} acabou.` : 'Nenhuma vitória nessa sequência.'}
+          Melhorias, slots e ofertas voltaram pro zero.</div>
+        <div class="fmSeq">👑 Melhor sequência: <b>${recordeSequencia}</b></div>`;
+      document.getElementById('fimRelatorio').insertAdjacentElement('afterbegin', bloco);
+      return;
+    }
+    sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia();
     const pts = Math.round(window.ultimosPontos || 0);
     const ganho = Math.floor(pts / 40) + (venceu ? 40 : 0);
     const antes = moedas;
@@ -191,6 +209,7 @@
     bloco.innerHTML = `
       <div class="fmGanho">+${ganho} 🪙 <small>${Math.floor(pts / 40)} pelos pontos${venceu ? ' + 40 por terminar o culto' : ''}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
+      <div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>
       <button id="fmLoja" class="fmLoja">🛒 Ir pra loja</button>`;
     document.getElementById('fimRelatorio').insertAdjacentElement('afterbegin', bloco);
     // não dá pra pular a loja: o único caminho é ir pra ela

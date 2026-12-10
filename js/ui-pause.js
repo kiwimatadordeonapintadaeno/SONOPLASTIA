@@ -1,3 +1,11 @@
+// modo infinito: largar a noite no meio conta como derrota (senão dava pra fugir de perder)
+const perdeTudoAoSair = () => !modoTutorial && (sequencia > 0 || Object.keys(compras).length > 0 || moedas > 0 || noite > 1);
+function desisteDaSequencia() {
+  sequencia = 0; compras = {}; equipados = []; moedas = 0; noite = 1; noiteMax = 1;
+  salvaLoja(); salvaSequencia();
+  try { localStorage.setItem('sono_noite', 1); } catch (e) {}
+  const mm = document.getElementById('menuMoedas'); if (mm) mm.textContent = 0;
+}
 // ================= Sistema de Pause + Configurações =================
 const elPause = document.getElementById('pauseMenu');
 const btnPauseHud = document.getElementById('btnPauseHud');
@@ -30,9 +38,10 @@ function renderPauseConteudo() {
     tituloBarra.textContent = '⏸ Jogo Pausado';
     corpo.innerHTML = `
       <button class="menuBtn primario" data-continuar>▶ Continuar</button>
-      <button class="menuBtn" data-reiniciar>🔄 Reiniciar</button>
+      <button class="menuBtn" data-reiniciar>🔄 Reiniciar${perdeTudoAoSair() ? ' <small>(conta como derrota)</small>' : ''}</button>
       <button class="menuBtn" data-config>⚙️ Configurações</button>
-      <button class="menuBtn perigoBtn" data-sair>🚪 Sair</button>
+      <button class="menuBtn perigoBtn" data-sair>🚪 Sair${perdeTudoAoSair() ? ' <small>(conta como derrota)</small>' : ''}</button>
+      ${perdeTudoAoSair() ? '<p class="avisoSairPause">♾️ Modo infinito: sair ou reiniciar no meio da noite conta como derrota: você perde as melhorias e a sequência.</p>' : ''}
     `;
   } else {
     tituloBarra.textContent = '⚙️ Configurações';
@@ -91,6 +100,7 @@ elPause.addEventListener('click', e => {
   if ('continuar' in b.dataset) {
     if (estado === 'pausado') alternaPause();
   } else if ('reiniciar' in b.dataset) {
+    if (perdeTudoAoSair()) desisteDaSequencia();
     bip(580, 0.06, 0.1, 'sine');
     elPause.classList.remove('aberta');
     iniciaContagemRegressiva(true);
@@ -103,6 +113,7 @@ elPause.addEventListener('click', e => {
     bip(520, 0.04, 0.08, 'sine');
     renderPauseConteudo();
   } else if ('sair' in b.dataset) {
+    if (perdeTudoAoSair()) desisteDaSequencia();
     bip(320, 0.08, 0.1, 'sine');
     paraPlayback();
     microfoniaSom(false);

@@ -8,9 +8,13 @@
   function atualizaMenu() {
     $m('menuNoite').textContent = noite;
     $m('menuRecorde').textContent = lerRecorde();
+    $m('menuSeq').textContent = sequencia;
+    $m('menuRecSeq').textContent = recordeSequencia;
+    $m('avisoSeq').style.display = sequencia > 0 ? '' : 'none';
+    $m('avisoSeq').innerHTML = `🔥 Você está numa sequência de <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias'}. Se perder a próxima noite, perde tudo!`;
     $m('btnZerar').style.display = noite > 1 ? '' : 'none';
     $m('btnZerar').classList.remove('confirmar');
-    $m('btnZerar').textContent = '↺ Recomeçar da noite 1';
+    $m('btnZerar').textContent = '↺ Desistir e recomeçar do zero';
     $m('dicaPrimeiraVez').style.display = jaJogou() ? 'none' : '';
   }
   window.atualizaMenu = atualizaMenu;
@@ -30,10 +34,12 @@
       return;
     }
     clearTimeout(tZerar);
-    noite = 1;
+    noite = 1; sequencia = 0; compras = {}; equipados = []; moedas = 0; noiteMax = 1;
+    salvaLoja(); salvaSequencia();
     try { localStorage.setItem('sono_noite', 1); } catch (e) {}
     atualizaMenu();
-    aviso('Progresso zerado: você volta pra noite 1.');
+    const mm = document.getElementById('menuMoedas'); if (mm) mm.textContent = 0;
+    aviso('Tudo zerado: você volta pra noite 1, sem melhorias.');
   });
 
   // menu a partir da tela de fim

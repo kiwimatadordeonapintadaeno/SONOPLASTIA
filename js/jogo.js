@@ -460,6 +460,7 @@ function abreTela(nome) {
 function fechaTelas() {
   if (!telaAberta) return;
   if (modoAta && telaAberta === 'pc') return;   // não dá pra sair no meio da ata
+  if (modoRecados && telaAberta === 'telaRecados') return;   // nem dos anúncios
   $(telaAberta).classList.remove('aberta');
   telaAberta = null;
   atualizaSetas();

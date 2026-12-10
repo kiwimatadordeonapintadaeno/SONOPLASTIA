@@ -60,8 +60,8 @@ for (let i = 0; i < 10; i++) {
 }
 
 // altar / púlpito no fundo
-box(11, 0.35, 2.6, 0xcfcac0, 0, 0.17, -14.7, salao);       // palco
-box(10.9, 0.04, 0.05, 0xb5afa4, 0, 0.36, -13.4, salao);
+box(11, 0.35, 2.6, 0x9b1d3f, 0, 0.17, -14.7, salao);       // palco (carpete vinho)
+box(10.9, 0.05, 0.06, 0xe0a93a, 0, 0.36, -13.4, salao);   // friso dourado
 box(2.4, 2.6, 0.06, 0xb02a2f, 0, 1.65, -15.86, salao);     // painel vermelho
 box(0.25, 3.0, 0.2, 0xffffff, -1.32, 1.85, -15.8, salao);  // colunas brancas
 box(0.25, 3.0, 0.2, 0xffffff, 1.32, 1.85, -15.8, salao);

@@ -151,19 +151,19 @@
   susto.querySelector('img').src = FOTOS_HOMEM.pose2;
   function grito() {
     if (!ctxAudio || ctxAudio.state === 'suspended') return;
-    const t = ctxAudio.currentTime, dur = 1.5;
+    const t = ctxAudio.currentTime, dur = 3.1;
     const saida = ctxAudio.createGain();
-    saida.gain.setValueAtTime(0.0001, t); saida.gain.exponentialRampToValueAtTime(1.6, t + 0.03);
-    saida.gain.setValueAtTime(1.6, t + dur - 0.3); saida.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    saida.gain.setValueAtTime(0.0001, t); saida.gain.exponentialRampToValueAtTime(3.2, t + 0.02);
+    saida.gain.setValueAtTime(3.2, t + dur - 0.4); saida.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     const dist = ctxAudio.createWaveShaper(), curva = new Float32Array(256);
     for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curva[i] = Math.tanh(x * 4); }
-    dist.curve = curva; dist.connect(saida); saida.connect(master || ctxAudio.destination);
+    dist.curve = curva; dist.connect(saida); saida.connect(ctxAudio.destination);   // direto na saída: bem mais alto que o resto do jogo
     [[620, 'sawtooth'], [931, 'square'], [1240, 'sawtooth'], [455, 'triangle']].forEach(([f, tipo], i) => {
       const o = ctxAudio.createOscillator(), lfo = ctxAudio.createOscillator(), lg = ctxAudio.createGain(), g = ctxAudio.createGain();
       o.type = tipo; o.frequency.setValueAtTime(f * 0.7, t); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + 0.25);
-      o.frequency.linearRampToValueAtTime(f, t + dur);
+      o.frequency.linearRampToValueAtTime(f * 0.9, t + dur * 0.5); o.frequency.linearRampToValueAtTime(f * 1.15, t + dur * 0.8); o.frequency.linearRampToValueAtTime(f * 0.6, t + dur);
       lfo.frequency.value = 23 + i * 7; lg.gain.value = f * 0.09; lfo.connect(lg); lg.connect(o.frequency);
-      g.gain.value = 0.22; o.connect(g); g.connect(dist);
+      g.gain.value = 0.32; o.connect(g); g.connect(dist);
       o.start(t); lfo.start(t); o.stop(t + dur); lfo.stop(t + dur);
     });
     // chiado por cima
@@ -172,6 +172,11 @@
     const n = ctxAudio.createBufferSource(), ng = ctxAudio.createGain(), bp = ctxAudio.createBiquadFilter();
     n.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.7; ng.gain.value = 0.5;
     n.connect(bp); bp.connect(ng); ng.connect(dist); n.start(t);
+    // pancada grave no começo
+    const b = ctxAudio.createOscillator(), bg = ctxAudio.createGain();
+    b.type = 'sine'; b.frequency.setValueAtTime(120, t); b.frequency.exponentialRampToValueAtTime(35, t + 0.6);
+    bg.gain.setValueAtTime(1.5, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.8);
+    b.connect(bg); bg.connect(ctxAudio.destination); b.start(t); b.stop(t + 0.85);
   }
   function pegou() {
     ativo = false; homemNaJanela = false;
@@ -181,14 +186,14 @@
     if (typeof fechaTodosAnuncios === 'function') fechaTodosAnuncios();
     susto.classList.remove('ativo'); void susto.offsetWidth; susto.classList.add('ativo');
     grito();
-    if (navigator.vibrate) navigator.vibrate([300, 80, 400]);
+    if (navigator.vibrate) navigator.vibrate([400, 80, 600, 80, 900]);
     setTimeout(() => {
       susto.classList.remove('ativo');
       estado = 'jogando';
       fim(false);
       const t = document.getElementById('fimTitulo');
       if (t) t.textContent = 'O homem da janela te pegou...';
-    }, 1700);
+    }, 3200);
   }
   window.jumpscareJanela = pegou;   // pra testes
 

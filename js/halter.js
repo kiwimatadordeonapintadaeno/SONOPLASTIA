@@ -68,7 +68,7 @@ let halterAtivo = false;
     if (halterAtivo || estado !== 'jogando' || pausaOracaoAtiva || modoAta || modoTutorial) return;
     halterAtivo = true; fase = 'subindo'; t = 0; sub = 0; reps = 0; pos = 0; emCima = false;
     meta = 5 + Math.floor(Math.random() * 3) - (temItem('whey') ? 2 : 0);   // loja: Whey Protein
-    tempoTotal = tempo = 7 + meta * 1.7 + (temItem('whey') ? 3 : 0);
+    tempoTotal = tempo = 8 + meta * 2.1 + (temItem('whey') ? 3 : 0);   // subir é pesado: dá mais tempo
     marombeiro.visible = true;
     diz('E aí, frango! 😏');
     bip(110, 0.18, 0.2, 'sawtooth'); setTimeout(() => bip(165, 0.16, 0.2, 'sawtooth'), 160);
@@ -86,6 +86,7 @@ let halterAtivo = false;
       combo = 0; erroSom(); perde(9, 'O marombeiro te humilhou! Faltaram repetições.');
     }
   }
+  window._halter = () => ({ fase, pos, reps, meta, emCima });   // pra testes
   window.resetaHalter = () => {
     halterAtivo = false; fase = 'fora'; marombeiro.visible = false; marombeiro.position.y = -1.6;
     balao.style.display = 'none'; mostraArea(false); arrastando = false;
@@ -96,14 +97,34 @@ let halterAtivo = false;
     const r = trilho.getBoundingClientRect();
     return THREE.MathUtils.clamp((r.bottom - 32 - e.clientY) / Math.max(1, r.height - 64), 0, 1);
   }
+  // subir é PESADO (o halter vai atrás do dedo devagar, tremendo); descer é leve;
+  // se soltar, ele cai sozinho
+  let alvoDedo = 0, velQueda = 0;
   area.addEventListener('pointerdown', e => {
     if (fase !== 'serie') return;
     arrastando = true; area.setPointerCapture(e.pointerId);
-    pos = posDoDedo(e); desenhaPeso();
+    alvoDedo = posDoDedo(e);
   });
   area.addEventListener('pointermove', e => {
     if (!arrastando || fase !== 'serie') return;
-    pos = posDoDedo(e);
+    alvoDedo = posDoDedo(e);
+  });
+  const solta = () => { arrastando = false; };
+  area.addEventListener('pointerup', solta); area.addEventListener('pointercancel', solta);
+  function fisicaHalter(dt) {
+    let subindo = false;
+    if (arrastando) {
+      velQueda = 0;
+      if (alvoDedo > pos) {                                         // pra cima: devagar, com esforço
+        const vel = temItem('whey') ? 1.25 : 0.95;
+        pos = Math.min(alvoDedo, pos + dt * vel * (0.55 + 0.45 * Math.min(1, (alvoDedo - pos) * 3)));
+        subindo = alvoDedo - pos > 0.01;
+      } else pos += (alvoDedo - pos) * (1 - Math.exp(-dt * 22));   // pra baixo: leve
+    } else if (pos > 0) {                                       // soltou: cai
+      velQueda += dt * 5; pos = Math.max(0, pos - velQueda * dt);
+      if (pos === 0) { velQueda = 0; bip(90, 0.06, 0.1, 'square'); }
+    }
+    area.classList.toggle('pesado', subindo);
     if (!emCima && pos > 0.82) { emCima = true; bip(330, 0.04, 0.06, 'triangle'); }
     if (emCima && pos < 0.18) {                      // desceu de novo: conta uma
       emCima = false; reps++; pulo = 1;
@@ -113,9 +134,7 @@ let halterAtivo = false;
       if (reps >= meta) acaba(true);
     }
     desenhaPeso();
-  });
-  const solta = () => { arrastando = false; };
-  area.addEventListener('pointerup', solta); area.addEventListener('pointercancel', solta);
+  }
 
   // ---------- animação e tempo ----------
   const _p = new THREE.Vector3();
@@ -133,6 +152,7 @@ let halterAtivo = false;
       if (t > 1.6) { fase = 'serie'; t = 0; diz(`Bora! ${meta} repetições! Sobe e desce!`); mostraArea(olhando); bip(520, 0.06, 0.1, 'sine'); }
     } else if (fase === 'serie') {
       mostraArea(olhando);
+      fisicaHalter(dt);
       if (olhando) tempo -= dt;                        // o tempo só corre enquanto você vê ele
       const f = Math.max(0, tempo / tempoTotal);
       barraTempo.style.width = (f * 100) + '%';

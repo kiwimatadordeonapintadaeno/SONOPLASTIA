@@ -23,6 +23,10 @@ try { moedas = +localStorage.getItem('sono_moedas') || 0; compras = JSON.parse(l
 // só vale o que está EQUIPADO nos slots (2 no começo, ganha mais conforme avança nas noites)
 let equipados = [], noiteMax = 1;
 try { equipados = JSON.parse(localStorage.getItem('sono_equip') || '[]') || []; noiteMax = +localStorage.getItem('sono_noiteMax') || +localStorage.getItem('sono_noite') || 1; } catch (e) {}
+// modo infinito: vitórias seguidas (a atual e a melhor de todas)
+let sequencia = 0, recordeSequencia = 0;
+try { sequencia = +localStorage.getItem('sono_seq') || 0; recordeSequencia = +localStorage.getItem('sono_recSeq') || 0; } catch (e) {}
+function salvaSequencia() { try { localStorage.setItem('sono_seq', sequencia); localStorage.setItem('sono_recSeq', recordeSequencia); } catch (e) {} }
 const totalSlots = () => Math.min(6, 2 + Math.floor((noiteMax - 1) / 2));
 const temItem = id => equipados.includes(id) && !!compras[id];
 function salvaLoja() { try { localStorage.setItem('sono_moedas', moedas); localStorage.setItem('sono_loja', JSON.stringify(compras)); localStorage.setItem('sono_equip', JSON.stringify(equipados)); localStorage.setItem('sono_noiteMax', noiteMax); } catch (e) {} }
@@ -44,7 +48,7 @@ function texCanvas(w, h, desenha) {
 }
 
 // cores
-const PAREDE = 0xefebe3, TETO = 0xf7f6f2, PISO = 0xd8d4cb, MADEIRA = 0x95602f, PRETO = 0x1c1c1e;
+const PAREDE = 0xfbe8c8, TETO = 0xfff8ea, PISO = 0xe8cfa6, MADEIRA = 0xa8662c, PRETO = 0x1c1c1e;   // cores quentinhas
 
 // ================= Texturas =================
 // grade das janelas (venezianas cinza escuro)

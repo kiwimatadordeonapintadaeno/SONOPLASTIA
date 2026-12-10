@@ -93,7 +93,7 @@
 
   const luzes = scene.children.filter(o => o.isLight);
   scene.background.set(0x07080f);
-  luzes[0].color.set(0xffe2bd); luzes[0].groundColor.set(0x2a2438);
+  luzes[0].color.set(0xfff1dc); luzes[0].groundColor.set(0xd2c3ec);   // luz clara e quente, com rebatida lilás
   const fala = document.createElement('div'); fala.id = 'povo'; document.body.appendChild(fala);
   let t = 0, tFala = 0;
   atualizacoes.push(dt => {
@@ -116,8 +116,8 @@
       p.g.rotation.z = canta ? Math.sin(t*3+p.f)*.07 : 0;
       p.g.position.y = canta ? Math.abs(Math.sin(t*3+p.f))*.04 : 0;
     });
-    luzes[0].intensity = mal ? .5 + (Math.random() < .08 ? -.25 : 0) : .65;
-    luzes[1].intensity = .2;
+    luzes[0].intensity = mal ? .72 + (Math.random() < .08 ? -.22 : 0) : .84;
+    luzes[1].intensity = .36;
     if (tFala <= 0) {
       const l = motivoQueixa ? [motivoQueixa] : microfonia ? ['Ai, meu ouvido!','Esse apito de novo?!']
         : interferencia ? ['Tá chiando tudo…'] : projetorFalhando ? ['Sumiu a letra!','Cadê o telão?']
