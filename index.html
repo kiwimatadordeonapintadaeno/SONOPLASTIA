@@ -107,7 +107,15 @@
   .balao b{display:block;font-size:11px;color:#8a5629;margin-bottom:3px}
   .balao .kw{color:#dc2626;font-weight:800;background:#fee2e2;padding:0 4px;border-radius:4px}
   .balao i{display:block;margin-top:5px;color:#1a7f37;font-style:normal;font-weight:600}
+  /* jumpscare do homem da janela */
+  #jumpscare{display:none;position:fixed;inset:0;z-index:200;background:#000;overflow:hidden;align-items:flex-start;justify-content:center}
+  #jumpscare.ativo{display:flex;animation:jsFlash 1.7s steps(1) forwards}
+  #jumpscare img{height:260vh;margin-top:-18vh;image-rendering:pixelated;filter:contrast(1.5) brightness(1.15) saturate(.5);animation:jsZoom .16s ease-out,jsTreme .05s linear infinite}
+  @keyframes jsZoom{from{transform:scale(.3)}to{transform:scale(1)}}
+  @keyframes jsTreme{0%{translate:0 0;rotate:0deg}25%{translate:-3vw 2vh;rotate:-2deg}50%{translate:3vw -2vh;rotate:2deg}75%{translate:-2vw -3vh;rotate:1deg}100%{translate:2vw 3vh;rotate:-1deg}}
+  @keyframes jsFlash{0%{background:#fff}4%{background:#000}50%{background:#300}52%{background:#000}}
   .rotulo{position:fixed;transform:translate(-50%,-100%);background:rgba(0,0,0,.75);padding:3px 7px;border-radius:6px;font:700 13px ui-monospace,monospace;display:none}
+  .rotulo.mini{font-size:10px;padding:1px 4px;background:rgba(0,0,0,.7);pointer-events:none}
   .rotulo.perigo{background:#d62828;animation:pisca2 .3s infinite alternate}
   .rotulo.queimado{background:#111;color:#888}
   #flash{position:fixed;inset:0;background:radial-gradient(circle,#fff6c2,#ff7b00 60%,transparent);opacity:0;pointer-events:none;z-index:5}

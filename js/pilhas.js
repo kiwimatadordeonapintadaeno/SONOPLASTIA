@@ -55,47 +55,52 @@ abaEsq.rotation.z = 0.45;
 const abaDir = box(0.30, 0.015, 0.09, matCaixaExt, 0, 0.145, -0.20, grupoCaixa);
 abaDir.rotation.x = -0.45;
 
-// Pilhas visíveis deitadas dentro da caixa aberta (até 5 visuais na caixa)
-const POSICOES_PILHAS_CAIXA = [
-  { x: -0.05, z: -0.09, y: 0.052, rot: 0.15 },
-  { x:  0.04, z: -0.08, y: 0.052, rot: -0.1 },
-  { x: -0.04, z:  0.08, y: 0.052, rot: -0.2 },
-  { x:  0.05, z:  0.09, y: 0.052, rot: 0.12 },
-  { x:  0.00, z:  0.00, y: 0.105, rot: 0.25 },
-];
-const estoqueCaixa = [
-  { carga: 15 },
-  { carga: 18 },
-  { carga: 12 },
-  { carga: 20 },
-];
-const meshesEstoque = POSICOES_PILHAS_CAIXA.map(pos => {
+// Pilhas EM PÉ, enfileiradas na caixa: cada uma com a cor da carga dela, dá pra escolher qual pegar
+const MAX_CAIXA = 5;
+const ZS_CAIXA = [-0.128, -0.064, 0, 0.064, 0.128];
+const estoqueCaixa = [{ carga: 15 }, { carga: 18 }, { carga: 12 }, { carga: 20 }];
+const meshesEstoque = ZS_CAIXA.map((z, i) => {
   const p = new THREE.Group();
-  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.14, 8), mat(0xd97706));
-  const polo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.018, 6), mat(0xd4d4d8));
-  polo.position.y = 0.078;
-  p.add(corpo, polo);
-  p.rotation.z = Math.PI / 2;
-  p.rotation.y = pos.rot;
-  p.position.set(pos.x, pos.y, pos.z);
+  const matC = new THREE.MeshPhongMaterial({ color: 0xd97706, flatShading: true, shininess: 20 });
+  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.13, 8), matC);
+  const faixa = new THREE.Mesh(new THREE.CylinderGeometry(0.0265, 0.0265, 0.022, 8), mat(0x111111)); faixa.position.y = -0.045;
+  const polo = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.016, 6), mat(0xd4d4d8)); polo.position.y = 0.073;
+  p.add(corpo, faixa, polo);
+  p.position.set(0.02, 0.125, z);
+  p.userData.mat = matC;
   grupoCaixa.add(p);
+  const rot = document.createElement('div'); rot.className = 'rotulo mini';
+  document.getElementById('hud').appendChild(rot);
+  p.userData.rotulo = rot;
   return p;
 });
+const _vCaixa = new THREE.Vector3();
+// qual pilha da caixa está mais perto do ponto clicado na tela
+function pilhaMaisPerto(x, y) {
+  let melhor = null, dist = Infinity;
+  meshesEstoque.forEach((m, i) => {
+    if (!m.visible) return;
+    m.getWorldPosition(_vCaixa); _vCaixa.y += 0.02;
+    const p = naTela(_vCaixa), d = Math.hypot(p.x - x, p.y - y);
+    if (d < dist) { dist = d; melhor = i; }
+  });
+  return melhor;
+}
+
+const areaCaixa = new THREE.Mesh(
+  new THREE.BoxGeometry(0.38, 0.3, 0.44),
+  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+);
+areaCaixa.position.set(0, 0.13, 0);
+grupoCaixa.add(areaCaixa);
+clicavel(areaCaixa, 'caixa');
 
 function atualizaVisuaisCaixa() {
   meshesEstoque.forEach((m, idx) => {
     m.visible = idx < estoqueCaixa.length;
+    if (m.visible) m.userData.mat.color.setHex(corPilhaSuave(estoqueCaixa[idx].carga));
   });
 }
-atualizaVisuaisCaixa();
-
-const areaCaixa = new THREE.Mesh(
-  new THREE.BoxGeometry(0.38, 0.28, 0.44),
-  new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
-);
-areaCaixa.position.set(0, 0.12, 0);
-grupoCaixa.add(areaCaixa);
-clicavel(areaCaixa, 'caixa');
 
 // pilha que o jogador está segurando (ou null)
 let mao = null;
@@ -130,21 +135,32 @@ function iconeMicBateria(pct, chave) {
 
 // cor da pilha conforme a carga (pra dar pra ver de longe)
 function corDaPilha(c) { return c >= 60 ? 0x2f9e44 : c >= 25 ? 0xd9a21b : 0xc2410c; }
+// versão gradual: vermelho -> amarelo -> verde conforme carrega
+const _cA = new THREE.Color(), _cB = new THREE.Color();
+function corPilhaSuave(c) {
+  c = Math.max(0, Math.min(100, c));
+  const pts = [[0, 0xb91c1c], [25, 0xc2410c], [45, 0xd9a21b], [70, 0x9bb52a], [90, 0x2f9e44]];
+  let i = 0; while (i < pts.length - 2 && c > pts[i + 1][0]) i++;
+  const [c0, h0] = pts[i], [c1, h1] = pts[i + 1];
+  const k = Math.max(0, Math.min(1, (c - c0) / (c1 - c0)));
+  return _cA.setHex(h0).lerp(_cB.setHex(h1), k).getHex();
+}
 
 function repoePilhasNaCaixa(qtd = 3) {
   for (let i = 0; i < qtd; i++) {
-    if (estoqueCaixa.length < POSICOES_PILHAS_CAIXA.length) {
+    if (estoqueCaixa.length < MAX_CAIXA) {
       estoqueCaixa.push({ carga: 12 + Math.floor(Math.random() * 14) });
     }
   }
   atualizaVisuaisCaixa();
 }
 
-function clicaCaixa() {
+atualizaVisuaisCaixa();
+
+function clicaCaixa(idx) {
   if (mao) {
-    if (estoqueCaixa.length < POSICOES_PILHAS_CAIXA.length) {
-      estoqueCaixa.push({ carga: mao.carga });
-    }
+    if (estoqueCaixa.length >= MAX_CAIXA) { aviso('A caixa está cheia.'); erroSom(); return; }
+    estoqueCaixa.push({ carga: mao.carga });
     mao = null;
     atualizaVisuaisCaixa();
     aviso('Guardou a pilha na caixa.');
@@ -152,7 +168,9 @@ function clicaCaixa() {
     if (!estoqueCaixa.length) {
       repoePilhasNaCaixa(2);
     }
-    const p = estoqueCaixa.pop();
+    // pega a pilha em que você clicou (se clicou num lugar vazio, a mais perto)
+    if (idx == null || idx >= estoqueCaixa.length) idx = estoqueCaixa.length - 1;
+    const p = estoqueCaixa.splice(idx, 1)[0];
     mao = { carga: p.carga };
     atualizaVisuaisCaixa();
     aviso(`Pegou uma pilha (${Math.round(mao.carga)}%). Coloque no carregador.`);
@@ -222,6 +240,7 @@ atualizacoes.push(dt => {
     else if (s.estado === 'carregando') { cor = (t * (2 + s.excesso)) % 1 < 0.5 ? 0x00ff66 : 0xff2020; texto = '100% ⚠'; classe = 'perigo'; }
     else if (s.estado === 'queimado') { cor = 0x000000; texto = 'QUEIMOU'; classe = 'queimado'; }
     s.led.material.color.setHex(cor);
+    if (s.estado !== 'queimado') s.matCorpo.color.setHex(corPilhaSuave(s.carga));   // fica verde aos poucos, conforme carrega
 
     s.rotulo.style.display = olhandoDireita ? 'block' : 'none';
     if (olhandoDireita) {
@@ -229,6 +248,19 @@ atualizacoes.push(dt => {
       s.rotulo.style.left = p.x + 'px'; s.rotulo.style.top = p.y + 'px';
       s.rotulo.textContent = texto; s.rotulo.className = 'rotulo ' + classe;
     }
+  });
+
+  // porcentagem em cima de cada pilha da caixa
+  meshesEstoque.forEach((m, idx) => {
+    const r = m.userData.rotulo, mostra = olhandoDireita && m.visible;
+    r.style.display = mostra ? 'block' : 'none';
+    if (!mostra) return;
+    m.getWorldPosition(_vCaixa); _vCaixa.y += 0.11;
+    const p = naTela(_vCaixa);
+    r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
+    const c = Math.round(estoqueCaixa[idx].carga);
+    if (r.textContent !== c + '%') r.textContent = c + '%';
+    r.style.color = '#' + corPilhaSuave(c + 15).toString(16).padStart(6, '0');
   });
 
   // Microfones: SÓ gastam bateria quando o canal do microfone estiver LIGADO (!mutados[m.canal])!
@@ -246,6 +278,6 @@ atualizacoes.push(dt => {
     });
     d.led.material.color.setHex(emUso && m.bateria > 0 ? 0x4ade80 : 0x3a1010);
     d.pilha.visible = m.temPilha !== false;
-    d.matPilha.color.setHex(corDaPilha(m.bateria));
+    d.matPilha.color.setHex(corPilhaSuave(m.bateria));
   });
 });

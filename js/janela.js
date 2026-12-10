@@ -143,9 +143,59 @@
     if (fechado >= 1) fechaNaCara();
   };
 
+  // ---------- JUMPSCARE: se ele ficar mais de 3s na pose do sorrisão, te pega ----------
+  const TEMPO_PEGA = 3;
+  const susto = document.createElement('div'); susto.id = 'jumpscare';
+  susto.innerHTML = `<img alt="">`;
+  document.body.appendChild(susto);
+  susto.querySelector('img').src = FOTOS_HOMEM.pose2;
+  function grito() {
+    if (!ctxAudio || ctxAudio.state === 'suspended') return;
+    const t = ctxAudio.currentTime, dur = 1.5;
+    const saida = ctxAudio.createGain();
+    saida.gain.setValueAtTime(0.0001, t); saida.gain.exponentialRampToValueAtTime(1.6, t + 0.03);
+    saida.gain.setValueAtTime(1.6, t + dur - 0.3); saida.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const dist = ctxAudio.createWaveShaper(), curva = new Float32Array(256);
+    for (let i = 0; i < 256; i++) { const x = i / 128 - 1; curva[i] = Math.tanh(x * 4); }
+    dist.curve = curva; dist.connect(saida); saida.connect(master || ctxAudio.destination);
+    [[620, 'sawtooth'], [931, 'square'], [1240, 'sawtooth'], [455, 'triangle']].forEach(([f, tipo], i) => {
+      const o = ctxAudio.createOscillator(), lfo = ctxAudio.createOscillator(), lg = ctxAudio.createGain(), g = ctxAudio.createGain();
+      o.type = tipo; o.frequency.setValueAtTime(f * 0.7, t); o.frequency.exponentialRampToValueAtTime(f * 1.25, t + 0.25);
+      o.frequency.linearRampToValueAtTime(f, t + dur);
+      lfo.frequency.value = 23 + i * 7; lg.gain.value = f * 0.09; lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.value = 0.22; o.connect(g); g.connect(dist);
+      o.start(t); lfo.start(t); o.stop(t + dur); lfo.stop(t + dur);
+    });
+    // chiado por cima
+    const buf = ctxAudio.createBuffer(1, ctxAudio.sampleRate * dur, ctxAudio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const n = ctxAudio.createBufferSource(), ng = ctxAudio.createGain(), bp = ctxAudio.createBiquadFilter();
+    n.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.7; ng.gain.value = 0.5;
+    n.connect(bp); bp.connect(ng); ng.connect(dist); n.start(t);
+  }
+  function pegou() {
+    ativo = false; homemNaJanela = false;
+    estado = 'jumpscare';                                    // trava tudo
+    try { fechaTelas(); } catch (e) {}
+    try { paraPlayback(); microfoniaSom(false); interferenciaSom(false); } catch (e) {}
+    if (typeof fechaTodosAnuncios === 'function') fechaTodosAnuncios();
+    susto.classList.remove('ativo'); void susto.offsetWidth; susto.classList.add('ativo');
+    grito();
+    if (navigator.vibrate) navigator.vibrate([300, 80, 400]);
+    setTimeout(() => {
+      susto.classList.remove('ativo');
+      estado = 'jogando';
+      fim(false);
+      const t = document.getElementById('fimTitulo');
+      if (t) t.textContent = 'O homem da janela te pegou...';
+    }, 1700);
+  }
+  window.jumpscareJanela = pegou;   // pra testes
+
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => {
     zera();
+    susto.classList.remove('ativo');
     fechado = 0; ativo = false; homemNaJanela = false; caindo = 0; tReabre = 0;
     homem.visible = false; proxHomem = 30 + Math.random() * 25;
     desenhaJanela();
@@ -187,6 +237,7 @@
     // bate no vidro, e a igreja fica com medo se você demorar
     tBate -= dt;
     if (tBate <= 0) { bip(95, 0.07, 0.3, 'square'); setTimeout(() => bip(85, 0.07, 0.25, 'square'), 140); tBate = tHomem > 8 ? 0.9 : 1.6; }
-    if (tHomem > 5) perde(1.4 * dt * (tHomem > 14 ? 2 : 1));
+    if (tHomem > 5) perde(1.4 * dt);
+    if (tHomem > 9 + TEMPO_PEGA) pegou();
   });
 })();

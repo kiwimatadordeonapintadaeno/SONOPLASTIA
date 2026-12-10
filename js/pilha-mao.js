@@ -34,7 +34,7 @@
   // ---------- pilha voando ----------
   const voando = [];
   function voa(de, para, carga, ateMao) {
-    const p = modeloPilha(0.9); p.userData.mat.color.setHex(corDaPilha(carga));
+    const p = modeloPilha(0.9); p.userData.mat.color.setHex(corPilhaSuave(carga));
     scene.add(p);
     voando.push({ p, de: de.clone(), para: para && para.clone(), ateMao, t: 0 });
     bip(ateMao ? 760 : 520, 0.05, 0.08, 'sine');
@@ -75,7 +75,7 @@
     if (mostra) {
       const balanco = Math.sin(performance.now() / 420) * 0.008;
       mao3d.position.set(LOCAL_MAO.x, LOCAL_MAO.y - (1 - entra) * 0.25 + balanco, LOCAL_MAO.z);
-      pilhaMao.userData.mat.color.setHex(corDaPilha(mao.carga));
+      pilhaMao.userData.mat.color.setHex(corPilhaSuave(mao.carga));
     }
     for (let i = voando.length - 1; i >= 0; i--) {
       const v = voando[i];

@@ -20,23 +20,28 @@ function modeloFoto(p) {
   const t = carrega(p.foto);
   // quem tem foto de costas mostra as costas quando anda pra longe / ajoelha virado pro altar
   if (p.fotoCostas) g.userData.texs = { frente: t, costas: carrega(p.fotoCostas) };
+  // pose de quem cansou de esperar (braços cruzados), se tiver
+  if (p.fotoEspera) { g.userData.espera = carrega(p.fotoEspera); g.userData.propEspera = PROP_HOMEM[p.fotoEspera] / PROP_HOMEM[p.foto]; }
   const alt = p.altFoto, larg = p.largFoto || alt * PROP_HOMEM[p.foto];
   const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt),
     new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
   m.position.y = alt / 2; mola.add(m);
-  g.userData.foto = m;
+  g.userData.foto = m; g.userData.texFrente = t;
   return g;
 }
 // anima o personagem de foto: pulinhos quando anda, respiração quando está parado
 function animaFoto(n, andando) {
   const mola = n.grupo.userData.mola; if (!mola) return;
   mola.rotation.y = -n.grupo.rotation.y;            // sempre de frente pra câmera
-  const texs = n.grupo.userData.texs;
-  if (texs) {
-    const mt = n.grupo.userData.foto.material, quer = Math.cos(n.grupo.rotation.y) < 0 ? texs.costas : texs.frente;
-    if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; }
+  const ud = n.grupo.userData, texs = ud.texs, t = performance.now() / 1000;
+  const deCostas = Math.cos(n.grupo.rotation.y) < 0;
+  if (andando || deCostas) n.paradoDesde = null; else if (n.paradoDesde == null) n.paradoDesde = t;
+  if (texs || ud.espera) {
+    const mt = ud.foto.material;
+    const impaciente = ud.espera && n.paradoDesde != null && t - n.paradoDesde > 2.5;   // cruza os braços esperando
+    const quer = deCostas && texs ? texs.costas : impaciente ? ud.espera : ud.texFrente;
+    if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; ud.foto.scale.x = impaciente ? ud.propEspera : 1; }
   }
-  const t = performance.now() / 1000;
   if (andando) {
     const fase = (t * 5.2 + n.fasePulo) % 1, salto = Math.sin(fase * Math.PI);   // um pulinho por passo
     n.grupo.position.y = salto * 0.11;

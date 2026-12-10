@@ -40,7 +40,7 @@ const stats = {
 
 const PESSOAS = {
   diaconisa: { nome: 'Diaconisa Marta', camisa: 0x8c3b6b, saia: true, cabelo: 0x3b2414 },
-  louvor:    { nome: 'Ana (louvor)', camisa: 0xd9a441, saia: true, pele: 0x8d5a3b },
+  louvor:    { nome: 'Ancião Antônio (louvor)', foto: 'ant', fotoCostas: 'antc', fotoEspera: 'antb', altFoto: 1.76 },
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
   diacono:   { nome: 'Ancião Filipe', foto: 'fil', fotoCostas: 'filc', altFoto: 1.8 },
@@ -503,7 +503,7 @@ function usaObjeto(e) {
   const a = o.userData.acao, d = o.userData.dados;
   if (a === 'pc') abreTela('pc');
   else if (a === 'mixer') abreTela('mixer');
-  else if (a === 'caixa') clicaCaixa();
+  else if (a === 'caixa') clicaCaixa(mao ? null : pilhaMaisPerto(e.clientX, e.clientY));   // pega a pilha que você tocou
   else if (a === 'slot') clicaSlot(d);
   else if (a === 'receptor') {
     const m = mics[d], tem = m.temPilha !== false;
