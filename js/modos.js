@@ -12,6 +12,7 @@
     ['Quase lá', 'Tela azul e dois problemas de uma vez.'],
     ['CAOS TOTAL', 'Tudo dá errado ao mesmo tempo. Boa sorte.'],
   ];
+  window.NOITES_INFO = NOITES;
   const zerou = () => { try { return localStorage.getItem('sono_n_zerou') === '1'; } catch (e) { return false; } };
 
   const tela = document.createElement('div');

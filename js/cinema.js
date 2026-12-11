@@ -20,7 +20,7 @@
       <div><span>🏆 Recorde</span><b id="infRec">0</b><small>pontos</small></div>
       <div><span>🔥 Sequência</span><b id="infSeq">0</b></div>
       <div><span>👑 Melhor sequência</span><b id="infRecSeq">0</b></div>
-      <div><span>🪙 Ofertas</span><b id="infMoedas">0</b></div>
+      <div><span>💰 Ofertas</span><b id="infMoedas">0</b></div>
     </div>
     <div class="infDesv" id="infDesv"></div>
     <button id="infJogar" class="btnMenu principal">▶ JOGAR<small id="infJogarSub">noite 1</small></button>
@@ -93,25 +93,36 @@
   const intro = document.createElement('div'); intro.id = 'introNoite'; document.body.appendChild(intro);
   let introFim = null;
   function introNoite(segue) {
-    // nunca começa vazio: a primeira noite já vem com uma desvantagem
-    let l = _maldicoes.lista(), nova = window._desvNova || null;
-    window._desvNova = null;
-    if (!l.length) { const m = sorteia(DESV()); l = [m.id]; _maldicoes.salva(l); nova = m.id; }
-    const primeira = noite === 1;
-    intro.innerHTML = `<div class="inCaixa">
-      ${primeira ? '<div class="inModo">MODO INFINITO</div>' : ''}
-      <div class="inNoite">NOITE ${noite}</div>
-      <div class="inDesv"><b>DESVANTAGENS:</b>${l.map(id => { const m = nomeDesv(id); return `<div class="${id === nova ? 'nova' : ''}">— ${m.ico} <b>${m.nome}</b> <span>${m.desc}</span>${id === nova ? ' <em>NOVA</em>' : ''}</div>`; }).join('')}</div>
-      <small class="inPular">toque pra pular</small>
-    </div>`;
+    const inf = modoJogo === 'infinito';
+    let html;
+    if (inf) {
+      // nunca começa vazio: a primeira noite já vem com uma desvantagem
+      let l = _maldicoes.lista(), nova = window._desvNova || null;
+      window._desvNova = null;
+      if (!l.length) { const m = sorteia(DESV()); l = [m.id]; _maldicoes.salva(l); nova = m.id; }
+      html = `${noite === 1 ? '<div class="inModo">MODO INFINITO</div>' : ''}
+        <div class="inNoite">NOITE ${noite}</div>
+        <div class="inDesv"><b class="inPausa">DESVANTAGENS:</b>${l.map(id => { const m = nomeDesv(id); return `<div class="${id === nova ? 'nova' : ''}">— ${m.ico} <b>${m.nome}</b> <span>${m.desc}</span>${id === nova ? ' <em>NOVA</em>' : ''}</div>`; }).join('')}</div>`;
+    } else {
+      const info = (window.NOITES_INFO || [])[noite - 1] || ['', ''];
+      html = `<div class="inModo normal">MODO NORMAL</div>
+        <div class="inNoite">NOITE ${noite}</div>
+        <div class="inTitulo inPausa">${info[0]}</div><div class="inSub">${info[1]}</div>`;
+    }
+    intro.innerHTML = `<div class="inCaixa">${html}<small class="inPular">toque pra pular</small></div>`;
     intro.className = 'on';
-    const linhas = [...intro.querySelectorAll('.inModo,.inNoite,.inDesv>b,.inDesv>div')];
+    // o nome da noite, 1,5 s de pausa, depois a lista (uma linha de cada vez) e mais um tempo pra ler
+    const linhas = [...intro.querySelectorAll('.inModo,.inNoite,.inTitulo,.inSub,.inDesv>b,.inDesv>div')];
     const timers = [];
-    linhas.forEach((el, k) => timers.push(setTimeout(() => {
-      el.classList.add('vis');
-      try { bip(el.classList.contains('inNoite') ? 330 : el.classList.contains('nova') ? 180 : 520, el.classList.contains('inNoite') ? 0.25 : 0.07, 0.1, el.classList.contains('nova') ? 'sawtooth' : 'triangle'); } catch (e) {}
-    }, 550 + k * (k < 2 ? 650 : 380))));
-    const total = 550 + linhas.length * 420 + 1900;
+    let t = 450;
+    linhas.forEach((el, k) => {
+      if (k > 0) t += el.classList.contains('inNoite') ? 650 : el.classList.contains('inPausa') ? 1500 : 500;
+      timers.push(setTimeout(() => {
+        el.classList.add('vis');
+        try { bip(el.classList.contains('inNoite') ? 330 : el.classList.contains('nova') ? 180 : 520, el.classList.contains('inNoite') ? 0.25 : 0.07, 0.1, el.classList.contains('nova') ? 'sawtooth' : 'triangle'); } catch (e) {}
+      }, t));
+    });
+    const total = t + 2200;
     let acabou = false;
     introFim = () => {
       if (acabou) return; acabou = true; timers.forEach(clearTimeout); intro.removeEventListener('pointerdown', introFim);
@@ -125,7 +136,7 @@
   const contOrig = iniciaContagemRegressiva;
   iniciaContagemRegressiva = function () {
     const args = arguments, self = this;
-    if (!ehInfinito() || !window._maldicoes || window._semIntro) return contOrig.apply(self, args);
+    if (modoTutorial || window.modoCoop || !window._maldicoes || window._semIntro) return contOrig.apply(self, args);
     estado = 'intro';
     if (typeof fechaTelas === 'function') fechaTelas();
     introNoite(() => contOrig.apply(self, args));
@@ -189,6 +200,10 @@
     tela.prepend(tit);
     // o botão da loja vai pro final (é a última coisa que aparece)
     const bLoja = $('fmLoja'); if (bLoja) caixa.insertBefore(bLoja, $('btnDeNovo'));
+    // ordem: pontos, ofertas, nota, métricas, desvantagem nova
+    const rel = $('fimRelatorio');
+    ['.fimMaldicao', '.metricasGrid', '.notaGeral:not(.ptsBloco)', '.fimMoedas', '.ptsBloco'].forEach(sel => { const e = rel.querySelector(':scope > ' + sel); if (e) rel.prepend(e); });
+    const pts = rel.querySelector('.ptsBloco'); if (pts) montaPontos(pts);
     // o que vai aparecendo, em ordem
     const itens = [$('fimTexto'), $('fimRelatorio')];
     [...$('fimRelatorio').children].forEach(c => {
@@ -201,7 +216,7 @@
     if (venceu) { try { okSom(); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.16, 0.12, 'triangle'), 120 + k * 110)); } catch (e) {} }
     else { try { erroSom(); bip(110, 0.6, 0.18, 'sawtooth'); } catch (e) {} if (typeof shakeCamera === 'function') shakeCamera(0.5); }
     requestAnimationFrame(() => tit.classList.add('on'));
-    const pular = () => { if (id !== cineId) return; tela.classList.add('sobe', 'tudo'); itens.forEach(e => e && e.classList.add('cineVis')); };
+    const pular = () => { if (id !== cineId) return; tela.classList.add('sobe', 'tudo'); itens.forEach(e => e && e.classList.add('cineVis')); if (pts) pts._final && pts._final(); };
     tela.addEventListener('pointerdown', pular, { once: true });
     await espera(1700); if (id !== cineId || tela.classList.contains('tudo')) return;
     tela.classList.add('sobe');
@@ -212,7 +227,7 @@
       el.classList.add('cineVis');
       // números subindo: métricas, pontos, ofertas
       if (el.classList.contains('metrica')) { const b = el.querySelector('b'); if (b) sobeNumero(b); }
-      else if (el.classList.contains('notaGeral')) { const b = el.querySelector('b'); if (b && /pontos/.test(b.textContent)) sobeNumero(b); }
+      else if (el.classList.contains('ptsBloco')) { await animaPontos(el, () => id !== cineId || tela.classList.contains('tudo')); }
       else if (el.classList.contains('fimMoedas')) {
         const g = el.querySelector('.fmGanho'), c = el.querySelector('#fmConta');
         const ganho = g ? parseInt((g.textContent.match(/\+(\d+)/) || [])[1] || '0', 10) : 0;
@@ -220,9 +235,84 @@
       }
       if (!el.matches('button')) try { bip(620, 0.04, 0.06, 'triangle'); } catch (e) {}
       { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu
-        if (r.bottom > rc.bottom) caixa.scrollTo({ top: caixa.scrollTop + r.bottom - rc.bottom + 8, behavior: 'smooth' }); }
+        const d = Math.min(r.bottom - rc.bottom + 8, r.top - rc.top - 8);   // nunca deixa o topo do item sumir
+        if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
       await espera(el.classList.contains('metrica') ? 260 : 420);
     }
+  }
+  // ---------- pontos: o recorde já aparece, a pontuação começa do zero e vai subindo ----------
+  const fmt = n => Math.round(n).toLocaleString('pt-BR');
+  function montaPontos(el) {
+    const p = window.ultimasPartes || {}, rec = Math.round(window.recordeAntes || 0), total = Math.round(window.ultimosPontos || 0);
+    const linhas = [
+      [`✅ Pedidos atendidos <small>(${p.nPed || 0} × 100)</small>`, p.pedidos || 0],
+      ['⚡ Bônus de combo', p.combo || 0],
+      [`🚨 Surtos sobrevividos <small>(${p.nSurtos || 0} × 500)</small>`, p.surtos || 0],
+    ].filter(l => l[1] > 0);
+    const resto = total - linhas.reduce((a, l) => a + l[1], 0);
+    if (resto > 0) linhas.push(['✨ Outros', resto]);
+    el.className = 'ptsBloco';
+    el.innerHTML = `<div class="ptsTopo"><div class="ptsAtual"><small>PONTOS</small><b>0</b></div><div class="ptsRec"><small>🏁 RECORDE</small><b>${rec ? fmt(rec) : '—'}</b></div></div>
+      <div class="ptsBarra"><i></i><span class="ptsBand">🏁</span><em class="ptsFrente"></em></div>
+      <div class="ptsLinhas"></div><div class="ptsFim"></div>`;
+    el._dados = { linhas, rec, total };
+    el._final = () => { el._pula = true; desenhaPontos(el, total, true); };
+  }
+  // desenha a barra: até o recorde a bandeira fica no fim; passou, ela fica pra trás e mostra o quanto foi além
+  function desenhaPontos(el, v, fim) {
+    const { rec, total, linhas } = el._dados;
+    el.querySelector('.ptsAtual b').textContent = fmt(v);
+    const barra = el.querySelector('.ptsBarra'), enche = barra.querySelector('i'), band = barra.querySelector('.ptsBand'), frente = barra.querySelector('.ptsFrente');
+    const passou = rec > 0 ? v > rec : v > 0;
+    const max = passou ? Math.max(v * 1.08, rec * 1.08, 1) : Math.max(rec, 1);
+    enche.style.width = Math.min(100, v / max * 100) + '%';
+    band.style.left = (rec > 0 ? Math.min(100, rec / max * 100) : 100) + '%';
+    barra.classList.toggle('passou', passou);
+    barra.classList.toggle('fogo', passou && (rec === 0 ? v >= 1500 : v >= rec * 1.4));
+    frente.textContent = passou && rec > 0 ? `+${fmt(v - rec)}` : '';
+    frente.style.left = Math.min(100, v / max * 100) + '%';
+    barra.style.setProperty('--x', `calc(${Math.min(100, v / max * 100)}% - 10px)`);
+    if (fim) {
+      el.querySelector('.ptsLinhas').innerHTML = linhas.map(l => `<div class="vis"><span>${l[0]}</span><b>+${fmt(l[1])}</b></div>`).join('') || '<div class="vis"><span>Nenhum ponto nesta noite</span><b>0</b></div>';
+      el.querySelector('.ptsFim').innerHTML = passou
+        ? (rec > 0 ? `🏆 NOVO RECORDE! <b>${fmt(v - rec)}</b> pontos na frente` : '🏆 Primeiro recorde!')
+        : `Faltaram <b>${fmt(rec - v)}</b> pontos pro recorde`;
+      el.querySelector('.ptsFim').className = 'ptsFim vis' + (passou ? ' novo' : '');
+    }
+  }
+  async function animaPontos(el, parou) {
+    if (!el._dados) return;
+    const { linhas, rec, total } = el._dados;
+    let atual = 0;
+    if (!linhas.length) { desenhaPontos(el, 0, true); return; }
+    for (const [txt, val] of linhas) {
+      if (parou() || el._pula) return;
+      const d = document.createElement('div'); d.innerHTML = `<span>${txt}</span><b>+${fmt(val)}</b>`;
+      el.querySelector('.ptsLinhas').appendChild(d);
+      requestAnimationFrame(() => d.classList.add('vis'));
+      try { bip(660, 0.05, 0.08, 'triangle'); } catch (e) {}
+      await espera(350);
+      const de = atual, ate = atual + val;
+      await new Promise(ok => {
+        const t0 = performance.now();
+        const passo = agora => {
+          if (parou() || el._pula) return ok();
+          const longe = rec > 0 && de + (ate - de) * 0.5 > rec * 1.4;   // muito na frente: sobe super rápido
+          const dur = longe ? 500 : Math.min(1500, 500 + val * 0.6);
+          const k = Math.min(1, (agora - t0) / dur), v = de + (ate - de) * (1 - Math.pow(1 - k, 2));
+          desenhaPontos(el, v);
+          if (Math.random() < 0.3) try { bip(700 + Math.min(900, v / Math.max(rec, 1) * 500), 0.02, 0.04, 'square'); } catch (e) {}
+          if (k < 1) requestAnimationFrame(passo); else ok();
+        };
+        requestAnimationFrame(passo);
+      });
+      atual = ate;
+      await espera(300);
+    }
+    if (parou() || el._pula) return;
+    desenhaPontos(el, total, true);
+    if (total > rec) try { [784, 988, 1319, 1568].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.1, 'triangle'), k * 90)); } catch (e) {}
+    await espera(400);
   }
   window._cine = { abreInfinito, menu, intro };
 })();

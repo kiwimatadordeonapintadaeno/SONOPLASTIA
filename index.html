@@ -846,7 +846,7 @@
   .conqAviso.baixo{top:auto;bottom:10px;transform:translate(-50%,140%)}
   .conqAviso.baixo.on{transform:translate(-50%,0)}
   /* ===== menu do infinito ===== */
-  .capa .caixa.infCaixa{max-width:560px;max-height:96vh;overflow:auto}
+  .capa .caixa.infCaixa{max-width:560px;max-height:96vh;overflow-y:auto;overflow-x:hidden}
   .infSub{margin:0 0 10px}
   .infCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin:6px 0 12px}
   .infCards div{background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -879,7 +879,7 @@
   #fim.cine .caixa>*,#fim.cine .relatorio>*:not(.metricasGrid),#fim.cine .metricasGrid>*{opacity:0;transform:translateY(14px);transition:opacity .4s,transform .4s;pointer-events:none}
   #fim.cine .cineVis{opacity:1 !important;transform:none !important;pointer-events:auto !important}
   #fim.cine .caixa{opacity:0;transition:opacity .3s;margin-top:calc(50vh - 40px)}
-  #fim.cine.sobe .caixa{opacity:1;margin-top:clamp(84px,19vh,150px);max-height:calc(100dvh - clamp(84px,19vh,150px) - 10px);overflow:auto;overscroll-behavior:contain}
+  #fim.cine.sobe .caixa{opacity:1;margin-top:clamp(84px,19vh,150px);max-height:calc(100dvh - clamp(84px,19vh,150px) - 10px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffffff33 transparent}
   #fim.cine .cineTit{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(2.4);opacity:0;text-align:center;pointer-events:none;z-index:2;transition:transform .55s cubic-bezier(.2,1.2,.4,1),opacity .35s,top .6s cubic-bezier(.4,0,.2,1)}
   #fim.cine .cineTit.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
   #fim.cine.sobe .cineTit{top:clamp(44px,10vh,80px);transform:translate(-50%,-50%) scale(.62)}
@@ -891,6 +891,50 @@
   @keyframes cineTreme{0%,100%{transform:none}20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(4px,-2px)}}
   #fim.cine .caixa>.fmLoja{display:block;margin:12px auto 6px;font-size:17px;padding:12px 28px}
   @media (max-height:500px){#fim.cine .cineTit h2{font-size:58px}#fim.cine .cineTit small{font-size:20px}#fim.cine.sobe .cineTit{top:36px}#fim.cine.sobe .caixa{margin-top:74px;max-height:calc(100dvh - 80px)}}
+  #fim.cine,#fim.cine .caixa{overflow-x:hidden}
+  #fim.cine .relatorio{background:transparent;border-color:transparent;box-shadow:none}
+  #fim.cine .caixa::-webkit-scrollbar,.infCaixa::-webkit-scrollbar{width:6px;height:0}
+  #fim.cine .caixa::-webkit-scrollbar-thumb,.infCaixa::-webkit-scrollbar-thumb{background:#ffffff33;border-radius:6px}
+  #introNoite .inModo.normal{color:#93c5fd}
+  #introNoite .inTitulo,#introNoite .inSub{opacity:0;transform:translateY(12px);transition:opacity .45s,transform .45s}
+  #introNoite .inTitulo{font-size:clamp(20px,4.2vw,32px);font-weight:900;color:#fde68a;margin-top:10px}
+  #introNoite .inSub{font-size:clamp(13px,2.6vw,17px);opacity:0;color:#cbd5e1}
+  #introNoite .inSub.vis{opacity:.8 !important}
+  /* pontos do fim da noite */
+  .ptsBloco{display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin-bottom:10px;background:#0f172a99;border:1px solid #ffffff22;border-radius:12px;text-align:left}
+  .ptsTopo{display:flex;justify-content:space-between;align-items:flex-end}
+  .ptsTopo small{display:block;font-size:11px;letter-spacing:.12em;opacity:.7;font-weight:800}
+  .ptsAtual b{font-size:34px;font-weight:900;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+  .ptsRec{text-align:right}.ptsRec b{font-size:20px;color:#facc15;font-variant-numeric:tabular-nums}
+  .ptsBarra{position:relative;height:16px;border-radius:999px;background:#ffffff18;margin:14px 0 6px;overflow:visible}
+  .ptsBarra i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg,#22c55e,#4ade80)}
+  .ptsBarra.passou i{background:linear-gradient(90deg,#16a34a,#facc15)}
+  .ptsBarra.fogo i{background:linear-gradient(90deg,#f97316,#facc15,#fde047,#f97316);background-size:200% 100%;animation:ptsFogo .5s linear infinite;box-shadow:0 0 12px #f97316,0 -4px 14px #fb923c99}
+  @keyframes ptsFogo{to{background-position:-200% 0}}
+  .ptsBarra.fogo::after{content:'🔥';position:absolute;top:-16px;left:var(--x,0);font-size:16px}
+  .ptsBand{position:absolute;top:50%;transform:translate(-50%,-62%);font-size:22px;transition:left .3s;filter:drop-shadow(0 2px 2px #000a)}
+  .ptsFrente{position:absolute;top:-19px;transform:translateX(-100%);font-style:normal;font-weight:900;font-size:13px;color:#fde047;white-space:nowrap}
+  .ptsLinhas{display:flex;flex-direction:column;gap:3px}
+  .ptsLinhas div{display:flex;justify-content:space-between;gap:10px;font-size:14px;opacity:0;transform:translateX(-10px);transition:opacity .3s,transform .3s}
+  .ptsLinhas div.vis{opacity:1;transform:none}
+  .ptsLinhas small{opacity:.6}.ptsLinhas b{color:#4ade80}
+  .ptsFim{font-size:14px;opacity:0;transition:opacity .4s;text-align:center}
+  .ptsFim.vis{opacity:.9}.ptsFim.novo{color:#facc15;font-weight:900;font-size:16px;opacity:1}
+  /* pause: fade pro preto e fundo com a igreja */
+  #fadePausa{position:fixed;inset:0;background:#000;z-index:9;pointer-events:none;opacity:0;display:none}
+  #fadePausa.entra{display:block;animation:fpEntra .75s forwards}
+  #fadePausa.sai{display:block;animation:fpSai .5s forwards}
+  @keyframes fpEntra{0%{opacity:0}45%{opacity:1}100%{opacity:1}}
+  @keyframes fpSai{from{opacity:1}to{opacity:0}}
+  #pauseMenu.aberta.fundoIgreja{animation:pmEntra .75s both}
+  /* fachada da igreja de fundo no menu inicial (e no menu do infinito) */
+  html.temFachada #inicio,html.temFachada #infMenu{background:radial-gradient(ellipse at center,rgba(12,16,28,.55),rgba(4,5,10,.9)),var(--fundoMenu) center/cover no-repeat}
+  @keyframes pmEntra{0%,45%{opacity:0}100%{opacity:1}}
+  #pauseDesv{position:fixed;left:14px;bottom:14px;z-index:11;display:none;flex-direction:column;gap:3px;max-width:min(300px,40vw);background:rgba(40,8,8,.85);border:1px solid #b91c1c;border-radius:12px;padding:9px 12px;color:#fff;font-size:12.5px;pointer-events:none}
+  #pauseDesv.on{display:flex;animation:pmEntra .75s both}
+  #pauseDesv>b{color:#fca5a5;letter-spacing:.08em;font-size:12px}
+  #pauseDesv span{display:block;opacity:.65;font-size:11.5px;margin-left:14px}
+  @media (max-height:500px){#pauseDesv{left:6px;bottom:6px;max-width:30vw;font-size:11px;padding:6px 8px}#pauseDesv span{display:none}}
   /* ===== anúncios em tela cheia ===== */
   #telaRecados{position:fixed;inset:0;z-index:40;background:#fff;color:#1e1b2e;display:none;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:0;overflow:auto;backdrop-filter:none}
   #telaRecados.aberta{display:flex}
@@ -1047,51 +1091,52 @@
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/base.js?v=20261211p"></script>
-<script src="js/dispositivo.js?v=20261211p"></script>
-<script src="js/audio.js?v=20261211p"></script>
-<script src="js/salao.js?v=20261211p"></script>
-<script src="js/telao.js?v=20261211p"></script>
-<script src="js/mesa-som.js?v=20261211p"></script>
-<script src="js/computador.js?v=20261211p"></script>
-<script src="js/parede.js?v=20261211p"></script>
-<script src="js/pilhas.js?v=20261211p"></script>
-<script src="js/fotos.js?v=20261211p"></script>
-<script src="js/fotos-novos.js?v=20261211p"></script>
-<script src="js/npc.js?v=20261211p"></script>
-<script src="js/extras.js?v=20261211p"></script>
-<script src="js/ui-pc.js?v=20261211p"></script>
-<script src="js/ui-mixer.js?v=20261211p"></script>
-<script src="js/ui-pause.js?v=20261211p"></script>
-<script src="js/jogo.js?v=20261211p"></script>
-<script src="js/giro.js?v=20261211p"></script>
-<script src="js/igreja.js?v=20261211p"></script>
-<script src="js/enfeites.js?v=20261211p"></script>
-<script src="js/caos.js?v=20261211p"></script>
-<script src="js/juice.js?v=20261211p"></script>
-<script src="js/janela.js?v=20261211p"></script>
-<script src="js/fotos-maromba.js?v=20261211p"></script>
-<script src="js/halter.js?v=20261211p"></script>
-<script src="js/anuncios.js?v=20261211p"></script>
-<script src="js/telaazul.js?v=20261211p"></script>
-<script src="js/pilha-mao.js?v=20261211p"></script>
-<script src="js/recados.js?v=20261211p"></script>
-<script src="js/menu.js?v=20261211p"></script>
-<script src="js/loja.js?v=20261211p"></script>
-<script src="js/modos.js?v=20261211p"></script>
-<script src="js/ranking.js?v=20261211p"></script>
-<script src="js/fotos67.js?v=20261211p"></script>
-<script src="js/segredo67.js?v=20261211p"></script>
-<script src="js/fotos-recl.js?v=20261211p"></script>
-<script src="js/reclamao.js?v=20261211p"></script>
-<script src="js/cabos.js?v=20261211p"></script>
-<script src="js/setas.js?v=20261211p"></script>
-<script src="js/coop.js?v=20261211p"></script>
-<script src="js/coop-igreja.js?v=20261211p"></script>
-<script src="js/contorno.js?v=20261211p"></script>
-<script src="js/finale.js?v=20261211p"></script>
-<script src="js/conquistas.js?v=20261211p"></script>
-<script src="js/cinema.js?v=20261211p"></script>
-<script src="js/totem.js?v=20261211p"></script>
+<script src="js/base.js?v=20261211s"></script>
+<script src="js/dispositivo.js?v=20261211s"></script>
+<script src="js/audio.js?v=20261211s"></script>
+<script src="js/salao.js?v=20261211s"></script>
+<script src="js/telao.js?v=20261211s"></script>
+<script src="js/mesa-som.js?v=20261211s"></script>
+<script src="js/computador.js?v=20261211s"></script>
+<script src="js/parede.js?v=20261211s"></script>
+<script src="js/pilhas.js?v=20261211s"></script>
+<script src="js/fotos.js?v=20261211s"></script>
+<script src="js/fotos-novos.js?v=20261211s"></script>
+<script src="js/npc.js?v=20261211s"></script>
+<script src="js/extras.js?v=20261211s"></script>
+<script src="js/ui-pc.js?v=20261211s"></script>
+<script src="js/ui-mixer.js?v=20261211s"></script>
+<script src="js/ui-pause.js?v=20261211s"></script>
+<script src="js/jogo.js?v=20261211s"></script>
+<script src="js/giro.js?v=20261211s"></script>
+<script src="js/igreja.js?v=20261211s"></script>
+<script src="js/enfeites.js?v=20261211s"></script>
+<script src="js/caos.js?v=20261211s"></script>
+<script src="js/juice.js?v=20261211s"></script>
+<script src="js/janela.js?v=20261211s"></script>
+<script src="js/fotos-maromba.js?v=20261211s"></script>
+<script src="js/halter.js?v=20261211s"></script>
+<script src="js/anuncios.js?v=20261211s"></script>
+<script src="js/telaazul.js?v=20261211s"></script>
+<script src="js/pilha-mao.js?v=20261211s"></script>
+<script src="js/recados.js?v=20261211s"></script>
+<script src="js/menu.js?v=20261211s"></script>
+<script src="js/loja.js?v=20261211s"></script>
+<script src="js/modos.js?v=20261211s"></script>
+<script src="js/ranking.js?v=20261211s"></script>
+<script src="js/fotos67.js?v=20261211s"></script>
+<script src="js/segredo67.js?v=20261211s"></script>
+<script src="js/fotos-recl.js?v=20261211s"></script>
+<script src="js/reclamao.js?v=20261211s"></script>
+<script src="js/cabos.js?v=20261211s"></script>
+<script src="js/setas.js?v=20261211s"></script>
+<script src="js/coop.js?v=20261211s"></script>
+<script src="js/coop-igreja.js?v=20261211s"></script>
+<script src="js/contorno.js?v=20261211s"></script>
+<script src="js/finale.js?v=20261211s"></script>
+<script src="js/conquistas.js?v=20261211s"></script>
+<script src="js/cinema.js?v=20261211s"></script>
+<script src="js/pausa-fundo.js?v=20261211s"></script>
+<script src="js/totem.js?v=20261211s"></script>
 </body>
 </html>
