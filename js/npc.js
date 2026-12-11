@@ -57,6 +57,8 @@ function modeloFoto(p) {
   if (p.fotoCostas) g.userData.texs = { frente: t, costas: carrega(p.fotoCostas) };
   // pose de quem cansou de esperar (braços cruzados), se tiver
   if (p.fotoEspera) { g.userData.espera = carrega(p.fotoEspera); g.userData.propEspera = PROP_HOMEM[p.fotoEspera] / PROP_HOMEM[p.foto]; }
+  // pose de quando chega na cabine (acenando), se tiver
+  if (p.fotoChega) { g.userData.chega = carrega(p.fotoChega); g.userData.propChega = PROP_HOMEM[p.fotoChega] / PROP_HOMEM[p.foto]; }
   const alt = p.altFoto, larg = p.largFoto || alt * PROP_HOMEM[p.foto];
   const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, alt),
     new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
@@ -71,11 +73,13 @@ function animaFoto(n, andando) {
   const ud = n.grupo.userData, texs = ud.texs, t = performance.now() / 1000;
   const deCostas = Math.cos(n.grupo.rotation.y) < 0;
   if (andando || deCostas) n.paradoDesde = null; else if (n.paradoDesde == null) n.paradoDesde = t;
-  if (texs || ud.espera) {
+  if (texs || ud.espera || ud.chega) {
     const mt = ud.foto.material;
-    const impaciente = ud.espera && n.paradoDesde != null && t - n.paradoDesde > 2.5;   // cruza os braços esperando
-    const quer = deCostas && texs ? texs.costas : impaciente ? ud.espera : ud.texFrente;
-    if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; ud.foto.scale.x = impaciente ? ud.propEspera : 1; }
+    const parado = n.paradoDesde != null ? t - n.paradoDesde : -1;
+    const chegando = ud.chega && !n.orando && parado >= 0 && parado < 1.6;            // acena quando chega
+    const impaciente = ud.espera && parado > 2.5;   // cruza os braços esperando
+    const quer = deCostas && texs ? texs.costas : chegando ? ud.chega : impaciente ? ud.espera : ud.texFrente;
+    if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; ud.foto.scale.x = quer === ud.chega ? ud.propChega : quer === ud.espera ? ud.propEspera : 1; }
   }
   if (andando) {
     const fase = (t * 5.2 + n.fasePulo) % 1, salto = Math.sin(fase * Math.PI);   // um pulinho por passo

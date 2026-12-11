@@ -125,6 +125,9 @@
   };
   function chegaAnciao() {
     olhando = DUR_OLHO;
+    const valdir = Math.random() < 0.5;   // Filipe e Valdir se revezam
+    if (typeof FOTOS_HOMEM !== 'undefined') anc.querySelector('img').src = FOTOS_HOMEM[valdir ? 'val' : 'fil'] || '';
+    anc.querySelector('b').textContent = `👀 Ancião ${valdir ? 'Valdir' : 'Filipe'} de olho...`;
     anc.classList.add('on');
     apresenta('anciao', 'O ANCIÃO está de olho: quando ele sair, não pode ter NENHUM problema rolando (microfonia, projetor, cabo...).');
     try { psiuSom(); } catch (e) {}

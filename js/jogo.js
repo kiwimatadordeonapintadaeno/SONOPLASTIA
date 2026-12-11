@@ -118,13 +118,15 @@ const PESSOAS = {
   diaconisa: { nome: 'Josi', foto: 'sara', fotoCostas: 'sarac', altFoto: 1.66 },
   louvor:    { nome: 'Ancião Antônio (louvor)', foto: 'ant', fotoCostas: 'antc', fotoEspera: 'antb', altFoto: 1.76 },
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
-  pastor:    { nome: 'Pastor Elias', camisa: 0x222428, gravata: true, pele: 0x9c6a48 },
+  pastor:    { nome: 'Pastor Neuber', foto: 'neu', fotoCostas: 'neuc', fotoEspera: 'neux', fotoChega: 'neub', altFoto: 1.82 },
   diacono:   { nome: 'Ancião Filipe', foto: 'fil', fotoCostas: 'filc', altFoto: 1.8 },
+  // o Valdir faz o mesmo que o Filipe (vídeos): os dois se revezam
+  valdir:    { nome: 'Ancião Valdir', foto: 'val', fotoCostas: 'valc', fotoEspera: 'valb', fotoChega: 'vala', altFoto: 1.78 },
   // ela vem dar os ANÚNCIOS do culto (o culto para e você acompanha no computador)
   anunciadora: { nome: 'Irmã Josi (anúncios)', foto: 'sara', fotoCostas: 'sarac', altFoto: 1.66 },
   cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
   // sempre é ela que pede a Adoração Infantil
-  tia:       { nome: 'Tia Rute (infantil)', camisa: 0xf472b6, saia: true, cabelo: 0xb8893a, pele: 0xe0ac80 },
+  tia:       { nome: 'Irmã Simone (infantil)', foto: 'sim', fotoCostas: 'simc', fotoEspera: 'simb', fotoChega: 'sima', altFoto: 1.6 },
   // baixinha que pede a leitura da ata
   // na foto ela é achatada um pouco pra ficar baixinha
   // noite 6+: a criança que pede PEGADINHA (não é pra obedecer)
@@ -368,12 +370,21 @@ function iniciaContagemRegressiva(reiniciando = false) {
   timersContagem.push(fimContagemId);
 }
 
+// Filipe e Valdir se revezam nos pedidos de vídeo
+let vezDoValdir = Math.random() < 0.5;
+const REVEZA = { diacono: ['diacono', 'valdir'] };
+const pessoasDe = p => (REVEZA[p] || [p]).map(k => PESSOAS[k]);
+function quemPede(p) {
+  if (p !== 'diacono' || modoTutorial || window.souConvidado) return PESSOAS[p];
+  vezDoValdir = !vezDoValdir;
+  return PESSOAS[vezDoValdir ? 'valdir' : 'diacono'];
+}
 function criaTarefa(it) {
   if (it.antes) it.antes();
   const etapa = etapaCulto();
   const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 : Infinity;
   const t = {
-    pessoa: PESSOAS[it.p],
+    pessoa: quemPede(it.p),
     texto: it.texto,
     chave: it.chave || null,
     curto: it.curto,
@@ -749,7 +760,7 @@ atualizacoes.push(dt => {
   while (!pausaOracaoAtiva && vagaLivre()) {
     // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
     // o pedido espera na fila até deixar de estar cumprido
-    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && !npcs.some(n => n.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()) && !categoriaCheia(f));
+    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && pessoasDe(f.p).includes(t.pessoa)) && !npcs.some(n => pessoasDe(f.p).includes(n.pessoa)) && (f.antes || !f.ok()) && !categoriaCheia(f));
     if (i < 0) break;
     const it = fila.splice(i, 1)[0];
     ultimaChegada = tempoReal;

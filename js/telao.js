@@ -90,7 +90,7 @@ function desenhaSlide(g, w, h, id) {
   else if (id === 'oracao') { titulo = 'Momento de Oração'; sub = 'Vamos orar'; }
   else if (id === 'leitura') { topo = 'LEITURA BÍBLICA'; titulo = 'Salmo 23'; sub = 'Acompanhe na sua Bíblia'; }
   else if (id === 'infantil') { topo = 'ADORAÇÃO INFANTIL'; titulo = '🎈 Adoração Infantil 🎈'; sub = 'Crianças, venham aqui na frente!'; }
-  else if (id === 'sermao') { topo = 'MENSAGEM'; titulo = 'Sermão'; sub = 'Pastor Elias'; }
+  else if (id === 'sermao') { topo = 'MENSAGEM'; titulo = 'Sermão'; sub = 'Pastor Neuber'; }
   g.textAlign = 'center'; g.fillStyle = '#fff';
   g.globalAlpha = 0.75; g.font = `600 ${30 * f}px system-ui`; g.fillText(topo, w / 2, h * 0.28);
   g.globalAlpha = 1;

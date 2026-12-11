@@ -55,7 +55,32 @@
       document.body.appendChild(el);
       try { [784, 988, 1319].forEach((f, i) => setTimeout(() => bip(f, 0.12, 0.08, 'triangle'), i * 90)); } catch (e) {}
       requestAnimationFrame(() => el.classList.add('on'));
-      setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.remove(); prox(); }, 400); }, 3200);
+      let foi = false;
+      const sai = (dx, dy) => {
+        if (foi) return; foi = true; clearTimeout(tAuto);
+        if (dx || dy) {   // arrastou: voa pro lado que foi jogada
+          el.style.transition = 'transform .25s ease-in, opacity .25s';
+          el.style.transform = `translate(calc(-50% + ${dx * 6}px), ${Math.min(dy, 0) * 6}px)`; el.style.opacity = '0';
+        } else el.classList.remove('on');
+        setTimeout(() => { el.remove(); prox(); }, dx || dy ? 260 : 400);
+      };
+      const tAuto = setTimeout(() => sai(0, 0), 3200);
+      // arrasta pro lado ou pra cima pra tirar a notificação
+      let ini = null;
+      el.addEventListener('pointerdown', e => { if (foi) return; ini = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; clearTimeout(tAuto); e.stopPropagation(); });
+      el.addEventListener('pointermove', e => {
+        if (!ini || foi) return;
+        const dx = e.clientX - ini.x, dy = Math.min(0, e.clientY - ini.y);
+        el.style.transform = `translate(calc(-50% + ${dx}px), ${dy}px)`;
+        el.style.opacity = String(Math.max(0.2, 1 - Math.hypot(dx, dy) / 200));
+      });
+      const solta = e => {
+        if (!ini || foi) return;
+        const dx = e.clientX - ini.x, dy = Math.min(0, e.clientY - ini.y); ini = null;
+        if (Math.hypot(dx, dy) > 45) sai(dx, dy);
+        else { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; setTimeout(() => sai(0, 0), 1500); }
+      };
+      el.addEventListener('pointerup', solta); el.addEventListener('pointercancel', solta);
     };
     prox();
   }
