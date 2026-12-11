@@ -5,36 +5,16 @@
 let halterAtivo = false;
 registraImprevisto('halter', () => halterAtivo);
 (() => {
-  // ---------- o marombeiro (modelo 3D) ----------
-  const PELE = 0xc98a5a, REGATA = 0xdc2626;
+  // ---------- o marombeiro (foto pixelada fazendo muque, com squash and stretch) ----------
   const marombeiro = new THREE.Group();
   const corpo = new THREE.Group(); marombeiro.add(corpo);
-  box(0.34, 0.7, 0.26, 0x1f2937, 0, 0.35, 0, corpo);                      // bermuda / quadril
-  box(0.62, 0.62, 0.32, REGATA, 0, 1.0, 0, corpo);                        // tronco largo
-  box(0.4, 0.28, 0.06, REGATA, 0, 1.18, 0.15, corpo);                     // peitoral
-  box(0.3, 0.12, 0.3, PELE, -0.36, 1.28, 0, corpo);                       // ombros
-  box(0.3, 0.12, 0.3, PELE, 0.36, 1.28, 0, corpo);
-  box(0.16, 0.14, 0.16, PELE, 0, 1.36, 0, corpo);                         // pescoço grosso
-  const cabeca = new THREE.Group(); cabeca.position.y = 1.55; corpo.add(cabeca);
-  box(0.27, 0.3, 0.26, PELE, 0, 0, 0, cabeca);                            // cabeça quadrada
-  box(0.28, 0.06, 0.27, 0x111111, 0, 0.16, -0.005, cabeca);              // cabelo raspado
-  box(0.24, 0.07, 0.02, 0x111111, 0, 0.04, 0.135, cabeca);                // óculos escuros
-  box(0.08, 0.016, 0.02, 0x111111, -0.06, 0.1, 0.135, cabeca);            // sobrancelha normal
-  const sobr = box(0.08, 0.016, 0.02, 0x111111, 0.06, 0.12, 0.135, cabeca); // sobrancelha erguida
-  sobr.rotation.z = 0.35;
-  box(0.1, 0.018, 0.02, 0x5a2a1a, 0.025, -0.08, 0.135, cabeca).rotation.z = 0.25; // sorrisinho de lado
-  box(0.2, 0.06, 0.04, PELE, 0, -0.14, 0.11, cabeca);                     // queixo
-  // braços: um aponta pra você, o outro faz muque
-  function braco(lado) {
-    const ombro = new THREE.Group(); ombro.position.set(lado * 0.42, 1.24, 0); corpo.add(ombro);
-    box(0.2, 0.42, 0.2, PELE, 0, -0.2, 0, ombro);                         // bíceps enorme
-    const cot = new THREE.Group(); cot.position.y = -0.4; ombro.add(cot);
-    box(0.16, 0.38, 0.16, PELE, 0, -0.18, 0, cot);                        // antebraço
-    box(0.14, 0.12, 0.14, PELE, 0, -0.4, 0, cot);                         // mão
-    return { ombro, cot };
-  }
-  const bDir = braco(-1), bEsq = braco(1);
-  const dedo = box(0.04, 0.14, 0.04, PELE, 0, -0.5, 0, bDir.cot);          // dedo apontando
+  const ALT_FOTO = 1.95;                                           // a cabeça fica onde era a do boneco antigo
+  const texM = new THREE.TextureLoader().load(FOTO_MAROMBA);
+  texM.magFilter = THREE.NearestFilter; texM.minFilter = THREE.NearestFilter; texM.generateMipmaps = false;
+  const fotoM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texM, transparent: true, alphaTest: 0.5, color: 0xe6e6e6 }));
+  fotoM.scale.set(ALT_FOTO * PROP_MAROMBA, ALT_FOTO, 1);
+  fotoM.position.y = ALT_FOTO / 2;
+  corpo.add(fotoM);
   marombeiro.position.set(0.15, -1.6, -2.0);
   marombeiro.scale.setScalar(0.85);
   marombeiro.visible = false;
@@ -153,17 +133,12 @@ registraImprevisto('halter', () => halterAtivo);
       if (t > 2) marombeiro.position.y -= dt * 2.6;
       if (marombeiro.position.y < -1.6) { resetaHalter(); }
     }
-    // poses: apontando pra você, depois fazendo muque no ritmo da série
+    // a foto "posa": se inclina pra você no começo e depois bombeia o muque no ritmo da série
     const apontar = fase === 'subindo' || fase === 'apontando';
-    bDir.ombro.rotation.x = apontar ? -1.45 + Math.sin(t * 6) * 0.05 : -0.2;
-    bDir.ombro.rotation.z = apontar ? 0.15 : -1.35;
-    bDir.cot.rotation.z = apontar ? 0 : -1.6 - Math.sin(t * 5) * 0.25;
-    dedo.visible = apontar;
-    bEsq.ombro.rotation.z = 1.35; bEsq.cot.rotation.z = 1.6 + Math.sin(t * 5 + 1) * 0.25;
     pulo = Math.max(0, pulo - dt * 4);
-    const respira = 1 + Math.sin(t * 4) * 0.02 + pulo * 0.08;
-    corpo.scale.set(1 + pulo * 0.05, respira, 1);
-    cabeca.rotation.z = Math.sin(t * 2.2) * 0.08;
+    const bomba = apontar ? Math.sin(t * 6) * 0.015 : Math.max(0, Math.sin(t * 5)) * 0.05;
+    corpo.scale.set(1 + pulo * 0.08 + bomba, 1 + Math.sin(t * 4) * 0.02 + pulo * 0.1 - bomba * 0.5, 1);
+    corpo.rotation.z = apontar ? -0.08 + Math.sin(t * 6) * 0.02 : Math.sin(t * 2.2) * 0.05;
     // balão em cima da cabeça
     if (tFala > 0) { tFala -= dt; if (tFala <= 0) fala = ''; }
     const mostra = fala && olhando && marombeiro.position.y > -0.5;
