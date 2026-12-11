@@ -8,13 +8,31 @@ const fatorNoite = () => Math.min(1.2, 0.375 + (noite - 1) * 0.09);
 // os problemas vão aparecendo aos poucos com as noites
 // uma coisa nova de cada vez: na noite 1 só pedidos, depois entra a microfonia e lá pro fim o homem da janela;
 // [noite, minuto do relógio] = a partir de que noite (e, só na noite de estreia, a partir de que minuto)
+// Noites graduais: a 1 é bem calma (uma pessoa de cada vez, só no fim uma microfonia),
+// cada noite entra uma coisa nova e a noite 7 é o CAOS.
 const DESBLOQUEIO = {
-  microfonia: [1, 40], janela: [1, 95],
-  cabo: 2, halter: [2, 30], interferencia: [2, 60], reclamao: [2, 90],
-  projetor: 3, ata: 3, disparo: [3, 60],
-  anuncios: 4, npcRaro: 4,
-  telaAzul: 5, caos: 6,
+  microfonia: [1, 100],
+  janela: [2, 20], cabo: [2, 70],
+  interferencia: 3, halter: [3, 50], reclamao: [3, 100],
+  projetor: 4, disparo: [4, 50], ata: [4, 80],
+  anuncios: 5, npcRaro: 5,
+  telaAzul: 6,
+  caos: 7,
 };
+// tabela de ritmo por noite (índice = noite, da 8 em diante fica igual à 7)
+const RITMO_NOITE = {
+  //          1     2     3     4     5     6     7
+  ritmo:   [0, 1,    1.06, 1.15, 1.26, 1.38, 1.52, 1.8],
+  maxImp:  [0, 1,    1,    1,    1,    1,    2,    3],
+  folga:   [0, 18,   14,   11,   9,    7,    5,    2],     // segundos de verdade entre um imprevisto e outro
+  cdImp:   [0, 1.6,  1.35, 1.2,  1.1,  1,    0.9,  0.6],   // multiplica o intervalo dos imprevistos
+  extra:   [0, 2.2,  1.6,  1.3,  1.15, 1,    0.9,  0.65],  // multiplica o intervalo dos pedidos extras
+  gap:     [0, 6,    7,    5,    4,    3,    2,    1],     // segundos entre uma pessoa chegar e a próxima
+  porTipo: [0, 1,    1,    1,    1,    2,    2,    3],     // pedidos do mesmo tipo ao mesmo tempo
+};
+const rn = k => RITMO_NOITE[k][Math.max(1, Math.min(7, noite))];
+// noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
+const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
 const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'reclamao', 'cabo', 'halter'];
 const liberado = k => {
@@ -30,8 +48,8 @@ const IMPREVISTOS = {};
 function registraImprevisto(nome, ativo) { IMPREVISTOS[nome] = ativo; }
 let tempoReal = 0, ultimaMudancaImprevisto = -999, imprevistosAntes = '';
 const imprevistosAtivos = () => Object.keys(IMPREVISTOS).filter(k => { try { return !!IMPREVISTOS[k](); } catch (e) { return false; } });
-const maxImprevistos = () => noite >= 6 ? 2 : 1;
-const folgaImprevisto = () => noite <= 1 ? 16 : noite <= 2 ? 12 : noite <= 4 ? 8 : 5;   // segundos de verdade
+const maxImprevistos = () => rn('maxImp');
+const folgaImprevisto = () => rn('folga');   // segundos de verdade
 // marca a hora em que algum imprevisto começou ou acabou (a folga conta a partir daí)
 function confereImprevistos() {
   const a = imprevistosAtivos().sort();
@@ -54,7 +72,7 @@ function apresenta(chave, texto) {
   if (!visto && !modoTutorial) setTimeout(() => aviso('🆕 ' + texto, false, true), 900);
 }
 // nas primeiras noites o culto é mais enxuto: alguns itens do programa ficam de fora
-const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126] };
+const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126], 3: [70] };
 const puladoNaNoite = it => (PULA_PROGRAMA[noite] || []).includes(it.base != null ? it.base : it.min);
 
 let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
@@ -79,9 +97,9 @@ const sorteiaAta = () => Math.random() < .65 ? 62 + Math.random() * 55 : Infinit
 const tarefas = [], fila = [];
 let modoTutorial = false;  // tutorial prático: relógio parado, sem eventos sorteados e sem perder
 let pressa = 1, noite = 1, motivoQueixa = '', quente = 0, proxExtra = 15, proxNpcRaro = 26;
-try { noite = +localStorage.getItem('sono_noite') || 1; } catch (e) {}
+try { noite = +localStorage.getItem(K('noite')) || 1; } catch (e) {}
 const sorteia = a => a[Math.floor(Math.random() * a.length)];
-const ritmo = () => 1 + Math.min(noite - 1, 5) * 0.12;
+const ritmo = () => rn('ritmo');
 
 const stats = {
   louvoresPedidos: 0,
@@ -189,12 +207,13 @@ function criaPrograma() {
 }
 // dois pedidos do mesmo tipo ao mesmo tempo (ex.: dois do computador) amontoa: um espera o outro
 const categoriaPedido = t => ({ microfone: 'mesa', caneta: 'caneta' })[t.tipo] || 'pc';
-let ultimaChegada = -999;
+let ultimaChegada = -999, ultimaSaida = -999;
 function categoriaCheia(f) {
   if (modoTutorial) return false;
-  const max = noite >= 5 ? 2 : 1;
-  if (tarefas.filter(t => !t.feita && categoriaPedido(t) === categoriaPedido(f)).length >= max) return true;
-  return tempoReal - ultimaChegada < (noite <= 1 ? 9 : noite <= 3 ? 5 : 2);   // uma pessoa de cada vez, sem fila de gente
+  if (tarefas.filter(t => !t.feita && categoriaPedido(t) === categoriaPedido(f)).length >= rn('porTipo')) return true;
+  // noite 1: só vem o próximo depois que o anterior foi embora e deu uma respirada
+  if (noite1Calma() && (npcs.some(n => !n.saindo && !(n.tSair > 0) && !n.pulpito) || tempoReal - ultimaSaida < 4)) return true;
+  return tempoReal - ultimaChegada < rn('gap');
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
@@ -222,6 +241,7 @@ function resetarEstadoPartida() {
     if (n.vaga && n.vaga.npc === n) n.vaga.npc = null;
   }
   vagas.forEach(v => { v.npc = null; });
+  assentosUsados.clear();
   tarefas.length = 0;
   fila.length = 0;
   historicoMusicas.length = 0;
@@ -232,7 +252,7 @@ function resetarEstadoPartida() {
   microfonia = null; proxMicrofonia = 28;
   interferencia = null; proxInterferencia = 42;
   proxProjetorFalha = 55;
-  proxDisparoAcidental = 64; disparoAtivo = false; ultimaChegada = -999; ultimaMudancaImprevisto = -999; imprevistosAntes = '';
+  proxDisparoAcidental = 64; disparoAtivo = false; ultimaChegada = -999; ultimaSaida = -999; ultimaMudancaImprevisto = -999; imprevistosAntes = '';
   proxAta = sorteiaAta(); ataConcluida = false;
   proxRecados = sorteiaRecados(); recadosConcluidos = false;
   if (typeof resetaAta === 'function') resetaAta();
@@ -417,7 +437,9 @@ function aviso(txt, ruim, bom) {
   el.textContent = txt;
   el.className = 'mostra' + (ruim ? ' ruim' : bom ? ' bom' : '');
   clearTimeout(avisoTimer);
-  avisoTimer = setTimeout(() => el.className = '', 2800);
+  // no celular a tela é pequena: o aviso some mais rápido (texto longo fica um pouco mais)
+  const dur = modoMobile() ? Math.min(3200, 1500 + txt.length * 18) : 2800;
+  avisoTimer = setTimeout(() => el.className = '', dur);
 }
 const horaTxt = m => { const t = INICIO + Math.floor(m); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
 
@@ -662,7 +684,7 @@ function fim(venceu) {
   estado = 'fim';
   const jogada = noite;
   if (venceu) noite++;
-  try { localStorage.setItem('sono_noite', noite); } catch (e) {}
+  salvaNoite();
   document.querySelector('#btnDeNovo').textContent = venceu ? `Ir para a noite ${noite}` : `Tentar a noite ${jogada} de novo`;
   fechaTelas();
   paraPlayback(); microfoniaSom(false); interferenciaSom(false);
@@ -681,7 +703,7 @@ $('btnDeNovo').addEventListener('click', () => {
 
 function proxCooldownImprevisto() {
   const [minCd, maxCd] = etapaCulto().cdImprevisto;
-  return (minCd + Math.random() * (maxCd - minCd)) / fatorNoite();   // mesmo ritmo de problemas em tempo real
+  return (minCd + Math.random() * (maxCd - minCd)) / fatorNoite() * rn('cdImp');   // mesmo ritmo de problemas em tempo real
 }
 
 atualizacoes.push(dt => {
@@ -696,7 +718,7 @@ atualizacoes.push(dt => {
     if (!puladoNaNoite(it)) fila.push(it);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * (noite <= 1 ? 2 : 1); }
+  if (!modoTutorial && minuto >= proxExtra && minuto < 135 && !noite1Calma()) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * rn('extra'); }
   if (!modoTutorial && minuto >= proxRecados) {
     proxRecados = Infinity; recadosConcluidos = false;
     fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });
@@ -716,7 +738,7 @@ atualizacoes.push(dt => {
   while (!pausaOracaoAtiva && vagaLivre()) {
     // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
     // o pedido espera na fila até deixar de estar cumprido
-    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()) && !categoriaCheia(f));
+    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && !npcs.some(n => n.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()) && !categoriaCheia(f));
     if (i < 0) break;
     const it = fila.splice(i, 1)[0];
     ultimaChegada = tempoReal;
@@ -853,3 +875,6 @@ atualizacoes.push(dt => {
   else if (paciencia <= 0) fim(false);
   else if (minuto >= DURACAO) { minuto = DURACAO; fim(true); }
 });
+
+// quando alguém vai embora, marca a hora (na noite 1 o próximo espera um pouquinho)
+{ const disp = dispensaNPC; dispensaNPC = (...a) => { ultimaSaida = tempoReal; return disp(...a); }; }

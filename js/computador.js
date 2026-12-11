@@ -81,10 +81,10 @@ function atualizaMonitor() {
 }
 atualizaMonitor();
 
-// Estojo com caneta: fica na mesa de som (canto da frente, à esquerda)
+// Estojo com caneta: fica na mesa do computador
 const estojoCanetas = new THREE.Group();
 box(0.28, 0.055, 0.13, 0xd97706, 0, 0, 0, estojoCanetas);
 box(0.25, 0.012, 0.105, 0xfbbf24, 0, 0.034, 0, estojoCanetas);
 const canetaMesa = box(0.018, 0.018, 0.22, 0x2563eb, 0, 0.055, 0, estojoCanetas); canetaMesa.rotation.y = 0.18;
-estojoCanetas.position.set(-0.72, 0.88, -0.74); estojoCanetas.rotation.y = 0.35; mesaSom.add(estojoCanetas);
+estojoCanetas.position.set(-1.28, 0.82, 0.62); pc.add(estojoCanetas);
 clicavel(estojoCanetas, 'estojo');

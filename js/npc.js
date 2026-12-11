@@ -1,9 +1,40 @@
 // ================= NPCs: pessoas que vêm até a cabine pedir coisas =================
-// Ficam em pé na frente da mesa de som (vista do meio). Duas vagas.
-const vagas = [{ x: -0.6, z: -2.25, npc: null }, { x: 0.75, z: -2.25, npc: null }];
+// Eles saem de um banco, vêm pelo corredor e fazem FILA na frente da mesa (o primeiro na frente,
+// os outros atrás). Quando vão embora, voltam pro banco, sentam e somem no meio do povo.
+const vagas = [{ x: 0.7, z: -2.25, npc: null }, { x: 0.5, z: -2.95, npc: null }, { x: 0.3, z: -3.65, npc: null }];
 const npcs = [];
-// na primeira noite vem uma pessoa por vez; depois, até duas ao mesmo tempo
-const maxPessoasNaCabine = () => (typeof noite !== 'undefined' && noite <= 1 && !modoTutorial) ? 1 : vagas.length;
+// quantos podem estar na fila ao mesmo tempo (cresce com as noites)
+const maxPessoasNaCabine = () => {
+  if (typeof noite === 'undefined' || modoTutorial) return vagas.length;
+  if (noite <= 1) return typeof minuto !== 'undefined' && minuto >= 110 ? 2 : 1;   // só no finalzinho vêm dois
+  return noite <= 4 ? 2 : 3;
+};
+// ---- bancos: de onde cada um sai e pra onde volta ----
+const XS_BANCO = [-4.25, -3.55, -2.85, -2.15, -1.45, 1.45, 2.15, 2.85, 3.55, 4.25];
+const assentosUsados = new Set();
+function escolheAssento() {
+  const ocupado = (x, z) => (window._fieis || []).some(f => Math.abs(f.g.position.x - x) < 0.3 && Math.abs(f.g.position.z - z) < 0.3);
+  const livres = [];
+  for (let r = 1; r < 8; r++) for (const x of XS_BANCO) {
+    const z = -2.75 - r, k = x + ',' + z;
+    if (Math.abs(x) > 2.9 || assentosUsados.has(k) || ocupado(x, z)) continue;   // perto do corredor, num lugar vago
+    livres.push([x, z]);
+  }
+  if (!livres.length) for (let r = 1; r < 8; r++) for (const x of [-1.45, 1.45]) livres.push([x, -2.75 - r]);
+  const a = livres[Math.floor(Math.random() * livres.length)];
+  assentosUsados.add(a[0] + ',' + a[1]);
+  return a;
+}
+// caminho do banco até a fila (e o contrário): sai pela frente do banco, anda até o corredor e sobe por ele
+const ALT_SENTADO = -0.42;
+function caminhoIda(assento, vaga) {
+  const [sx, sz] = assento, corredor = Math.sign(sx) * 0.55, passagem = sz - 0.47;
+  return [[sx, passagem], [corredor, passagem], [vaga.x, vaga.z]];
+}
+function caminhoVolta(assento) {
+  const [sx, sz] = assento, corredor = Math.sign(sx) * 0.55, passagem = sz - 0.47;
+  return [[corredor, passagem], [sx, passagem], [sx, sz]];
+}
 const vagaLivre = () => vagas.filter(v => v.npc).length < maxPessoasNaCabine() && vagas.some(v => !v.npc);
 
 // personagens de foto: um painel recortado (pixelado) que sempre olha pra cabine
@@ -98,12 +129,14 @@ function chamaNPC(pessoa, tarefa) {
   const noPulpito = MIC_NO_PULPITO && tarefa && tarefa.tipo === 'microfone' && !VAGA_PULPITO.npc;
   const vaga = noPulpito ? VAGA_PULPITO : vagas.find(v => !v.npc);
   const grupo = modeloPessoa(pessoa);
-  grupo.position.set(vaga.x, 0, -5);
+  const assento = escolheAssento();
+  grupo.position.set(assento[0], ALT_SENTADO, assento[1]); grupo.rotation.y = Math.PI;   // começa sentado no banco
   if (noPulpito) grupo.position.set(-5.4, ALT_PALCO, -14.62);                      // entra pela lateral do palco
   scene.add(grupo);
   const balao = document.createElement('div'); balao.className = 'balao';
   document.getElementById('hud').appendChild(balao);
   const npc = { pessoa, tarefa, vaga, grupo, balao, fala: null, chegou: false, saindo: false, tSair: 0, escala: pessoa.baixinha ? .74 : 1, fasePulo: Math.random(),
+    assento, levanta: 0.55, rota: null,
     altBalao: pessoa.foto ? pessoa.altFoto + 0.18 : null };
   grupo.scale.setScalar(npc.escala);
   vaga.npc = npc;
@@ -127,7 +160,7 @@ function dispensaNPC(npc, fala) {
 
 function clicaNPC(npc) {
   const t = npc.tarefa;
-  if (t.tipo === 'caneta' && !t.feita) { aviso('Pegue a caneta no estojo da mesa de som!'); return; }
+  if (t.tipo === 'caneta' && !t.feita) { aviso('Pegue a caneta no estojo da mesa do computador!'); return; }
   if (t.tipo !== 'pilha' || t.feita) return;
   if (!mao) { aviso('Você não tem pilha na mão. Pegue no carregador (parede da direita).'); erroSom(); return; }
   const m = mics[t.mic];
@@ -151,57 +184,84 @@ function formataFalaNPC(texto, palavraChave) {
 const _cab = new THREE.Vector3();
 // lugares pra ajoelhar na pausa da oração: no vão entre os bancos, perto do corredor do meio
 const LUGARES_ORACAO = [[-1.3, -4.18], [1.3, -4.18], [-1.3, -5.18], [1.3, -5.18], [-1.3, -6.18], [1.3, -6.18]];
+function andaRota(n, dt) {
+  const g = n.grupo, [tx, tz] = n.rota[0];
+  const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt;
+  if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
+  else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
+  g.position.y = (n.chao || 0) + Math.abs(Math.sin(performance.now() / 120)) * 0.04;
+  animaFoto(n, true);
+}
+function tiraNPC(n) {
+  scene.remove(n.grupo);
+  n.balao.remove();
+  const k = clicaveis.indexOf(n.grupo); if (k >= 0) clicaveis.splice(k, 1);
+  if (n.vaga.npc === n) n.vaga.npc = null;
+  if (n.assento) assentosUsados.delete(n.assento[0] + ',' + n.assento[1]);
+  const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
+}
 function atualizaNPCs(dt) {
+  // a fila anda: se a vaga da frente ficou livre, quem está atrás vai pra ela
+  for (const n of npcs) {
+    if (n.saindo || n.pulpito) continue;
+    const i = vagas.indexOf(n.vaga);
+    for (let j = 0; j < i; j++) if (!vagas[j].npc) {
+      n.vaga.npc = null; n.vaga = vagas[j]; vagas[j].npc = n;
+      if (!n.levanta && !n.orando) { if (n.rota && n.rota.length) n.rota[n.rota.length - 1] = [n.vaga.x, n.vaga.z]; else n.rota = [[n.vaga.x, n.vaga.z]]; }
+      break;
+    }
+  }
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], g = n.grupo;
     if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }
+    if (n.saindo && !n.voltando) {   // vai embora: libera a vaga na hora (a fila anda) e volta pro banco
+      n.voltando = true; n.orando = false;
+      if (n.vaga.npc === n) n.vaga.npc = null;
+      n.rota = caminhoVolta(n.assento);
+      n.balao.style.display = 'none';
+    }
+    // levantando do banco
+    if (n.levanta > 0) {
+      n.levanta -= dt;
+      const k = 1 - Math.max(0, n.levanta) / 0.55;
+      g.position.y = ALT_SENTADO * (1 - k); g.rotation.y = Math.PI * (1 - k);
+      animaFoto(n, false);
+      if (n.levanta <= 0) { n.levanta = 0; n.rota = caminhoIda(n.assento, n.vaga); }
+      n.balao.style.display = 'none';
+      continue;
+    }
 
-    // ---- pausa da oração: vai pro banco, ajoelha e ora; quando acaba, volta pra cabine ----
+    // ---- pausa da oração: vai pro banco, ajoelha e ora; quando acaba, volta pra fila ----
     const oracao = pausaOracaoAtiva && !n.saindo && n.tSair <= 0 && !n.pulpito;
     if (oracao && !n.orando) {
       n.orando = true; n.chegou = false;
       const [kx, kz] = LUGARES_ORACAO[npcs.indexOf(n) % LUGARES_ORACAO.length];
-      n.rota = [[0, Math.min(g.position.z, -2.25)], [0, kz], [kx, kz]];
+      n.rota = [[0.5, Math.min(g.position.z, -2.25)], [0.5, kz], [kx, kz]];
     } else if (!oracao && n.orando) {
       n.orando = false;
-      n.rota = n.saindo ? null : [[0, g.position.z], [0, n.vaga.z], [n.vaga.x, n.vaga.z]];
+      n.rota = n.saindo ? caminhoVolta(n.assento) : [[0.5, g.position.z], [n.vaga.x, n.vaga.z]];
     }
-    if (n.rota) {
-      if (n.rota.length) {
-        const [tx, tz] = n.rota[0];
-        const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt;
-        if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
-        else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
-        g.position.y = (n.chao || 0) + Math.abs(Math.sin(performance.now() / 120)) * 0.04;
-        animaFoto(n, true);
-      } else if (n.orando) {
-        g.position.y = -0.3;             // ajoelhado
-        g.rotation.y = Math.PI;          // virado pro altar
-        animaFoto(n, false);
-      } else {
-        n.rota = null; g.rotation.y = 0; // voltou pra cabine (ou chegou no púlpito)
-        if (n.pulpito && n.saindo) n.saiu = true;
-      }
-      if (!n.saiu) {
-        n.balao.style.display = 'none';
-        continue;
-      }
-    }
-    // no púlpito, sai pela lateral do palco
-    if (n.pulpito && n.saindo && !n.rotaSaida) { n.rotaSaida = true; n.mic.visible = false; n.rota = [[-5.4, g.position.z]]; continue; }
-    const alvoZ = n.saindo ? (n.pulpito ? g.position.z : -5.5) : n.vaga.z;
-    const dz = alvoZ - g.position.z;
-    const passo = 1.6 * dt;
-    if (Math.abs(dz) > 0.01) {
-      g.position.z += Math.sign(dz) * Math.min(Math.abs(dz), passo);
-      g.position.y = Math.abs(Math.sin(performance.now() / 120)) * 0.04;
-      g.rotation.y = n.saindo ? Math.PI : 0;
-      animaFoto(n, true);
-    } else {
-      g.position.y = n.chao || 0;
+    if (n.rota && n.rota.length) { andaRota(n, dt); n.balao.style.display = 'none'; continue; }
+    if (n.voltando) {   // chegou no banco: senta e some no meio do povo
+      n.sentado = (n.sentado || 0) + dt;
+      g.rotation.y = Math.PI;
+      g.position.y += (ALT_SENTADO - g.position.y) * Math.min(1, dt * 8);
       animaFoto(n, false);
-      if (!n.saindo) n.chegou = true;
+      if (n.sentado > 1.4) tiraNPC(n);
+      continue;
     }
+    if (n.orando) {
+      g.position.y = -0.3;             // ajoelhado
+      g.rotation.y = Math.PI;          // virado pro altar
+      animaFoto(n, false);
+      n.balao.style.display = 'none';
+      continue;
+    }
+    // na fila, de frente pra cabine
+    g.rotation.y = 0;
+    g.position.y = n.chao || 0;
+    animaFoto(n, false);
+    n.chegou = true;
     // levanta o microfone e balança, pedindo pra ligar
     if (n.mic && n.chegou && !n.saindo) {
       n.tMic = (n.tMic || 0) + dt;
@@ -211,16 +271,6 @@ function atualizaNPCs(dt) {
       n.mic.rotation.z = -0.25 + Math.sin(n.tMic * 3.5) * 0.18 * e;
       n.mic.userData.luz.material.color.setHex(n.tarefa.feita ? 0x22c55e : (n.tMic % 0.8 < 0.4 ? 0xff3b30 : 0x400000));
     }
-    if (n.saindo && Math.abs(dz) <= 0.01) {
-      scene.remove(g);
-      n.balao.remove();
-      clicaveis.splice(clicaveis.indexOf(g), 1);
-      if (n.vaga.npc === n) n.vaga.npc = null;
-      npcs.splice(i, 1);
-      continue;
-    }
-    if (n.saindo && n.vaga.npc === n && g.position.z < -3) n.vaga.npc = null;
-
     // balão de fala
     const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';

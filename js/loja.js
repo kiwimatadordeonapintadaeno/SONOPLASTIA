@@ -176,18 +176,26 @@
   const acaba = fim;
   fim = venceu => {
     acaba(venceu);
+    const normal = modoJogo === 'normal' && !modoTutorial && !window.modoCoop;
+    let zerouAgora = false;
+    if (normal && noite > NOITES_NORMAL) {   // venceu a noite 7: zerou o modo normal
+      noite = NOITES_NORMAL; salvaNoite(); zerouAgora = true;
+      try { localStorage.setItem('sono_n_zerou', '1'); } catch (e) {}
+      document.getElementById('btnDeNovo').textContent = `Jogar a noite ${NOITES_NORMAL} de novo`;
+    }
     const slotsAntes = totalSlots(); noiteMax = Math.max(noiteMax, noite); salvaLoja();
     if (!modoTutorial && totalSlots() > slotsAntes) setTimeout(() => aviso('🎒 Você ganhou mais um SLOT de melhoria!'), 900);
     document.getElementById('btnDeNovo').style.display = '';
     document.getElementById('btnFimMenu').style.display = '';
+    document.getElementById('btnFimMenu').textContent = normal ? '🌙 Lista de noites' : 'Menu inicial';
     document.getElementById('pausaOracao').classList.remove('visivel');   // não fica por cima do resultado
     if (modoTutorial) return;
     // ---------- MODO INFINITO: perdeu, perde TUDO (melhorias, ofertas, slots) e volta pra noite 1 ----------
-    if (!venceu) {
+    if (!venceu && !normal) {
       const tinha = sequencia;
       sequencia = 0; compras = {}; equipados = []; moedas = 0; noite = 1; noiteMax = 1;
       salvaLoja(); salvaSequencia(); atualizaSaldoMenu();
-      try { localStorage.setItem('sono_noite', 1); } catch (e) {}
+      salvaNoite();
       document.getElementById('btnDeNovo').textContent = '↺ Começar de novo (noite 1)';
       const bloco = document.createElement('div');
       bloco.className = 'fimMoedas fimPerdeu';
@@ -199,7 +207,7 @@
       document.getElementById('fimRelatorio').insertAdjacentElement('afterbegin', bloco);
       return;
     }
-    sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia();
+    if (!normal) { sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia(); }
     const pts = Math.round(window.ultimosPontos || 0);
     const ganho = Math.floor(pts / 40) + (venceu ? 40 : 0);
     const antes = moedas;
@@ -209,12 +217,15 @@
     bloco.innerHTML = `
       <div class="fmGanho">+${ganho} 🪙 <small>${Math.floor(pts / 40)} pelos pontos${venceu ? ' + 40 por terminar o culto' : ''}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
-      <div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>
+      ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
+      ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
       <button id="fmLoja" class="fmLoja">🛒 Ir pra loja</button>`;
     document.getElementById('fimRelatorio').insertAdjacentElement('afterbegin', bloco);
-    // não dá pra pular a loja: o único caminho é ir pra ela
-    document.getElementById('btnDeNovo').style.display = 'none';
-    document.getElementById('btnFimMenu').style.display = 'none';
+    // não dá pra pular a loja: o único caminho é ir pra ela (no modo normal, perdendo dá pra tentar de novo direto)
+    if (venceu || !normal) {
+      document.getElementById('btnDeNovo').style.display = 'none';
+      document.getElementById('btnFimMenu').style.display = 'none';
+    }
     const conta = bloco.querySelector('#fmConta'), btn = bloco.querySelector('#fmLoja');
     btn.addEventListener('click', () => abreLoja('fim'));
     // o número vai subindo até o total

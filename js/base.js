@@ -18,18 +18,31 @@ luz.position.set(2, 6, 3);
 scene.add(luz);
 
 // ---------- Loja: moedas (ofertas) e itens comprados, salvos no navegador ----------
-let moedas = 0, compras = {};
-try { moedas = +localStorage.getItem('sono_moedas') || 0; compras = JSON.parse(localStorage.getItem('sono_loja') || '{}') || {}; } catch (e) {}
+// Dois modos, cada um com o seu próprio progresso salvo:
+//  • 'infinito': perdeu uma noite, perde tudo (chaves sono_*)
+//  • 'normal': 7 noites; perdeu, tenta de novo a mesma noite e as melhorias ficam (chaves sono_n_*)
+let modoJogo = 'infinito';
+const K = k => (modoJogo === 'normal' ? 'sono_n_' : 'sono_') + k;
+const NOITES_NORMAL = 7;
+let moedas = 0, compras = {}, equipados = [], noiteMax = 1, sequencia = 0, recordeSequencia = 0;
 // só vale o que está EQUIPADO nos slots (2 no começo, ganha mais conforme avança nas noites)
-let equipados = [], noiteMax = 1;
-try { equipados = JSON.parse(localStorage.getItem('sono_equip') || '[]') || []; noiteMax = +localStorage.getItem('sono_noiteMax') || +localStorage.getItem('sono_noite') || 1; } catch (e) {}
-// modo infinito: vitórias seguidas (a atual e a melhor de todas)
-let sequencia = 0, recordeSequencia = 0;
-try { sequencia = +localStorage.getItem('sono_seq') || 0; recordeSequencia = +localStorage.getItem('sono_recSeq') || 0; } catch (e) {}
-function salvaSequencia() { try { localStorage.setItem('sono_seq', sequencia); localStorage.setItem('sono_recSeq', recordeSequencia); } catch (e) {} }
+function carregaModo(m) {
+  if (m) modoJogo = m;
+  moedas = 0; compras = {}; equipados = []; noiteMax = 1; sequencia = 0; recordeSequencia = 0;
+  try {
+    moedas = +localStorage.getItem(K('moedas')) || 0; compras = JSON.parse(localStorage.getItem(K('loja')) || '{}') || {};
+    equipados = JSON.parse(localStorage.getItem(K('equip')) || '[]') || [];
+    noiteMax = +localStorage.getItem(K('noiteMax')) || +localStorage.getItem(K('noite')) || 1;
+    sequencia = +localStorage.getItem(K('seq')) || 0; recordeSequencia = +localStorage.getItem(K('recSeq')) || 0;
+  } catch (e) {}
+  if (typeof noite !== 'undefined') { try { noite = +localStorage.getItem(K('noite')) || 1; } catch (e) { noite = 1; } }
+}
+carregaModo('infinito');
+function salvaNoite() { try { localStorage.setItem(K('noite'), noite); } catch (e) {} }
+function salvaSequencia() { try { localStorage.setItem(K('seq'), sequencia); localStorage.setItem(K('recSeq'), recordeSequencia); } catch (e) {} }
 const totalSlots = () => Math.min(6, 2 + Math.floor((noiteMax - 1) / 2));
 const temItem = id => equipados.includes(id) && !!compras[id];
-function salvaLoja() { try { localStorage.setItem('sono_moedas', moedas); localStorage.setItem('sono_loja', JSON.stringify(compras)); localStorage.setItem('sono_equip', JSON.stringify(equipados)); localStorage.setItem('sono_noiteMax', noiteMax); } catch (e) {} }
+function salvaLoja() { try { localStorage.setItem(K('moedas'), moedas); localStorage.setItem(K('loja'), JSON.stringify(compras)); localStorage.setItem(K('equip'), JSON.stringify(equipados)); localStorage.setItem(K('noiteMax'), noiteMax); } catch (e) {} }
 
 const mats = {};
 function mat(c) { return mats[c] || (mats[c] = new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 0 })); }

@@ -1,9 +1,9 @@
 // modo infinito: largar a noite no meio conta como derrota (senão dava pra fugir de perder)
-const perdeTudoAoSair = () => !modoTutorial && (sequencia > 0 || Object.keys(compras).length > 0 || moedas > 0 || noite > 1);
+const perdeTudoAoSair = () => !modoTutorial && modoJogo !== 'normal' && (sequencia > 0 || Object.keys(compras).length > 0 || moedas > 0 || noite > 1);
 function desisteDaSequencia() {
   sequencia = 0; compras = {}; equipados = []; moedas = 0; noite = 1; noiteMax = 1;
   salvaLoja(); salvaSequencia();
-  try { localStorage.setItem('sono_noite', 1); } catch (e) {}
+  salvaNoite();
   const mm = document.getElementById('menuMoedas'); if (mm) mm.textContent = 0;
 }
 // ================= Sistema de Pause + Configurações =================

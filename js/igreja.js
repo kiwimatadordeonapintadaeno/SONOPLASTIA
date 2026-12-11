@@ -34,6 +34,7 @@
     scene.add(g);
     fieis.push({ g, f: Math.random() * 6, brio: Math.random(), ry: g.rotation.y });
   }
+  window._fieis = fieis;   // o npc.js usa pra achar banco vazio
   for (let r = 0; r < 10; r++) {
     for (const x of [-4.25, -3.55, -2.85, -2.15, -1.45, 1.45, 2.15, 2.85, 3.55, 4.25]) {
       if (Math.random() < .3) continue;

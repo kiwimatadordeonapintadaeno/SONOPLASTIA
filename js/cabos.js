@@ -139,7 +139,7 @@ let embaixoDaMesa = false;
     disparaPopup(combo >= 2 ? `CABOS LIGADOS! ×${combo}` : 'CABOS LIGADOS!');
     document.getElementById('cabosMsg').textContent = '✅ Tudo ligado certinho! O som voltou.';
     painel.classList.add('ok');
-    setTimeout(() => { if (embaixoDaMesa) sobe(); }, 1500);
+    sobe(true);   // terminou: volta pra cima na hora
   }
 
   // ---------- descer / subir ----------

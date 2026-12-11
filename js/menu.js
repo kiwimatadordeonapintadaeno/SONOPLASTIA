@@ -36,7 +36,7 @@
     clearTimeout(tZerar);
     noite = 1; sequencia = 0; compras = {}; equipados = []; moedas = 0; noiteMax = 1;
     salvaLoja(); salvaSequencia();
-    try { localStorage.setItem('sono_noite', 1); } catch (e) {}
+    salvaNoite();
     atualizaMenu();
     const mm = document.getElementById('menuMoedas'); if (mm) mm.textContent = 0;
     aviso('Tudo zerado: você volta pra noite 1, sem melhorias.');

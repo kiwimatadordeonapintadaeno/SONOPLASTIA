@@ -1,6 +1,5 @@
 // Surtos, pontos, recorde, modificadores e reinício rápido
 (() => {
-  vagas.push({ x: .1, z: -2.55, npc: null });
   const el = id => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
   const placar = el('pontos'); el('vinheta');
   const MODS = [['Pilhas velhas','as pilhas gastam o dobro'],['Cabos ruins','mais interferência'],['Pastor apressado','mais pedidos'],['Projetor cansado','o sinal cai mais']];
@@ -11,7 +10,8 @@
   resetarEstadoPartida = () => {
     zera();
     mod = sorteia(MODS); pontos = feitas = bate = 0; emSurto = false;
-    surtos = [45 + Math.random()*10, 108 + Math.random()*10];
+    // noite 7 (e depois): três surtos, é o caos
+    surtos = noite >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
     mics.forEach((m,i) => m.gasto = base[i] * (mod === MODS[0] ? 2 : 1));
     pressa = mod === MODS[2] ? 1.4 : 1;
     document.body.classList.remove('surto');
