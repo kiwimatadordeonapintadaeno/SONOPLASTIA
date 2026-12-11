@@ -1,8 +1,8 @@
 // ================= Irmão Seu Manoel, que reclama da vida =================
-// De tempos em tempos ele chega na frente da mesa. Você fica 15s olhando pra ele
+// De tempos em tempos ele chega na frente da mesa. Você fica 10s olhando pra ele
 // (não dá pra virar nem abrir nada) enquanto ele reclama; o balão vai crescendo até sair da tela.
 (() => {
-  const DURACAO_FALA = 15;
+  const DURACAO_FALA = 10;
   const RECLAMACOES = [
     'Ô irmão, deixa eu te contar...', 'Essa semana eu quebrei o braço.', 'O direito. Não, o esquerdo. Os dois, na verdade.',
     'Aí eu torci o dente.', 'Torci mesmo, ficou virado pro lado.', 'Depois cortei a língua comendo sopa.',
@@ -40,6 +40,7 @@
   let pos = 0, tVoz = 0, ativo = false, fase = 'fora', t = 0, tFala = 0, idx = 0, txt = '', tLetra = 0, boca = 0;
   let proxVisita = 42 + Math.random() * 25;
   window.reclamando = false;
+  registraImprevisto('reclamao', () => window.reclamando);
   const X_PARADO = -0.08, X_FORA = -2.2, Z = -1.95, Y = 1.46 - ALT / 2;
 
   function chega() {
@@ -73,7 +74,7 @@
   const _p = new THREE.Vector3();
   atualizacoes.push(dt => {
     if (!ativo) {
-      if (!modoTutorial && !modoAta && !window.homemNaJanela && liberado('reclamao') && minuto >= proxVisita && minuto < 140 && !telaAberta) chega();
+      if (!modoTutorial && !modoAta && !window.homemNaJanela && liberado('reclamao') && minuto >= proxVisita && minuto < 140 && !telaAberta && podeImprevisto('reclamao')) chega();
       return;
     }
     t += dt;

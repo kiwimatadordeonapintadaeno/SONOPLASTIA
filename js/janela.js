@@ -110,6 +110,7 @@
   let ativo = false, tHomem = 0, subida = 0, caindo = 0, tBate = 0, tReabre = 0;
   let proxHomem = 30 + Math.random() * 25;
   window.homemNaJanela = false;
+  registraImprevisto('janela', () => window.homemNaJanela);
 
   function desenhaJanela() {
     veneziana.visible = fechado > 0.01;
@@ -223,7 +224,7 @@
     // depois de um tempo alguém abre a janela de novo pra ventilar
     if (!ativo && fechado > 0 && tReabre > 0) { tReabre -= dt; if (tReabre <= 0) tReabre = -1; }
     if (!ativo && fechado > 0 && tReabre < 0) { fechado = Math.max(0, fechado - dt * 0.8); desenhaJanela(); if (fechado === 0) tReabre = 0; }
-    if (!window.souConvidado && !ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando) aparece();
+    if (!window.souConvidado && !ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando && podeImprevisto('janela')) { apresenta('janela', 'Tem alguém na JANELA da direita... vire pra lá e feche a janela antes que ele entre!'); aparece(); }
 
     if (caindo > 0) {                                  // cai depois que a janela fecha
       caindo += dt; corpo.position.y = -caindo * caindo * 4;

@@ -379,7 +379,7 @@
     if (window.modoCoop && window.coopExt && coopExt.termina) coopExt.termina();
     window.modoCoop = false; window.souConvidado = false; window.camX = 0; window.camZ = 0; window.camY = 1.35;
     document.body.classList.remove('coop', 'andarilho');
-    camera.rotation.order = 'XYZ'; camera.rotation.x = -0.12;
+    camera.rotation.order = 'YXZ'; camera.rotation.x = -0.12;
     sincronizaAvatares();
     if (noiteReal != null) { noite = noiteReal; noiteReal = null; }
   }

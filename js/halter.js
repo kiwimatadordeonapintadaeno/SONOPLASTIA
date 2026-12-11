@@ -3,6 +3,7 @@
 // Cada repetição é levantar E abaixar o halter; ele vai contando nos balões.
 // Completou a série a tempo: ganha pontos. Não deu: perde paciência.
 let halterAtivo = false;
+registraImprevisto('halter', () => halterAtivo);
 (() => {
   // ---------- o marombeiro (modelo 3D) ----------
   const PELE = 0xc98a5a, REGATA = 0xdc2626;

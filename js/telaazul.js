@@ -3,6 +3,7 @@
 // fica impaciente. Pra resolver: abra o computador e SEGURE o botão de ligar até o
 // círculo encher. Ele reinicia, toca o somzinho e volta tudo ao normal.
 window.telaAzulAtiva = false;
+registraImprevisto('telaAzul', () => window.telaAzulAtiva);
 (() => {
   const SEGURAR = 2.2;   // segundos segurando o botão
   const layout = elPC.querySelector('.pcLayout');
@@ -63,7 +64,7 @@ window.telaAzulAtiva = false;
 
   atualizacoes.push(dt => {
     if (!telaAzulAtiva) {
-      if (!modoTutorial && minuto >= proxTelaAzul && minuto < 146 && liberado('telaAzul')) {
+      if (!modoTutorial && minuto >= proxTelaAzul && minuto < 146 && liberado('telaAzul') && podeImprevisto('telaAzul')) {
         if (Math.random() < (temItem('antivirus') ? 0.3 : 0.7)) travou(); else proxTelaAzul = minuto + 25 + Math.random() * 30;
       }
       return;

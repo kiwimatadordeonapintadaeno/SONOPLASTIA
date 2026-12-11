@@ -6,22 +6,71 @@ const DURACAO = 150;       // até 22:30 (150 min)
 // e cada noite fica um pouco mais longa (normal na noite 8, e ainda cresce um tiquinho depois)
 const fatorNoite = () => Math.min(1.2, 0.375 + (noite - 1) * 0.09);
 // os problemas vão aparecendo aos poucos com as noites
-const DESBLOQUEIO = { interferencia: 2, projetor: 2, ata: 2, disparo: 3, anuncios: 3, npcRaro: 3, janela: 1, telaAzul: 4, caos: 5 };
+// uma coisa nova de cada vez: na noite 1 só pedidos, depois entra a microfonia e lá pro fim o homem da janela;
+// [noite, minuto do relógio] = a partir de que noite (e, só na noite de estreia, a partir de que minuto)
+const DESBLOQUEIO = {
+  microfonia: [1, 40], janela: [1, 95],
+  cabo: 2, halter: [2, 30], interferencia: [2, 60], reclamao: [2, 90],
+  projetor: 3, ata: 3, disparo: [3, 60],
+  anuncios: 4, npcRaro: 4,
+  telaAzul: 5, caos: 6,
+};
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
-const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'reclamao'];
-const liberado = k => (window.modoCoop && COOP_DESLIGADO.includes(k)) ? false : noite >= (DESBLOQUEIO[k] || 1);
+const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'reclamao', 'cabo', 'halter'];
+const liberado = k => {
+  if (window.modoCoop && COOP_DESLIGADO.includes(k)) return false;
+  const d = DESBLOQUEIO[k] || 1, n = Array.isArray(d) ? d[0] : d, m = Array.isArray(d) ? d[1] : 0;
+  if (noite > n) return true;
+  return noite === n && (typeof minuto === 'undefined' || minuto >= m);
+};
+
+// ---------- Diretor: os imprevistos vêm um de cada vez, com uma folga entre eles ----------
+// (microfonia, interferência, projetor, janela, halter, Seu Manoel, tela azul, cabos, ata...)
+const IMPREVISTOS = {};
+function registraImprevisto(nome, ativo) { IMPREVISTOS[nome] = ativo; }
+let tempoReal = 0, ultimaMudancaImprevisto = -999, imprevistosAntes = '';
+const imprevistosAtivos = () => Object.keys(IMPREVISTOS).filter(k => { try { return !!IMPREVISTOS[k](); } catch (e) { return false; } });
+const maxImprevistos = () => noite >= 6 ? 2 : 1;
+const folgaImprevisto = () => noite <= 1 ? 16 : noite <= 2 ? 12 : noite <= 4 ? 8 : 5;   // segundos de verdade
+// marca a hora em que algum imprevisto começou ou acabou (a folga conta a partir daí)
+function confereImprevistos() {
+  const a = imprevistosAtivos().sort();
+  const antes = imprevistosAntes ? imprevistosAntes.split(',') : [];
+  if (a.join() !== imprevistosAntes) {
+    if (a.some(k => !antes.includes(k)) || antes.some(k => !a.includes(k))) ultimaMudancaImprevisto = tempoReal;
+    imprevistosAntes = a.join();
+  }
+}
+function podeImprevisto(nome) {
+  confereImprevistos();
+  if (modoTutorial || document.body.classList.contains('surto')) return true;   // no surto (noite do caos) é tudo junto mesmo
+  const outros = imprevistosAtivos().filter(k => k !== nome);
+  if (outros.length >= maxImprevistos()) return false;
+  return tempoReal - ultimaMudancaImprevisto >= folgaImprevisto();
+}
+// mecânica que aparece pela primeira vez: explica rapidinho (uma vez só)
+function apresenta(chave, texto) {
+  let visto = false; try { visto = localStorage.getItem('sono_novo_' + chave) === '1'; localStorage.setItem('sono_novo_' + chave, '1'); } catch (e) {}
+  if (!visto && !modoTutorial) setTimeout(() => aviso('🆕 ' + texto, false, true), 900);
+}
 // nas primeiras noites o culto é mais enxuto: alguns itens do programa ficam de fora
 const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126] };
-const puladoNaNoite = it => (PULA_PROGRAMA[noite] || []).includes(it.min);
+const puladoNaNoite = it => (PULA_PROGRAMA[noite] || []).includes(it.base != null ? it.base : it.min);
 
 let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
 let minuto = 0, paciencia = 100, combo = 0;
 let microfonia = null, proxMicrofonia = 28;
 let interferencia = null, proxInterferencia = 42;
 let proxProjetorFalha = 55;
-let proxDisparoAcidental = 64;
+let proxDisparoAcidental = 64, disparoAtivo = false;
 // leitura da ata: rara, no máximo uma vez por culto (e nem sempre aparece)
 let proxAta = Infinity, ataConcluida = false;
+registraImprevisto('microfonia', () => microfonia);
+registraImprevisto('interferencia', () => interferencia);
+registraImprevisto('projetor', () => projetorFalhando);
+registraImprevisto('disparo', () => disparoAtivo);
+registraImprevisto('ata', () => modoAta);
+registraImprevisto('npcRaro', () => typeof stalker !== 'undefined' && stalker);
 let modoAta = false;        // leitura da ata em andamento: o culto inteiro para e só a ata roda
 // anúncios da Irmã Josi: costumam vir no começo do culto, antes da ata
 let proxRecados = Infinity, recadosConcluidos = false;
@@ -129,6 +178,7 @@ function criaProgramaBase() {
 function criaPrograma() {
   const hinos = HINOS.filter(h => h.id !== 'h8').sort(() => Math.random() - .5);
   return criaProgramaBase().map(it => {
+    it.base = it.min;   // o horário original (é por ele que a noite decide o que pular)
     if (it.min) it.min += Math.floor(Math.random() * 5) - 2;
     if (it.hinoAlvo) {
       const h = hinos.pop();
@@ -136,6 +186,15 @@ function criaPrograma() {
     }
     return it;
   });
+}
+// dois pedidos do mesmo tipo ao mesmo tempo (ex.: dois do computador) amontoa: um espera o outro
+const categoriaPedido = t => ({ microfone: 'mesa', caneta: 'caneta' })[t.tipo] || 'pc';
+let ultimaChegada = -999;
+function categoriaCheia(f) {
+  if (modoTutorial) return false;
+  const max = noite >= 5 ? 2 : 1;
+  if (tarefas.filter(t => !t.feita && categoriaPedido(t) === categoriaPedido(f)).length >= max) return true;
+  return tempoReal - ultimaChegada < (noite <= 1 ? 9 : noite <= 3 ? 5 : 2);   // uma pessoa de cada vez, sem fila de gente
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
@@ -173,7 +232,7 @@ function resetarEstadoPartida() {
   microfonia = null; proxMicrofonia = 28;
   interferencia = null; proxInterferencia = 42;
   proxProjetorFalha = 55;
-  proxDisparoAcidental = 64;
+  proxDisparoAcidental = 64; disparoAtivo = false; ultimaChegada = -999; ultimaMudancaImprevisto = -999; imprevistosAntes = '';
   proxAta = sorteiaAta(); ataConcluida = false;
   proxRecados = sorteiaRecados(); recadosConcluidos = false;
   if (typeof resetaAta === 'function') resetaAta();
@@ -629,23 +688,25 @@ atualizacoes.push(dt => {
   const dtMin = dt / (SEG_POR_MIN * fatorNoite());   // minutos do relógio
   const dtPrazo = dt / SEG_POR_MIN;                  // os prazos dos pedidos seguem o tempo de verdade
   if (!modoTutorial) minuto += dtMin;
+  tempoReal += dt;
+  confereImprevistos();
 
   while (!modoTutorial && idxPrograma < PROGRAMA.length && PROGRAMA[idxPrograma].min <= minuto) {
     const it = PROGRAMA[idxPrograma++];
     if (!puladoNaNoite(it)) fila.push(it);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * (noite <= 1 ? 2 : 1); }
+  if (!modoTutorial && minuto >= proxExtra && minuto < 135) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * (noite <= 1 ? 2 : 1); }
   if (!modoTutorial && minuto >= proxRecados) {
     proxRecados = Infinity; recadosConcluidos = false;
     fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });
   }
-  if (!modoTutorial && minuto >= proxAta && liberado('ata')) {
+  if (!modoTutorial && minuto >= proxAta && liberado('ata') && podeImprevisto('ata')) {
     proxAta = Infinity; ataConcluida = false;
     if (typeof resetaAta === 'function') resetaAta();
     fila.push({ p: 'secretaria', tipo: 'ata', chave: 'LEITURA DA ATA', curto: 'LEITURA DA ATA', texto: 'LEITURA DA ATA', prazo: 12, ok: () => ataConcluida });
   }
-  if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142 && liberado('npcRaro')) {
+  if (!modoTutorial && minuto >= proxNpcRaro && minuto < 142 && liberado('npcRaro') && podeImprevisto('npcRaro')) {
     proxNpcRaro = minuto + 28 + Math.random() * 24;
     if (typeof tentarInvocarNpcRaro === 'function') tentarInvocarNpcRaro();
   }
@@ -655,9 +716,10 @@ atualizacoes.push(dt => {
   while (!pausaOracaoAtiva && vagaLivre()) {
     // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
     // o pedido espera na fila até deixar de estar cumprido
-    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()));
+    const i = fila.findIndex(f => !tarefas.some(t => !t.feita && t.pessoa === PESSOAS[f.p]) && (f.antes || !f.ok()) && !categoriaCheia(f));
     if (i < 0) break;
     const it = fila.splice(i, 1)[0];
+    ultimaChegada = tempoReal;
     criaTarefa({ prazo: 9, curto: it.chave, ...it });
     tarefas[tarefas.length - 1].muda = it.muda;
   }
@@ -696,7 +758,8 @@ atualizacoes.push(dt => {
 
   const alto = ['pulpito','mic1','mic2'].find(c => !mutados[c] && niveis[c] > 70);
   quente = alto ? quente + dt : 0;
-  if (!microfonia && (minuto >= proxMicrofonia || quente > 1)) {
+  if (!microfonia && ((minuto >= proxMicrofonia && liberado('microfonia') && podeImprevisto('microfonia')) || quente > 1)) {
+    if (!quente || quente <= 1) apresenta('microfonia', 'MICROFONIA! Aquele apito: abra a mesa de som e abaixe (ou dê MUTE) no canal que está apitando.');
     const c = alto || sorteia(['pulpito', 'mic1', 'mic2']);
     niveis[c] = 96;
     mutados[c] = false;
@@ -720,7 +783,8 @@ atualizacoes.push(dt => {
     }
   }
 
-  if (!interferencia && minuto >= proxInterferencia && liberado('interferencia')) {
+  if (!interferencia && minuto >= proxInterferencia && liberado('interferencia') && podeImprevisto('interferencia')) {
+    apresenta('interferencia', 'INTERFERÊNCIA: dê MUTE no microfone com chiado e ligue de novo.');
     const c = ['mic1', 'mic2'][Math.floor(Math.random() * 2)];
     mutados[c] = false;
     if (niveis[c] < 45) niveis[c] = 60;
@@ -746,7 +810,8 @@ atualizacoes.push(dt => {
     }
   }
 
-  if (!projetorFalhando && minuto >= proxProjetorFalha && liberado('projetor')) {
+  if (!projetorFalhando && minuto >= proxProjetorFalha && liberado('projetor') && podeImprevisto('projetor')) {
+    apresenta('projetor', 'O PROJETOR pode perder o sinal: reinicie pelo computador.');
     setFalhaProjetor(true);
     aviso('📺 O projetor perdeu o sinal! Reinicie no computador!', true);
     erroSom();
@@ -756,13 +821,14 @@ atualizacoes.push(dt => {
     perde(1.8 * dt);
   }
 
-  if (minuto >= proxDisparoAcidental && liberado('disparo')) {
+  if (disparoAtivo && tocando !== disparoAtivo) disparoAtivo = false;   // parou (ou trocou de música)
+  if (minuto >= proxDisparoAcidental && liberado('disparo') && podeImprevisto('disparo')) {
     const algumLouvorAtivo = tarefas.some(t => !t.feita && t.tipo === 'louvor');
     if (!tocando && !algumLouvorAtivo) {
       const hAleat = HINOS[Math.floor(Math.random() * HINOS.length)];
       mutados.pc = false;
       if (niveis.pc < 45) niveis.pc = 65;
-      tocaPlayback(hAleat.id, { acidental: true });
+      tocaPlayback(hAleat.id, { acidental: true }); disparoAtivo = hAleat.id;
       aviso(`⚠️ "${hAleat.titulo}" disparou sozinho no PC! Pare a música!`, true);
       erroSom();
     }
