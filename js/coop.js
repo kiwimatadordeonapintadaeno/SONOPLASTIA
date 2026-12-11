@@ -452,7 +452,9 @@
   // PC: trava o mouse (igual jogo de primeira pessoa): mexeu o mouse, mexeu a câmera; o clique usa o que está na mira
   const noPC = () => !modoMobile();
   const mouseTravado = () => document.pointerLockElement === tela3d;
-  const podeOlhar = () => estado === 'jogando' && !telaAberta && !window.reclamando;
+  const podeOlhar = () => estado === 'jogando' && !telaAberta && !window.reclamando && !document.getElementById('pauseMenu').classList.contains('aberta');
+  // configuração "inverter eixo" (só pra quem anda pela igreja)
+  const sx = () => papel === 'igreja' && inverteX ? -1 : 1, sy = () => papel === 'igreja' && inverteY ? -1 : 1;
   const travaMouse = () => { if (window.modoCoop && noPC() && podeOlhar() && !mouseTravado()) { try { const r = tela3d.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } };
   const soltaMouse = () => { if (mouseTravado()) document.exitPointerLock(); };
   const mira = document.createElement('div'); mira.id = 'miraCoop'; document.body.appendChild(mira);
@@ -468,7 +470,7 @@
   document.addEventListener('mousemove', e => {
     if (!window.modoCoop || !mouseTravado() || !podeOlhar()) return;
     if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;   // o navegador às vezes manda um pulo gigante ao travar
-    yaw -= e.movementX * 0.0026; pitch -= e.movementY * 0.0026;
+    yaw -= e.movementX * 0.0026 * sx(); pitch -= e.movementY * 0.0026 * sy();
     aplicaCamera();
   });
   // quem anda pela igreja não clica nas coisas da cabine: o "usar" é o da igreja
@@ -495,7 +497,7 @@
     arrasto.x = e.clientX; arrasto.y = e.clientY;
     arrasto.andou = Math.max(arrasto.andou, Math.hypot(e.clientX - arrasto.x0, e.clientY - arrasto.y0));
     if (!podeOlhar()) return;
-    yaw += dx * 0.0065; pitch += dy * 0.0065;
+    yaw += dx * 0.0065 * sx(); pitch += dy * 0.0065 * sy();
     aplicaCamera();
   }, true);
   const solta = e => {
@@ -777,7 +779,7 @@
 
   // ---------- pausa no online: não congela (o culto é ao vivo pros dois) ----------
   const pausaOrig = window.alternaPause;
-  if (pausaOrig) window.alternaPause = () => { if (window.modoCoop) { aviso('No online não dá pra pausar. Pra sair, use "Sair da sala" no fim.'); return; } pausaOrig(); };
+  if (pausaOrig) window.alternaPause = () => { if (window.modoCoop) { if (estado === 'jogando' && papel === 'igreja') abreConfigOnline(); else if (estado === 'jogando') aviso('No online não dá pra pausar. Pra sair, use "Sair da sala" no fim.'); return; } pausaOrig(); };
 
   // o que o coop-igreja.js usa daqui
   window.coopApi = {

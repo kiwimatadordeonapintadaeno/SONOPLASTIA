@@ -13,6 +13,17 @@ let subTelaPause = 'menu'; // 'menu' | 'config'
 let volumeGeral = 0.6;
 let tremorCamera = true;
 let efeitoCliqueMouse = true;
+// online, quem anda pela igreja: inverter os eixos da câmera (vale pro mouse e pro dedo)
+let inverteX = false, inverteY = false;
+try { inverteX = localStorage.getItem('sono_invX') === '1'; inverteY = localStorage.getItem('sono_invY') === '1'; } catch (e) {}
+let configOnline = false;   // no online a pausa não para o jogo: só abre as configurações por cima
+function abreConfigOnline() {
+  if (elPause.classList.contains('aberta')) { fechaConfigOnline(); return; }
+  configOnline = true; subTelaPause = 'config';
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
+  renderPauseConteudo(); elPause.classList.add('aberta'); bip(440, 0.05, 0.09, 'sine');
+}
+function fechaConfigOnline() { configOnline = false; elPause.classList.remove('aberta'); bip(660, 0.05, 0.09, 'sine'); }
 
 function aplicaVolumeMaster() {
   if (typeof master !== 'undefined' && master) {
@@ -61,7 +72,16 @@ function renderPauseConteudo() {
         <span><span class="soPC">🖱️ Efeito ao clicar com o mouse</span><span class="soMobile">👆 Efeito ao tocar na tela</span></span>
         <button class="btnMute ${efeitoCliqueMouse ? 'ativo' : 'mutado'}" id="cfgCliqueBtn">${efeitoCliqueMouse ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
-      <button class="menuBtn" data-voltar-pause style="margin-top:6px">← Voltar ao Pause</button>
+      ${window.ehAndarilho && ehAndarilho() ? `
+      <div class="cfgLinha">
+        <span>↔️ Inverter eixo X <small>(olhar pros lados)</small></span>
+        <button class="btnMute ${inverteX ? 'ativo' : 'neutro'}" id="cfgInvX">${inverteX ? 'INVERTIDO' : 'NORMAL'}</button>
+      </div>
+      <div class="cfgLinha">
+        <span>↕️ Inverter eixo Y <small>(olhar pra cima e pra baixo)</small></span>
+        <button class="btnMute ${inverteY ? 'ativo' : 'neutro'}" id="cfgInvY">${inverteY ? 'INVERTIDO' : 'NORMAL'}</button>
+      </div>` : ''}
+      <button class="menuBtn" data-voltar-pause style="margin-top:6px">${configOnline ? '▶ Voltar ao jogo' : '← Voltar ao Pause'}</button>
     `;
   }
 }
@@ -90,6 +110,7 @@ btnPauseHud.addEventListener('click', () => {
 });
 
 elPause.addEventListener('click', e => {
+  if (configOnline && (e.target === elPause || 'continuar' in (e.target.dataset || {}) || 'voltarPause' in (e.target.dataset || {}))) { fechaConfigOnline(); return; }
   if (e.target === elPause) {
     if (estado === 'pausado') alternaPause();
     return;
@@ -124,6 +145,11 @@ elPause.addEventListener('click', e => {
     if (typeof saiTutorial === 'function') saiTutorial();
     if (typeof atualizaMenu === 'function') atualizaMenu();
     atualizaSetas();
+  } else if (b.id === 'cfgInvX' || b.id === 'cfgInvY') {
+    if (b.id === 'cfgInvX') inverteX = !inverteX; else inverteY = !inverteY;
+    try { localStorage.setItem('sono_invX', inverteX ? '1' : '0'); localStorage.setItem('sono_invY', inverteY ? '1' : '0'); } catch (e) {}
+    bip(b.id === 'cfgInvX' ? (inverteX ? 720 : 400) : (inverteY ? 720 : 400), 0.05, 0.09, 'sine');
+    renderPauseConteudo();
   } else if (b.id === 'cfgTremorBtn') {
     tremorCamera = !tremorCamera;
     bip(tremorCamera ? 720 : 400, 0.05, 0.09, 'sine');
