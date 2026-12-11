@@ -25,7 +25,7 @@
     if (mics.some((m, i) => (m.bateria <= 8 || m.temPilha === false) && !mutados['mic' + (i + 1)])) l.push(['receptor', '🔋']);
     // pedidos de quem já chegou na cabine: aponta onde se resolve
     for (const t of tarefas) {
-      if (t.feita || !t.npc || !t.npc.chegou) continue;
+      if (t.feita || !t.npc || !t.npc.chegou || !naVez(t.npc) || t.falso) continue;   // só quem está na vez
       if (t.tipo === 'caneta') l.push(['estojo', '✏️']);
       else if (categoriaPedido(t) === 'mesa') l.push(['mixer', '🎤']);
       else l.push(['monitor', '🖥️']);

@@ -207,7 +207,7 @@ function marcaPedidosPC() {
   // (no carregamento, jogo.js ainda não rodou e "tarefas" ainda não é a lista)
   if (typeof categoriaPC === 'function' && Array.isArray(tarefas)) {
     tarefas.forEach(t => {
-      if (t.feita || !t.npc || !t.npc.chegou) return;
+      if (t.feita || !t.npc || !t.npc.chegou || !naVez(t.npc) || t.falso) return;   // só o pedido de quem está na vez
       const cat = categoriaPC(t);
       if (!cat) return;
       pedidos.add(t.hinoAlvo || t.telao);

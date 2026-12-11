@@ -85,22 +85,21 @@
   const escuro = document.createElement('div'); escuro.id = 'blecaute'; document.body.appendChild(escuro);
   let tBlec = 40, blec = 0, piscando = 0, lx = innerWidth / 2, ly = innerHeight / 2;
   const moveLanterna = (x, y) => { lx = x; ly = y; escuro.style.setProperty('--lx', x + 'px'); escuro.style.setProperty('--ly', y + 'px'); };
-  addEventListener('pointermove', e => moveLanterna(e.clientX, e.clientY), { passive: true });
-  addEventListener('pointerdown', e => moveLanterna(e.clientX, e.clientY), { passive: true });
+  // a lanterna fica sempre no meio da tela (as bordas é que ficam no escuro)
   const blecLiberado = () => noite >= 5 || maldicao('luz');
   const proxBlecaute = () => (38 + Math.random() * 30) / (noite >= 7 ? 1.5 : 1) / (maldicao('luz') ? 1.6 : 1) / (retaFinal() ? 2.2 : 1);
   function comecaBlecaute() {
     piscando = 0.9;
     document.body.classList.add('piscaLuz');
-    apresenta('blecaute', 'BLECAUTE! A luz caiu: use a LANTERNA (mexa o mouse ou toque na tela) pra enxergar até a luz voltar.');
+    apresenta('blecaute', 'BLECAUTE! A luz caiu: só dá pra ver o meio da tela até a luz voltar.');
   }
   function apaga() {
     document.body.classList.remove('piscaLuz');
     blec = noite >= 7 ? 10 : 8;
-    if (!modoMobile()) moveLanterna(lx, ly); else moveLanterna(innerWidth / 2, innerHeight * 0.55);
+    moveLanterna(innerWidth / 2, innerHeight * 0.5);
     escuro.classList.add('on');
     try { bip(70, 0.35, 0.3, 'square'); bip(45, 0.5, 0.25, 'sawtooth'); } catch (e) {}
-    aviso('🌑 A luz caiu! Use a lanterna...', true);
+    aviso('🌑 A luz caiu!', true);
   }
   function acende() {
     blec = 0; escuro.classList.remove('on');
