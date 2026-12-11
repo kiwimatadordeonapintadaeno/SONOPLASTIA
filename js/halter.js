@@ -56,7 +56,7 @@ registraImprevisto('halter', () => halterAtivo);
     marombeiro.visible = true;
     diz('E aí, frango! 😏');
     bip(110, 0.18, 0.2, 'sawtooth'); setTimeout(() => bip(165, 0.16, 0.2, 'sawtooth'), 160);
-    if (souEu && passos !== 0) aviso('💪 Tem um marombeiro atrás da mesa de som! Vire pro meio!', true);
+    if (souEu && passos !== 0) aviso('💪 O Alessandro tá atrás da mesa de som! Vire pro meio!', true);
     desenhaPeso();
   };
   function acaba(venceu) {
@@ -71,7 +71,7 @@ registraImprevisto('halter', () => halterAtivo);
     } else {
       diz('Fraco... muito fraco. 😏', 2.2);
       if (souEu) erroSom();
-      if (conta) { combo = 0; perde(9, 'O marombeiro te humilhou! Faltaram repetições.'); }
+      if (conta) { combo = 0; perde(9, 'O Alessandro te humilhou! Faltaram repetições.'); }
     }
   }
   window.acabaHalter = acaba;
@@ -147,7 +147,7 @@ registraImprevisto('halter', () => halterAtivo);
       _p.set(marombeiro.position.x, marombeiro.position.y + 1.72, marombeiro.position.z);
       const p = naTela(_p);
       balao.style.left = p.x + 'px'; balao.style.top = p.y + 'px';
-      const html = `<b>Irmão Marombeiro</b>${fala}`;
+      const html = `<b>Alessandro</b>${fala}`;
       if (balao.innerHTML !== html) balao.innerHTML = html;
     }
   });

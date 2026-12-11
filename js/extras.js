@@ -80,7 +80,7 @@ atualizacoes.push(dt => {
   if (estado !== 'jogando') return;
   if (minuto >= proxPausaOracao) { iniciaPausaOracao(); return; }
   if (!halterAtivo && minuto >= proxHalter && liberado('halter') && podeImprevisto('halter')) {
-    apresenta('halter', 'Um marombeiro apareceu atrás da mesa! Olhe pra frente e acompanhe ele.');
+    apresenta('halter', 'O Alessandro apareceu atrás da mesa! Olhe pra frente e acompanhe ele.');
     iniciaDesafioHalter();
     proxHalter = minuto + 18 + Math.random() * 22;
   }
