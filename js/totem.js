@@ -172,7 +172,7 @@
     // 3) volta o jogo
     setTimeout(() => {
       limpaProblemas();
-      paciencia = Math.max(paciencia, 50);
+      paciencia = Math.max(paciencia, noite >= 7 ? 25 : 50);   // na noite 7 ele volta fraquinho
       estado = 'jogando';
       try { atualizaSetas(); } catch (e) {}
       try { disparaPopup('🏆 TOTEM! Você voltou!'); } catch (e) {}

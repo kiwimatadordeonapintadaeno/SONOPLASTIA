@@ -37,6 +37,7 @@
     noite = 1; sequencia = 0; compras = {}; equipados = []; moedas = 0; noiteMax = 1;
     salvaLoja(); salvaSequencia();
     salvaNoite();
+    if (window._maldicoes) _maldicoes.zera();
     atualizaMenu();
     const mm = document.getElementById('menuMoedas'); if (mm) mm.textContent = 0;
     aviso('Tudo zerado: você volta pra noite 1, sem melhorias.');

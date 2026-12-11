@@ -63,7 +63,10 @@
 
   // ---------- estado ----------
   let pos = 0, tVoz = 0, ativo = false, fase = 'fora', t = 0, tFala = 0, idx = 0, txt = '', tLetra = 0, boca = 0;
-  let proxVisita = 42 + Math.random() * 25;
+  // noite 7: ele vem mais cedo e volta de novo (o Anti-Manoel só salva uma vez)
+  const primeiraVisita = () => noite >= 7 ? 28 + Math.random() * 12 : 42 + Math.random() * 25;
+  const intervaloVisita = () => (noite >= 7 ? 26 + Math.random() * 12 : 45 + Math.random() * 30) * (window.maldicao && maldicao('manoel') ? 0.6 : 1);
+  let proxVisita = primeiraVisita(), antiUsado = false;
   let voo = null;   // anti-Manoel: dados do voo dele girando pra longe
   window.reclamando = false;
   registraImprevisto('reclamao', () => window.reclamando);
@@ -74,12 +77,13 @@
   const convidado = () => window.modoCoop && window.souConvidado;
   const preso = () => !(window.ehAndarilho && ehAndarilho());   // quem anda pela igreja não fica preso nele
   function chega(antiRede) {
-    anti = antiRede != null ? !!antiRede : temItem('antiManoel');
+    anti = antiRede != null ? !!antiRede : temItem('antiManoel') && !(noite >= 7 && antiUsado);
+    if (anti && noite >= 7) antiUsado = true;
     ativo = true; window.reclamando = true; fase = 'entrando'; t = 0; tFala = 0; idx = Math.floor(Math.random() * 3); txt = ''; tLetra = 0; pos = 0;
     if (preso()) { try { fechaTelas(); } catch (e) {} passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {} }
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;
     balao.textContent = ''; balao.style.maxWidth = '230px';
-    if (!convidado()) aviso(anti ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
+    if (!convidado()) aviso(anti ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : temItem('antiManoel') ? '😩 O Seu Manoel VOLTOU... e o Anti-Manoel já foi usado hoje!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', !anti && temItem('antiManoel'), !(!anti && temItem('antiManoel')));
     if (window.modoCoop && !convidado() && window.coopApi) coopApi.manda({ t: 'manoel', anti });
   }
   function vaiEmbora() {
@@ -88,7 +92,7 @@
   }
   function some() {
     ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false;
-    proxVisita = minuto + 45 + Math.random() * 30;
+    proxVisita = minuto + intervaloVisita();
     try { atualizaSetas(); } catch (e) {}
   }
 
@@ -195,7 +199,7 @@
     zera();
     ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel');
     logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1);
-    proxVisita = 42 + Math.random() * 25;
+    proxVisita = primeiraVisita(); antiUsado = false;
   };
   const fimOrig = fim;
   fim = v => { logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); if (ativo) { ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); } fimOrig(v); };

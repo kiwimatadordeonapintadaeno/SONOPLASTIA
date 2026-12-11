@@ -41,6 +41,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
     aoMudarPC();
   }
   window.forcaTelaAzul = travou;
+  window._telaAzulVoltou = () => voltou();   // pra testes
   function voltou() {
     telaAzulAtiva = false; segurando = false; carga = 0;
     tela.classList.remove('visivel', 'reiniciando');

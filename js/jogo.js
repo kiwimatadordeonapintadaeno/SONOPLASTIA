@@ -23,7 +23,7 @@ const DESBLOQUEIO = {
 const RITMO_NOITE = {
   //          1     2     3     4     5     6     7
   ritmo:   [0, 1,    1.06, 1.15, 1.26, 1.38, 1.52, 1.8],
-  maxImp:  [0, 1,    1,    1,    1,    1,    2,    3],
+  maxImp:  [0, 1,    1,    1,    2,    2,    2,    3],   // problemas grandes ao mesmo tempo
   folga:   [0, 18,   14,   11,   9,    7,    5,    2],     // segundos de verdade entre um imprevisto e outro
   cdImp:   [0, 1.6,  1.35, 1.2,  1.1,  1,    0.9,  0.6],   // multiplica o intervalo dos imprevistos
   extra:   [0, 2.2,  1.6,  1.3,  1.15, 1,    0.9,  0.65],  // multiplica o intervalo dos pedidos extras
@@ -127,6 +127,8 @@ const PESSOAS = {
   tia:       { nome: 'Tia Rute (infantil)', camisa: 0xf472b6, saia: true, cabelo: 0xb8893a, pele: 0xe0ac80 },
   // baixinha que pede a leitura da ata
   // na foto ela é achatada um pouco pra ficar baixinha
+  // noite 6+: a criança que pede PEGADINHA (não é pra obedecer)
+  crianca:   { nome: 'Pedrinho (criança)', camisa: 0x22c55e, baixinha: true, pele: 0xd9a06f, cabelo: 0x3b2414 },
   secretaria: { nome: 'Bia (secretária)', foto: 'bia', altFoto: 1.32, largFoto: 1.6 * PROP_HOMEM.bia },
 };
 
@@ -217,6 +219,13 @@ function categoriaCheia(f) {
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
+  if (noite >= 5 && !window.modoCoop && Math.random() < 0.35) {
+    // pedido duplo: duas coisas de uma vez (o hino E o microfone)
+    const h = sorteia(HINOS.filter(x => x.id !== 'h8' && x.id !== tocando));
+    const ch = `${h.titulo} + MIC 2`;
+    return { extra: true, p: 'cantora', tipo: 'louvor', hinoAlvo: h.id, chave: ch, curto: ch, texto: ch, prazo: 11,
+      ok: () => hinoOk(h.id)() && canalAtivo('mic2') && mics[1].bateria > 0 };
+  }
   return { extra: true, ...sorteia([
     { p: 'diaconisa', tipo: 'abertura', telao: s[0], chave: s[1], curto: s[1], texto: s[1], ok: () => telaoAtual === s[0] && !projetorFalhando },
     { p: 'diacono', tipo: 'video', telao: v.id, chave: v.titulo.slice(7), curto: v.titulo.slice(7), texto: v.titulo.slice(7), ok: () => telaoAtual === v.id && !projetorFalhando },
@@ -464,6 +473,7 @@ const TAG_NOMES = {
   video: 'Vídeo',
   emergencia: 'Urgente',
   pilha: 'Pilha',
+  falso: 'Criança',
 };
 
 function atualizaHUD() {
@@ -719,7 +729,7 @@ atualizacoes.push(dt => {
     if (!puladoNaNoite(it)) fila.push(it);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < 135 && !noite1Calma()) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * rn('extra'); }
+  if (!modoTutorial && minuto >= proxExtra && minuto < (window.retaFinal && retaFinal() ? 146 : 135) && !noite1Calma()) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * rn('extra'); }
   if (!modoTutorial && minuto >= proxRecados) {
     proxRecados = Infinity; recadosConcluidos = false;
     fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });
@@ -744,13 +754,43 @@ atualizacoes.push(dt => {
     const it = fila.splice(i, 1)[0];
     ultimaChegada = tempoReal;
     criaTarefa({ prazo: 9, curto: it.chave, ...it });
-    tarefas[tarefas.length - 1].muda = it.muda;
+    const nova = tarefas[tarefas.length - 1];
+    nova.muda = it.muda; nova.falso = it.falso; nova.armadilha = it.armadilha;
+    if (it.falso) apresenta('crianca', 'CRIANÇA na fila! O que ela pede é PEGADINHA: NÃO obedeça e espere ela desistir.');
   }
 
   for (const t of tarefas) {
     if (t.feita) continue;
     const vez = naVez(t.npc);   // na fila, só quem está na frente fala
     if (t.npc.chegou && vez && passos === 0 && !telaAberta && Math.abs(alvo - atual) < 0.05) t.visto = true;
+    // criança da pegadinha: se você fizer o que ela pede, perde; se deixar ela desistir, ganha
+    if (t.falso) {
+      if (t.npc.chegou && vez) {
+        if (t.armadilha && t.armadilha()) {
+          t.feita = true; combo = 0; stats.errosTotais++;
+          perde(10, 'Era PEGADINHA da criança! 😜'); erroSom();
+          dispensaNPC(t.npc, 'HAHAHA! Caiu! 😜');
+          continue;
+        }
+        t.prazo -= dtPrazo * ritmo();
+        if (t.prazo <= 0) {
+          t.feita = true; combo++; ganha(3); okSom();
+          disparaPopup('NÃO CAIU NA PEGADINHA! 👍');
+          dispensaNPC(t.npc, 'Ahh... não caiu. 😒');
+        }
+      }
+      continue;
+    }
+    // noite 4+: quem espera na fila também vai perdendo a paciência
+    // (só quem está logo atrás do primeiro, e não conta enquanto você está preso em outra coisa)
+    const preso = window.reclamando || modoAta || pausaOracaoAtiva || (typeof halterAtivo !== 'undefined' && halterAtivo) || (vagas[0].npc && vagas[0].npc.tarefa && vagas[0].npc.tarefa.falso);
+    if (t.npc.chegou && t.npc.vaga === vagas[1] && noite >= 4 && !modoTutorial && !window.modoCoop && !preso) {
+      t.espera = (t.espera || 0) + dt;
+      if (t.espera > 25) {
+        perde((noite >= 7 ? 0.25 : 0.15) * dt);
+        if (tempoReal - (window._avisoFila || -99) > 25) { window._avisoFila = tempoReal; aviso('😤 A fila tá ficando impaciente! Atenda logo o da frente.', true); }
+      }
+    }
     // só conta depois que a pessoa chegou na cabine (e é a vez dela)
     if (t.npc.chegou && vez && t.ok()) {
       t.feita = true;
