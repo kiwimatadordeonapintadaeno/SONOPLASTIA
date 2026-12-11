@@ -69,6 +69,7 @@
   if (typeof resetarEstadoPartida === 'function') {
     const zera = resetarEstadoPartida;
     resetarEstadoPartida = () => { zera(); limpaAndantes(); proxAndante = 4; };
+    (window.limpezas = window.limpezas || []).push(() => { limpaAndantes(); proxAndante = 3; });
   }
   atualizacoes.push(dt => {
     proxAndante -= dt;

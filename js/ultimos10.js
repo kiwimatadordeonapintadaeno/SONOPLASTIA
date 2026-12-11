@@ -1,36 +1,97 @@
 // ================= ÚLTIMOS 10 MINUTOS =================
-// Aparece o aviso grande, o jogo PARA e fica tudo preto e branco. Quando o texto sai, volta ao normal
-// e só então a dificuldade aumenta (o relógio fica vermelho até o fim).
+// 1) aviso grande: o jogo PARA e fica tudo preto e branco
+// 2) por trás do aviso some tudo: problemas, pessoas, pedidos
+// 3) o aviso sai, a igreja fica vazia e em silêncio por um instante
+// 4) BUM grave com eco, e começa o caos (tudo mais rápido, relógio vermelho até o fim)
 (() => {
   const tx = document.createElement('div'); tx.id = 'ult10Txt'; tx.innerHTML = '<b>ÚLTIMOS 10 MINUTOS!</b><small>vai esquentar…</small>';
   document.body.appendChild(tx);
-  let avisou = false, parado = 0, t0 = 0;
-  const DUR = 2600;
-  function solta() {   // descongela o jogo
-    if (!parado) return;
-    clearTimeout(parado); parado = 0; document.body.classList.remove('ult10Para');
-    if (window.escalaTempo === 0) window.escalaTempo = 1;
-    // o tempo parado não conta como demora pra atender
+  const flash = document.createElement('div'); flash.id = 'ult10Flash'; document.body.appendChild(flash);
+  let avisou = false, t0 = 0, timers = [];
+  const depois = (ms, f) => timers.push(setTimeout(f, ms));
+  const T_LIMPA = 1200, T_TEXTO = 2600, T_BUM = 3900;
+
+  function limpaTudo() {
+    const tenta = f => { try { f(); } catch (e) {} };
+    tenta(() => { pausaOracaoAtiva = false; pausaOracaoRestante = 0; proxPausaOracao = DURACAO + 99; document.getElementById('pausaOracao').classList.remove('visivel'); });
+    tenta(() => { pedidoCanetaNPC = null; });
+    tenta(() => paraPlayback(true));
+    tenta(() => { disparoAtivo = false; });
+    tenta(() => { microfonia = null; microfoniaSom(false); interferencia = null; interferenciaSom(false); });
+    tenta(() => { if (projetorFalhando) setFalhaProjetor(false); });
+    tenta(() => { if (window._janelaRede && window._janelaRede.some) window._janelaRede.some(6); });
+    tenta(() => limpaStalker());
+    tenta(() => fechaTodosAnuncios());
+    tenta(() => document.body.classList.remove('modo67'));
+    tenta(() => { if (modoAta) { resetaAta(); } ataConcluida = true; proxAta = Infinity; });
+    (window.limpezas || []).forEach(tenta);
+    // todo mundo some: pessoas, fila e pedidos
+    tenta(() => { while (npcs.length) tiraNPC(npcs[npcs.length - 1]); vagas.forEach(v => { v.npc = null; }); });
+    tenta(() => { tarefas.length = 0; fila.length = 0; });
+    tenta(() => fechaTelas());
+    tenta(() => atualizaSetas());
+  }
+  function impacto() {
+    try {
+      const c = ctxAudio, t = c.currentTime;
+      // eco: o som volta algumas vezes, cada vez mais baixo e abafado
+      const eco = c.createDelay(1.5), volta = c.createGain(), abafa = c.createBiquadFilter(), saida = c.createGain();
+      eco.delayTime.value = 0.32; volta.gain.value = 0.5; abafa.type = 'lowpass'; abafa.frequency.value = 900;
+      eco.connect(abafa); abafa.connect(volta); volta.connect(eco); abafa.connect(saida);
+      saida.gain.value = 0.8; saida.connect(c.destination);
+      const toca = no => { no.connect(c.destination); no.connect(eco); };
+      // pancada grave
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.1);
+      g.gain.setValueAtTime(1.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+      o.connect(g); toca(g); o.start(t); o.stop(t + 1.5);
+      const o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(55, t); o2.frequency.exponentialRampToValueAtTime(22, t + 0.9);
+      g2.gain.setValueAtTime(0.9, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      o2.connect(g2); toca(g2); o2.start(t); o2.stop(t + 1.2);
+      // estalo do impacto (ruído)
+      const n = c.createBuffer(1, c.sampleRate * 0.4, c.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const r = c.createBufferSource(), fr = c.createBiquadFilter(), gr = c.createGain();
+      r.buffer = n; fr.type = 'lowpass'; fr.frequency.value = 520; gr.gain.value = 1.1;
+      r.connect(fr); fr.connect(gr); toca(gr); r.start(t);
+      setTimeout(() => { try { saida.disconnect(); volta.disconnect(); } catch (e) {} }, 5000);
+    } catch (e) {}
+    if (typeof shakeCamera === 'function') shakeCamera(0.8);
+    if (navigator.vibrate) navigator.vibrate([120, 60, 220]);
+    flash.className = ''; void flash.offsetWidth; flash.className = 'on';
+  }
+  function comecaCaos() {
+    window._ult10On = true;   // agora tudo esquenta (ver ULTIMOS10 em jogo.js)
+    document.body.classList.add('ult10');
+    try {
+      proxMicrofonia = minuto + 0.4; proxInterferencia = minuto + 1.1; proxProjetorFalha = minuto + 1.8;
+      proxExtra = minuto; ultimaMudancaImprevisto = -999;
+    } catch (e) {}
+  }
+  function solta() {   // descongela (e o tempo parado não conta como demora pra atender)
+    if (estado === 'ult10') estado = 'jogando';
+    document.body.classList.remove('ult10Para');
     const pausa = performance.now() - t0;
     try { tarefas.forEach(t => { if (t.criadaEm) t.criadaEm += pausa; }); } catch (e) {}
   }
-  function apaga() {
-    solta();
-    document.body.classList.remove('ult10');
-    tx.className = ''; window._ult10On = false;
+  function cancela() {
+    const tinha = timers.length > 0;
+    timers.forEach(clearTimeout); timers = [];
+    if (tinha && estado === 'ult10') estado = 'jogando';
+    document.body.classList.remove('ult10Para');
+    tx.className = '';
   }
+  function apaga() { cancela(); document.body.classList.remove('ult10'); window._ult10On = false; flash.className = ''; }
   function mostra() {
     avisou = true; t0 = performance.now();
     tx.className = 'entra'; document.body.classList.add('ult10Para');   // nada junto: só o aviso
-    window.escalaTempo = 0;   // tudo para
+    estado = 'ult10';   // tudo para (nenhuma atualização do jogo roda, nada aparece de novo)
     try { explosaoSom(); bip(98, 0.7, 0.22, 'sawtooth'); setTimeout(() => bip(73, 0.9, 0.22, 'sawtooth'), 380); } catch (e) {}
-    parado = setTimeout(() => {
-      solta();
-      tx.className = 'sai';
-      window._ult10On = true;   // agora sim: começa a esquentar
-      document.body.classList.add('ult10');
-      setTimeout(() => { if (tx.className === 'sai') tx.className = ''; }, 600);
-    }, DUR);
+    depois(T_LIMPA, limpaTudo);
+    depois(T_TEXTO, () => { tx.className = 'sai'; document.body.classList.remove('ult10Para'); });
+    depois(T_TEXTO + 600, () => { if (tx.className === 'sai') tx.className = ''; });
+    depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });
   }
   atualizacoes.push(() => {
     if (!avisou && !modoTutorial && minuto >= DURACAO - 10 && minuto < DURACAO) mostra();
@@ -38,6 +99,6 @@
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => { zera(); avisou = false; apaga(); };
   const acaba = fim;
-  fim = venceu => { solta(); tx.className = ''; acaba(venceu); };
-  window._ult10 = { mostra, apaga };
+  fim = venceu => { cancela(); acaba(venceu); };
+  window._ult10 = { mostra, apaga, limpaTudo, impacto };
 })();

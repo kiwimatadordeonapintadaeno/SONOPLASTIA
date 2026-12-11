@@ -94,4 +94,5 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
     tela.classList.remove('visivel', 'reiniciando');
     proxTelaAzul = 38 + Math.random() * 45;
   };
+  (window.limpezas = window.limpezas || []).push(() => { telaAzulAtiva = false; carga = 0; reiniciando = 0; segurando = false; tela.classList.remove('visivel', 'reiniciando'); });
 })();

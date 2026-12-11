@@ -155,4 +155,5 @@ registraImprevisto('halter', () => halterAtivo);
 
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => { zera(); resetaHalter(); };
+  (window.limpezas = window.limpezas || []).push(() => resetaHalter());   // ÚLTIMOS 10 MINUTOS: some tudo
 })();

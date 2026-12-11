@@ -194,6 +194,7 @@
     }
   });
 
+  (window.limpezas = window.limpezas || []).push(() => { if (!ativo) return; ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); proxVisita = minuto + intervaloVisita(); });
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => {
     zera();

@@ -235,6 +235,7 @@ let embaixoDaMesa = false;
   // ---------- recomeço / fim ----------
   const resetOrig = resetarEstadoPartida;
   resetarEstadoPartida = (...a) => { caboProblema = null; sobe(true); btn.classList.remove('visivel'); proxCabo = 22 + Math.random() * 20; return resetOrig(...a); };
+  (window.limpezas = window.limpezas || []).push(() => { caboProblema = null; sobe(true); btn.classList.remove('visivel'); });
   const fimOrig = fim;
   fim = (...a) => { const r = fimOrig(...a); caboProblema = null; sobe(true); btn.classList.remove('visivel'); return r; };
 

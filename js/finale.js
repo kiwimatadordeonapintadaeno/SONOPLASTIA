@@ -189,6 +189,7 @@
     saiReta(); acende(); piscando = 0; document.body.classList.remove('piscaLuz');
     olhando = 0; anc.classList.remove('on');
   }
+  (window.limpezas = window.limpezas || []).push(() => { limpa(); tBlec = Math.max(tBlec, 8); });
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = function () {
     const r = zera.apply(this, arguments);

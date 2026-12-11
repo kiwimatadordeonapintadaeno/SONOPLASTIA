@@ -169,4 +169,5 @@ window.modoRecados = false;
 
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => { zera(); sai(); st.fase = 'off'; calaBoca(); };
+  (window.limpezas = window.limpezas || []).push(() => { if (st.fase !== 'off') { sai(); st.fase = 'off'; calaBoca(); } });
 })();
