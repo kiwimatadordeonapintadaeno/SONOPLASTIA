@@ -4,7 +4,7 @@ const TEMPO_EXPLODIR = 10;   // segundos depois de 100% até explodir
 
 // prateleira com o carregador ligado na tomada
 box(0.32, 0.04, 1.35, 0xdedad2, 1.7, 0.98, 0.2, dir);
-box(0.2, 0.08, 0.8, 0x2a2a2d, 1.68, 1.04, 0.5, dir);
+const corpoCarregador = box(0.2, 0.08, 0.8, 0x2a2a2d, 1.68, 1.04, 0.5, dir);   // o carregador (ganha contorno)
 
 const slots = [0.25, 0.5, 0.75].map((z, i) => {
   box(0.1, 0.02, 0.09, 0x111111, 1.68, 1.085, z, dir);                    // encaixe

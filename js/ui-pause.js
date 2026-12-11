@@ -72,6 +72,10 @@ function renderPauseConteudo() {
         <span><span class="soPC">🖱️ Efeito ao clicar com o mouse</span><span class="soMobile">👆 Efeito ao tocar na tela</span></span>
         <button class="btnMute ${efeitoCliqueMouse ? 'ativo' : 'mutado'}" id="cfgCliqueBtn">${efeitoCliqueMouse ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
+      <div class="cfgLinha">
+        <span>⬜ Contorno nos objetos</span>
+        <button class="btnMute ${window.contornoObjetos && contornoObjetos() ? 'ativo' : 'mutado'}" id="cfgContornoBtn">${window.contornoObjetos && contornoObjetos() ? 'LIGADO' : 'DESLIGADO'}</button>
+      </div>
       ${window.ehAndarilho && ehAndarilho() ? `
       <div class="cfgLinha">
         <span>↔️ Inverter eixo X <small>(olhar pros lados)</small></span>
@@ -157,6 +161,10 @@ elPause.addEventListener('click', e => {
   } else if (b.id === 'cfgCliqueBtn') {
     efeitoCliqueMouse = !efeitoCliqueMouse;
     bip(efeitoCliqueMouse ? 720 : 400, 0.05, 0.09, 'sine');
+    renderPauseConteudo();
+  } else if (b.id === 'cfgContornoBtn' && window.contornoObjetos) {
+    const v = contornoObjetos(!contornoObjetos());
+    bip(v ? 720 : 400, 0.05, 0.09, 'sine');
     renderPauseConteudo();
   }
 });

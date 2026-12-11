@@ -245,6 +245,11 @@ function atualizaPCUI() {
 
   const main = document.getElementById('pcConteudoAba');
   if (!main) return;
+  // a aba é redesenhada a cada clique: guarda a rolagem pra lista não "pular" pro topo (no celular dava pra ver)
+  const mesmaAba = main.dataset.aba === abaPC;
+  const rolMain = main.scrollTop, listaAntes = main.querySelector('.lista'), rolLista = listaAntes ? listaAntes.scrollTop : 0;
+  const janelaPC = main.closest('.janela'), rolJanela = janelaPC ? janelaPC.scrollTop : 0;
+  main.dataset.aba = abaPC;
   main.className = 'pcMain aba-' + abaPC;
 
   if (abaPC === 'musicas') {
@@ -294,6 +299,11 @@ function atualizaPCUI() {
           </button>`).join('')}
       </div>
     `;
+  }
+  if (mesmaAba) {
+    main.scrollTop = rolMain;
+    const l = main.querySelector('.lista'); if (l) l.scrollTop = rolLista;
+    if (janelaPC) janelaPC.scrollTop = rolJanela;
   }
   marcaPedidosPC();
 }
