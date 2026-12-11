@@ -11,7 +11,7 @@
   let meuId = ls('sono_id');
   if (!meuId) { meuId = Math.random().toString(36).slice(2, 12); ls('sono_id', meuId); }
   const meuNick = () => ls('sono_nick') || '';
-  const meuRecorde = () => +ls('sono_rec') || 0;
+  const meuRecorde = () => +ls('sono_recInf') || 0;
   const melhorNoite = () => Math.max(+ls('sono_noiteMax') || 1, +ls('sono_n_noiteMax') || 1);
 
   // nick: 3 a 16 letras, números, espaço, _ ou -

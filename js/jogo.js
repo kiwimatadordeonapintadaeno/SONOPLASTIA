@@ -30,7 +30,11 @@ const RITMO_NOITE = {
   gap:     [0, 6,    7,    5,    4,    3,    2,    1],     // segundos entre uma pessoa chegar e a próxima
   porTipo: [0, 1,    1,    1,    1,    2,    2,    3],     // pedidos do mesmo tipo ao mesmo tempo
 };
-const rn = k => RITMO_NOITE[k][Math.max(1, Math.min(7, noite))];
+// ÚLTIMOS 10 MINUTOS (22:20 em diante): tudo esquenta
+const ULTIMOS10 = { ritmo: v => v * 1.25, maxImp: v => v + 1, folga: v => v * 0.45, cdImp: v => v * 0.65, extra: v => v * 0.6, gap: v => v * 0.55, porTipo: v => v };
+// só começa a esquentar depois que o aviso "ÚLTIMOS 10 MINUTOS!" sai da tela (window._ult10On)
+const ultimosDez = () => !modoTutorial && !!window._ult10On && typeof minuto !== 'undefined' && estado === 'jogando' && minuto >= DURACAO - 10;
+const rn = k => { const v = RITMO_NOITE[k][Math.max(1, Math.min(7, noite))]; return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
@@ -740,7 +744,7 @@ atualizacoes.push(dt => {
     if (!puladoNaNoite(it)) fila.push(it);
   }
 
-  if (!modoTutorial && minuto >= proxExtra && minuto < (window.retaFinal && retaFinal() ? 146 : 135) && !noite1Calma()) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * rn('extra'); }
+  if (!modoTutorial && minuto >= proxExtra && minuto < ((window.retaFinal && retaFinal()) || ultimosDez() ? 146 : 135) && !noite1Calma()) { if (fila.filter(f => f.extra).length < 2) fila.push(pedidoExtra()); proxExtra = minuto + (8 - 4 * minuto / 150 + Math.random() * 3) / ritmo() / pressa / fatorNoite() * rn('extra'); }
   if (!modoTutorial && minuto >= proxRecados) {
     proxRecados = Infinity; recadosConcluidos = false;
     fila.push({ p: 'anunciadora', tipo: 'recados', chave: 'ANÚNCIOS', curto: 'ANÚNCIOS', texto: 'ANÚNCIOS', prazo: 99, ok: () => recadosConcluidos });

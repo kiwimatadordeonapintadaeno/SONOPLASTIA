@@ -36,7 +36,7 @@ let embaixoDaMesa = false;
   document.body.appendChild(btn);
   const painel = document.createElement('div');
   painel.id = 'cabos'; painel.className = 'telaCabos';
-  painel.innerHTML = `<div class="cabosTopo"><b>🔌 Ligue cada cabo na entrada da mesma cor</b><span id="cabosCanal"></span></div>
+  painel.innerHTML = `<div class="cabosTopo"><b>🔌 Ligue cada cabo na entrada da mesma cor</b><em id="cabosConta"></em><span id="cabosCanal"></span></div>
     <svg id="cabosSvg" viewBox="0 0 600 330"></svg>
     <div class="cabosRodape"><span id="cabosMsg">Arraste a ponta do cabo até a entrada certa.</span><button id="cabosSobe">⬆ Subir</button></div>`;
   document.body.appendChild(painel);
@@ -46,6 +46,9 @@ let embaixoDaMesa = false;
 
   // estado do quebra-cabeça
   let n = 4, esq = [], dir = [], liga = [], arrasto = null, resolvido = false;
+  // desvantagem Cabos Teimosos: arrumou, embaralha de novo (tem que arrumar 2 vezes)
+  let rodadas = 1, feitas = 0;
+  const mostraConta = () => { const c = document.getElementById('cabosConta'); c.textContent = rodadas > 1 ? `${feitas}/${rodadas}` : ''; c.style.display = rodadas > 1 ? '' : 'none'; };
   const LX = 90, RX = 510;
   const yDe = i => 50 + i * (240 / (n - 1));
   function sorteiaFios() {
@@ -134,6 +137,18 @@ let embaixoDaMesa = false;
   function confere() {
     if (resolvido || !esq.every((c, i) => certo(i))) return;
     resolvido = true;
+    if (feitas + 1 < rodadas) {   // ainda não acabou: embaralha tudo de novo
+      feitas++; mostraConta();
+      bip(660, 0.06, 0.1, 'triangle');
+      document.getElementById('cabosMsg').textContent = '😩 Ligou… e os cabos se embaralharam DE NOVO! Mais uma vez.';
+      setTimeout(() => {
+        if (!caboProblema) return;
+        sorteiaFios(); arrasto = null; desenha();
+        erroSom(); if (embaixoDaMesa) shakeCamera(0.15);
+      }, 650);
+      return;
+    }
+    feitas = rodadas; mostraConta();
     caboProblema = null;
     stats.problemasResolvidos++; combo++; ganha(3); okSom();
     disparaPopup(combo >= 2 ? `CABOS LIGADOS! ×${combo}` : 'CABOS LIGADOS!');
@@ -158,7 +173,7 @@ let embaixoDaMesa = false;
     painel.classList.remove('ok');
     document.getElementById('cabosCanal').textContent = caboProblema ? `🔇 ${NOME_CANAL[caboProblema.canal]} sem som` : '';
     document.getElementById('cabosMsg').textContent = 'Arraste a ponta do cabo até a entrada da mesma cor.';
-    arrasto = null; desenha();
+    arrasto = null; desenha(); mostraConta();
     atualizaSetas();
   }
   function sobe(rapido) {
@@ -203,6 +218,7 @@ let embaixoDaMesa = false;
     if (!caboProblema && minuto >= proxCabo && minuto < 140 && liberado('cabo') && podeImprevisto('cabo')) {
       const canal = sorteia(['pulpito', 'mic1', 'mic2', 'pc']);
       caboProblema = { canal };
+      rodadas = window.maldicao && maldicao('cabos2') ? 2 : 1; feitas = 0;
       sorteiaFios();
       proxCabo = minuto + 38 + Math.random() * 30;
       erroSom();
@@ -218,9 +234,9 @@ let embaixoDaMesa = false;
 
   // ---------- recomeço / fim ----------
   const resetOrig = resetarEstadoPartida;
-  resetarEstadoPartida = (...a) => { caboProblema = null; sobe(true); proxCabo = 22 + Math.random() * 20; return resetOrig(...a); };
+  resetarEstadoPartida = (...a) => { caboProblema = null; sobe(true); btn.classList.remove('visivel'); proxCabo = 22 + Math.random() * 20; return resetOrig(...a); };
   const fimOrig = fim;
-  fim = (...a) => { const r = fimOrig(...a); caboProblema = null; sobe(true); return r; };
+  fim = (...a) => { const r = fimOrig(...a); caboProblema = null; sobe(true); btn.classList.remove('visivel'); return r; };
 
   window._cabos = { forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
 })();

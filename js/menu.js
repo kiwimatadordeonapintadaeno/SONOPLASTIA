@@ -1,7 +1,7 @@
 // ================= Menu inicial, progresso e tutorial =================
 (() => {
   const $m = id => document.getElementById(id);
-  const lerRecorde = () => { try { return +localStorage.getItem('sono_rec') || 0; } catch (e) { return 0; } };
+  const lerRecorde = () => { try { return +localStorage.getItem('sono_recInf') || 0; } catch (e) { return 0; } };
   const jaJogou = () => { try { return !!localStorage.getItem('sono_jogou'); } catch (e) { return false; } };
 
   // ---------- Menu ----------

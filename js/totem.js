@@ -1,5 +1,5 @@
 // ================= Totem: o microfone dourado que te traz de volta =================
-// Comprado na loja (3000 moedas). Quando você perde, ele aparece, quebra a tela inteira e
+// Comprado na loja (2250 moedas). Quando você perde, ele aparece, quebra a tela inteira e
 // o culto continua com metade da paciência. Vale uma vez por noite (não funciona no online).
 (() => {
   let usado = false;

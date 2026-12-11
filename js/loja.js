@@ -26,7 +26,7 @@
     { id: 'whey', icone: '🥛', nome: 'Whey Protein', base: 90, max: 2, ef: n => `O halter pede <b>${n} ${n === 1 ? 'repetição' : 'repetições'} a menos</b> e dá <b>+${fx(1.5 * n)} s</b>.` },
     { id: 'ataImpressa', icone: '📜', nome: 'Ata Impressa', base: 70, max: 4, ef: n => `Na leitura da ata você tem <b>+${n} s</b> por nome.` },
     { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', precos: [850], max: 1, ef: () => 'O Seu Manoel <b>não consegue nem falar</b>: o Anti-Manoel aparece e manda ele embora girando.' },
-    { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [3000], max: 1, ef: () => '' },
+    { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [2250], max: 1, ef: () => '' },
   ];
   const preco = (it, n) => it.precos ? it.precos[n] : Math.round(it.base * MULT[n] / 10) * 10;   // n = nível que vai comprar - 1
 
@@ -150,13 +150,15 @@
     }
     if (!normal) { sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia(); }
     const pts = Math.round(window.ultimosPontos || 0);
-    const ganho = Math.floor(pts / 40) + (venceu ? 40 : 0);
+    // modo infinito: oferta rende 40% a mais
+    const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 1.4)), peloCulto = venceu ? (normal ? 40 : 56) : 0;
+    const ganho = pelosPts + peloCulto;
     const antes = moedas;
     moedas += ganho; salvaLoja(); atualizaSaldoMenu();
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} 🪙 <small>${Math.floor(pts / 40)} pelos pontos${venceu ? ' + 40 por terminar o culto' : ''}</small></div>
+      <div class="fmGanho">+${ganho} 🪙 <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? '' : ' · +40% no infinito'}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
       ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}

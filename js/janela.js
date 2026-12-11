@@ -126,7 +126,7 @@
   function fechaNaCara() {
     window.conquista && window.conquista('janelaFecha');
     ativo = false; homemNaJanela = false; caindo = 0.001; fechado = 1; tReabre = 22 + Math.random() * 10;
-    proxHomem = minuto + 30 + Math.random() * 25;
+    proxHomem = minuto + (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1);
     explosaoSom(); shakeCamera(0.4);
     stats.problemasResolvidos++; combo++; ganha(3);
     disparaPopup(combo >= 2 ? `JANELA FECHADA! ×${combo}` : 'JANELA FECHADA NA CARA DELE!');
@@ -187,6 +187,7 @@
     b.connect(bg); bg.connect(ctxAudio.destination); b.start(t); b.stop(t + 0.85);
   }
   function pegou() {
+    if (estado !== 'jogando' || document.body.classList.contains('camLenta')) return;   // a noite já acabou (vitória em câmera lenta)
     window.conquista && window.conquista('janelaPegou');
     ativo = false; homemNaJanela = false;
     estado = 'jumpscare';                                    // trava tudo
@@ -198,6 +199,7 @@
     if (navigator.vibrate) navigator.vibrate([400, 80, 600, 80, 900]);
     setTimeout(() => {
       susto.classList.remove('ativo');
+      if (estado !== 'jumpscare') return;   // alguma outra coisa já encerrou a noite
       estado = 'jogando';
       fim(false);
       const t = document.getElementById('fimTitulo');
@@ -217,7 +219,7 @@
     puxa: f => { fechado = Math.max(fechado, f); desenhaJanela(); if (fechado >= 1 && ativo) fechaNaCara(); },
     fechado: () => fechado,
     // Totem: tira o homem da janela e dá um respiro antes dele voltar
-    some: (minDepois = 18) => { ativo = false; homemNaJanela = false; caindo = 0; homem.visible = false; corpo.position.y = 0; susto.classList.remove('ativo'); proxHomem = minuto + minDepois; },
+    some: (minDepois = 18) => { ativo = false; homemNaJanela = false; caindo = 0; homem.visible = false; corpo.position.y = 0; susto.classList.remove('ativo'); proxHomem = minuto + minDepois * (window.maldicao && maldicao('luiz') ? 0.5 : 1); },
   };
 
   const zera = resetarEstadoPartida;
@@ -225,7 +227,7 @@
     zera();
     susto.classList.remove('ativo');
     fechado = 0; ativo = false; homemNaJanela = false; caindo = 0; tReabre = 0;
-    homem.visible = false; proxHomem = 30 + Math.random() * 25;
+    homem.visible = false; proxHomem = (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1);
     desenhaJanela();
   };
 

@@ -2,7 +2,7 @@
 // De tempos em tempos ele chega na frente da mesa. Você fica 10s olhando pra ele
 // (não dá pra virar nem abrir nada) enquanto ele reclama; o balão vai crescendo até sair da tela.
 (() => {
-  const DURACAO_FALA = 10;
+  const DURACAO_FALA = 5;
   const RECLAMACOES = [
     'Ô irmão, deixa eu te contar...', 'Essa semana eu quebrei o braço.', 'O direito. Não, o esquerdo. Os dois, na verdade.',
     'Aí eu torci o dente.', 'Torci mesmo, ficou virado pro lado.', 'Depois cortei a língua comendo sopa.',

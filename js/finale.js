@@ -15,13 +15,17 @@
     { id: 'luz', ico: '🌑', nome: 'Luz Fraca', desc: 'blecautes mais vezes (até nas primeiras noites)' },
     { id: 'manoel', ico: '😩', nome: 'Manoel Insistente', desc: 'o Seu Manoel vem mais vezes' },
     { id: 'criancas', ico: '😜', nome: 'Crianças Soltas', desc: 'mais pegadinhas (até nas primeiras noites)' },
+    { id: 'correria', ico: '🏃', nome: 'Irmãos Apressados', desc: 'os irmãos da igreja caminham 30% mais rápido', desde: 2 },
+    { id: 'luiz', ico: '👀', nome: 'Luiz Augusto Curioso', desc: 'o homem da janela aparece 2x mais', desde: 3 },
+    { id: 'cabos2', ico: '🔌', nome: 'Cabos Teimosos', desc: 'os cabos embaralham de novo: tem que arrumar 2 vezes', desde: 5 },
   ];
   const KM = () => K('maldicoes');
   const lista = () => { if (modoJogo !== 'infinito') return []; try { return JSON.parse(localStorage.getItem(KM()) || '[]'); } catch (e) { return []; } };
   const salvaLista = l => { try { localStorage.setItem(KM(), JSON.stringify(l)); } catch (e) {} };
   let ativas = [];
   window.maldicao = id => !window.modoCoop && !modoTutorial && ativas.includes(id);
-  window._maldicoes = { MALDICOES, lista, salva: l => salvaLista(l), zera: () => salvaLista([]) };
+  const podeVir = (m, n) => (m.desde || 1) <= n;   // algumas só aparecem lá na frente
+  window._maldicoes = { MALDICOES, podeVir, lista, salva: l => salvaLista(l), zera: () => salvaLista([]) };
 
   const perdeOrig = perde;
   perde = function (qtd, msg) { return perdeOrig.call(this, maldicao('exigente') ? qtd * 1.2 : qtd, msg); };
@@ -206,7 +210,7 @@
     const r = fimOrig.apply(this, arguments);
     if (infinito) {
       if (venceu) {
-        const l = lista(), livres = MALDICOES.filter(m => !l.includes(m.id));
+        const l = lista(), livres = MALDICOES.filter(m => !l.includes(m.id) && podeVir(m, noite));
         if (livres.length) {
           const m = sorteia(livres); l.push(m.id); salvaLista(l);
           window._desvNova = m.id;   // aparece marcada como NOVA na abertura da próxima noite

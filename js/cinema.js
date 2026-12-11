@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const ehInfinito = () => modoJogo === 'infinito' && !modoTutorial && !window.modoCoop;
   const DESV = () => (window._maldicoes ? _maldicoes.MALDICOES : []);
-  const lerRecorde = () => { try { return +localStorage.getItem('sono_rec') || 0; } catch (e) { return 0; } };
+  const lerRecorde = () => { try { return +localStorage.getItem('sono_recInf') || 0; } catch (e) { return 0; } };
 
   // =================== MENU DO INFINITO ===================
   const menu = document.createElement('div');
@@ -99,7 +99,7 @@
       // nunca começa vazio: a primeira noite já vem com uma desvantagem
       let l = _maldicoes.lista(), nova = window._desvNova || null;
       window._desvNova = null;
-      if (!l.length) { const m = sorteia(DESV()); l = [m.id]; _maldicoes.salva(l); nova = m.id; }
+      if (!l.length) { const m = sorteia(DESV().filter(m => _maldicoes.podeVir(m, noite))); l = [m.id]; _maldicoes.salva(l); nova = m.id; }
       html = `${noite === 1 ? '<div class="inModo">MODO INFINITO</div>' : ''}
         <div class="inNoite">NOITE ${noite}</div>
         <div class="inDesv"><b class="inPausa">DESVANTAGENS:</b>${l.map(id => { const m = nomeDesv(id); return `<div class="${id === nova ? 'nova' : ''}">— ${m.ico} <b>${m.nome}</b> <span>${m.desc}</span>${id === nova ? ' <em>NOVA</em>' : ''}</div>`; }).join('')}</div>`;
@@ -242,66 +242,74 @@
   }
   // ---------- pontos: o recorde já aparece, a pontuação começa do zero e vai subindo ----------
   const fmt = n => Math.round(n).toLocaleString('pt-BR');
+  // infinito: a barra começa na soma das noites anteriores e vai até o recorde (bandeira)
+  // normal: só o número subindo, sem barra e sem recorde
   function montaPontos(el) {
-    const p = window.ultimasPartes || {}, rec = Math.round(window.recordeAntes || 0), total = Math.round(window.ultimosPontos || 0);
-    const linhas = [
-      [`✅ Pedidos atendidos <small>(${p.nPed || 0} × 100)</small>`, p.pedidos || 0],
-      ['⚡ Bônus de combo', p.combo || 0],
-      [`🚨 Surtos sobrevividos <small>(${p.nSurtos || 0} × 500)</small>`, p.surtos || 0],
-    ].filter(l => l[1] > 0);
-    const resto = total - linhas.reduce((a, l) => a + l[1], 0);
-    if (resto > 0) linhas.push(['✨ Outros', resto]);
-    el.className = 'ptsBloco';
-    el.innerHTML = `<div class="ptsTopo"><div class="ptsAtual"><small>PONTOS</small><b>0</b></div><div class="ptsRec"><small>🏁 RECORDE</small><b>${rec ? fmt(rec) : '—'}</b></div></div>
-      <div class="ptsBarra"><i></i><span class="ptsBand">🏁</span><em class="ptsFrente"></em></div>
+    const p = window.ultimasPartes || { itens: [], base: 0, mult: 1, total: 0 };
+    const inf = !!window.ptsInfinito, antes = inf ? Math.round(window.ptsAcumAntes || 0) : 0;
+    const rec = inf ? Math.round(window.recordeAntes || 0) : 0, total = antes + Math.round(window.ultimosPontos || 0);
+    const linhas = (p.itens || []).filter(l => l[1] > 0).map(l => ({ txt: l[0], val: l[1] }));
+    if (p.mult > 1 && p.base > 0) linhas.push({ txt: `🔥 Multiplicador <small>(maior combo ×${p.maxCombo})</small>`, val: p.total - p.base, mult: p.mult });
+    el.className = 'ptsBloco' + (inf ? '' : ' semBarra');
+    el.innerHTML = `<div class="ptsTopo"><div class="ptsAtual"><small>${inf ? 'PONTOS (SOMA DAS NOITES)' : 'PONTOS'}</small><b>${fmt(antes)}</b></div>${inf ? `<div class="ptsRec"><small>🏁 RECORDE</small><b>${rec ? fmt(rec) : '—'}</b></div>` : ''}</div>
+      ${inf ? `<div class="ptsBarra"><i></i><span class="ptsBand">🏁</span><em class="ptsFrente"></em></div>` : ''}
+      ${inf && antes ? `<div class="ptsAntes">🌙 Noites anteriores: <b>${fmt(antes)}</b></div>` : ''}
       <div class="ptsLinhas"></div><div class="ptsFim"></div>`;
-    el._dados = { linhas, rec, total };
+    el._dados = { linhas, rec, total, antes, inf };
+    desenhaPontos(el, antes);
     el._final = () => { el._pula = true; desenhaPontos(el, total, true); };
   }
+  const linhaHTML = l => `<span>${l.txt}</span><b${l.mult ? ' class="mult"' : ''}>${l.mult ? `×${String(l.mult).replace('.', ',')}` : '+' + fmt(l.val)}</b>`;
   // desenha a barra: até o recorde a bandeira fica no fim; passou, ela fica pra trás e mostra o quanto foi além
   function desenhaPontos(el, v, fim) {
-    const { rec, total, linhas } = el._dados;
+    const { rec, total, linhas, inf } = el._dados;
     el.querySelector('.ptsAtual b').textContent = fmt(v);
-    const barra = el.querySelector('.ptsBarra'), enche = barra.querySelector('i'), band = barra.querySelector('.ptsBand'), frente = barra.querySelector('.ptsFrente');
-    const passou = rec > 0 ? v > rec : v > 0;
-    const max = passou ? Math.max(v * 1.08, rec * 1.08, 1) : Math.max(rec, 1);
-    enche.style.width = Math.min(100, v / max * 100) + '%';
-    band.style.left = (rec > 0 ? Math.min(100, rec / max * 100) : 100) + '%';
-    barra.classList.toggle('passou', passou);
-    barra.classList.toggle('fogo', passou && (rec === 0 ? v >= 1500 : v >= rec * 1.4));
-    frente.textContent = passou && rec > 0 ? `+${fmt(v - rec)}` : '';
-    frente.style.left = Math.min(100, v / max * 100) + '%';
-    barra.style.setProperty('--x', `calc(${Math.min(100, v / max * 100)}% - 10px)`);
+    const barra = el.querySelector('.ptsBarra');
+    let passou = false;
+    if (barra) {
+      const enche = barra.querySelector('i'), band = barra.querySelector('.ptsBand'), frente = barra.querySelector('.ptsFrente');
+      passou = rec > 0 ? v > rec : v > 0;
+      const max = passou ? Math.max(v * 1.08, rec * 1.08, 1) : Math.max(rec, 1);
+      enche.style.width = Math.min(100, v / max * 100) + '%';
+      band.style.left = (rec > 0 ? Math.min(100, rec / max * 100) : 100) + '%';
+      barra.classList.toggle('passou', passou);
+      barra.classList.toggle('fogo', passou && (rec === 0 ? v >= 1500 : v >= rec * 1.4));
+      frente.textContent = passou && rec > 0 ? `+${fmt(v - rec)}` : '';
+      frente.style.left = Math.min(100, v / max * 100) + '%';
+      barra.style.setProperty('--x', `calc(${Math.min(100, v / max * 100)}% - 10px)`);
+    }
     if (fim) {
-      el.querySelector('.ptsLinhas').innerHTML = linhas.map(l => `<div class="vis"><span>${l[0]}</span><b>+${fmt(l[1])}</b></div>`).join('') || '<div class="vis"><span>Nenhum ponto nesta noite</span><b>0</b></div>';
-      el.querySelector('.ptsFim').innerHTML = passou
+      el.querySelector('.ptsLinhas').innerHTML = linhas.map(l => `<div class="vis${l.mult ? ' linhaMult' : ''}">${linhaHTML(l)}</div>`).join('') || '<div class="vis"><span>Nenhum ponto nesta noite</span><b>0</b></div>';
+      const f = el.querySelector('.ptsFim');
+      if (!inf) { f.innerHTML = `Total da noite: <b>${fmt(total)}</b> pontos`; f.className = 'ptsFim vis'; return; }
+      f.innerHTML = passou
         ? (rec > 0 ? `🏆 NOVO RECORDE! <b>${fmt(v - rec)}</b> pontos na frente` : '🏆 Primeiro recorde!')
         : `Faltaram <b>${fmt(rec - v)}</b> pontos pro recorde`;
-      el.querySelector('.ptsFim').className = 'ptsFim vis' + (passou ? ' novo' : '');
+      f.className = 'ptsFim vis' + (passou ? ' novo' : '');
     }
   }
   async function animaPontos(el, parou) {
     if (!el._dados) return;
-    const { linhas, rec, total } = el._dados;
-    let atual = 0;
-    if (!linhas.length) { desenhaPontos(el, 0, true); return; }
-    for (const [txt, val] of linhas) {
+    const { linhas, rec, total, antes, inf } = el._dados;
+    let atual = antes;
+    if (!linhas.length) { desenhaPontos(el, total, true); return; }
+    for (const l of linhas) {
       if (parou() || el._pula) return;
-      const d = document.createElement('div'); d.innerHTML = `<span>${txt}</span><b>+${fmt(val)}</b>`;
+      const d = document.createElement('div'); if (l.mult) d.className = 'linhaMult'; d.innerHTML = linhaHTML(l);
       el.querySelector('.ptsLinhas').appendChild(d);
       requestAnimationFrame(() => d.classList.add('vis'));
-      try { bip(660, 0.05, 0.08, 'triangle'); } catch (e) {}
-      await espera(350);
-      const de = atual, ate = atual + val;
+      try { l.mult ? [523, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.08, 0.1, 'square'), k * 70)) : bip(660, 0.05, 0.08, 'triangle'); } catch (e) {}
+      await espera(l.mult ? 650 : 350);
+      const de = atual, ate = atual + l.val;
       await new Promise(ok => {
         const t0 = performance.now();
         const passo = agora => {
           if (parou() || el._pula) return ok();
-          const longe = rec > 0 && de + (ate - de) * 0.5 > rec * 1.4;   // muito na frente: sobe super rápido
-          const dur = longe ? 500 : Math.min(1500, 500 + val * 0.6);
+          const longe = inf && rec > 0 && de + (ate - de) * 0.5 > rec * 1.4;   // muito na frente: sobe super rápido
+          const dur = longe ? 500 : l.mult ? 1700 : Math.min(1200, 450 + l.val * 0.5);
           const k = Math.min(1, (agora - t0) / dur), v = de + (ate - de) * (1 - Math.pow(1 - k, 2));
           desenhaPontos(el, v);
-          if (Math.random() < 0.3) try { bip(700 + Math.min(900, v / Math.max(rec, 1) * 500), 0.02, 0.04, 'square'); } catch (e) {}
+          if (Math.random() < 0.3) try { bip(700 + Math.min(900, v / Math.max(rec || total, 1) * 500), 0.02, 0.04, 'square'); } catch (e) {}
           if (k < 1) requestAnimationFrame(passo); else ok();
         };
         requestAnimationFrame(passo);
@@ -311,7 +319,7 @@
     }
     if (parou() || el._pula) return;
     desenhaPontos(el, total, true);
-    if (total > rec) try { [784, 988, 1319, 1568].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.1, 'triangle'), k * 90)); } catch (e) {}
+    if (inf && total > rec) try { [784, 988, 1319, 1568].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.1, 'triangle'), k * 90)); } catch (e) {}
     await espera(400);
   }
   window._cine = { abreInfinito, menu, intro };
