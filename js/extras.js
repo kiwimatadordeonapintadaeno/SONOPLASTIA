@@ -31,7 +31,7 @@ const DURACAO_ORACAO = 12;
 function iniciaPausaOracao() {
   if (pausaOracaoAtiva || estado !== 'jogando') return;
   pausaOracaoAtiva = true;
-  const duracao = DURACAO_ORACAO * (temItem('oracao') ? 2 : 1);   // loja: Culto de Vigília
+  const duracao = DURACAO_ORACAO * (1 + 0.25 * nivel('oracao'));   // loja: Culto de Vigília
   pausaOracaoRestante = duracao;
   document.getElementById('pausaOracao').classList.add('visivel');
   document.getElementById('pausaOracaoTempo').textContent = duracao;

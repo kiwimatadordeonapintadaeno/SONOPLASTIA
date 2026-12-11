@@ -3,6 +3,8 @@
 // os outros atrás). Quando vão embora, voltam pro banco, sentam e somem no meio do povo.
 const vagas = [{ x: 0.7, z: -2.25, npc: null }, { x: 0.5, z: -2.95, npc: null }, { x: 0.3, z: -3.65, npc: null }];
 const npcs = [];
+// só quem está na frente da fila (ou o pastor no púlpito) fala e tem o tempo correndo; os outros esperam calados
+function naVez(n) { return !!n && (!!n.pulpito || n.vaga === vagas[0]); }
 // quantos podem estar na fila ao mesmo tempo (cresce com as noites)
 const maxPessoasNaCabine = () => {
   if (typeof noite === 'undefined' || modoTutorial) return vagas.length;
@@ -263,7 +265,7 @@ function atualizaNPCs(dt) {
     animaFoto(n, false);
     n.chegou = true;
     // levanta o microfone e balança, pedindo pra ligar
-    if (n.mic && n.chegou && !n.saindo) {
+    if (n.mic && n.chegou && !n.saindo && naVez(n)) {
       n.tMic = (n.tMic || 0) + dt;
       const k = Math.min(1, n.tMic / 0.5), e = 1 - Math.pow(1 - k, 3);
       n.mic.visible = true;
@@ -272,7 +274,8 @@ function atualizaNPCs(dt) {
       n.mic.userData.luz.material.color.setHex(n.tarefa.feita ? 0x22c55e : (n.tMic % 0.8 < 0.4 ? 0xff3b30 : 0x400000));
     }
     // balão de fala
-    const mostra = n.chegou && !n.saindo && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
+    if (n.mic && !naVez(n) && !n.tarefa.feita) { n.mic.visible = false; n.tMic = 0; }
+    const mostra = n.chegou && !n.saindo && naVez(n) && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';
     if (mostra) {
       _cab.set(g.position.x, (n.chao || 0) + (n.altBalao || 1.95 * n.escala + .05), g.position.z);

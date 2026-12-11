@@ -388,7 +388,7 @@ function criaTarefa(it) {
 }
 
 function registraAcaoHino(idHino) {
-  const pendLouvor = tarefas.find(t => !t.feita && t.hinoAlvo);
+  const pendLouvor = tarefas.find(t => !t.feita && t.hinoAlvo && t.npc.chegou && naVez(t.npc));
   if (pendLouvor) {
     if (pendLouvor.hinoAlvo === idHino) {
       stats.louvoresCertos++;
@@ -415,7 +415,7 @@ function resolveFalhaProjetor() {
 }
 
 function perde(qtd, msg) {
-  if (temItem('jo')) qtd *= 0.8;   // loja: Paciência de Jó
+  qtd *= 1 - 0.05 * nivel('jo');   // loja: Paciência de Jó (5% por nível)
   paciencia = Math.max(0, paciencia - qtd);
   if (msg) {
     combo = 0;
@@ -505,7 +505,7 @@ function atualizaHUD() {
   $('mao').textContent = mao ? `🔋 Na mão: pilha ${Math.round(mao.carga)}%` : '';
   $('mao').style.display = mao ? 'block' : 'none';
 
-  const pend = tarefas.filter(t => !t.feita);
+  const pend = tarefas.filter(t => !t.feita && naVez(t.npc));   // quem está atrás na fila ainda não falou
   const htmlTarefas = pend.length ? '<b>Pedidos ativos</b>' + pend.map(t => {
     const tagCls = t.tipo === 'pregacao' ? t.tipo : COR_CATEGORIA[categoriaPC(t)] || t.tipo;
     const tagLbl = TAG_NOMES[tagCls] || 'Pedido';
@@ -749,9 +749,10 @@ atualizacoes.push(dt => {
 
   for (const t of tarefas) {
     if (t.feita) continue;
-    if (t.npc.chegou && passos === 0 && !telaAberta && Math.abs(alvo - atual) < 0.05) t.visto = true;
-    // só conta depois que a pessoa chegou na cabine
-    if (t.npc.chegou && t.ok()) {
+    const vez = naVez(t.npc);   // na fila, só quem está na frente fala
+    if (t.npc.chegou && vez && passos === 0 && !telaAberta && Math.abs(alvo - atual) < 0.05) t.visto = true;
+    // só conta depois que a pessoa chegou na cabine (e é a vez dela)
+    if (t.npc.chegou && vez && t.ok()) {
       t.feita = true;
       combo++;
       stats.tarefasConcluidas++;
@@ -765,7 +766,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
-    if (t.npc.chegou) t.prazo -= dtPrazo * ritmo();
+    if (t.npc.chegou && vez) t.prazo -= dtPrazo * ritmo();
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
       Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });
@@ -799,7 +800,7 @@ atualizacoes.push(dt => {
       ganha(3); okSom();
       disparaPopup(combo >= 2 ? `SEM APIO! ×${combo}` : 'MICROFONIA CORTADA!');
       aviso('Microfonia controlada!', false, true);
-      proxMicrofonia = minuto + proxCooldownImprevisto() * (temItem('supressor') ? 1.8 : 1);
+      proxMicrofonia = minuto + proxCooldownImprevisto() * (1 + 0.2 * nivel('supressor'));
       if (telaAberta === 'mixer') atualizaMixerUI();
     } else {
       perde(2.2 * dt * (microfonia.tempo > 6 ? 2 : 1));
@@ -826,7 +827,7 @@ atualizacoes.push(dt => {
       ganha(3); okSom();
       disparaPopup(combo >= 2 ? `LIMPO! ×${combo}` : 'INTERFERÊNCIA FORA!');
       aviso('Interferência eliminada!', false, true);
-      proxInterferencia = minuto + (proxCooldownImprevisto() + 6) * (temItem('cabos') ? 1.8 : 1);
+      proxInterferencia = minuto + (proxCooldownImprevisto() + 6) * (1 + 0.2 * nivel('cabos'));
       if (telaAberta === 'mixer') atualizaMixerUI();
     } else {
       if (!interferencia.cortou) perde(2 * dt * (interferencia.tempo > 6 ? 2 : 1));
@@ -838,7 +839,7 @@ atualizacoes.push(dt => {
     setFalhaProjetor(true);
     aviso('📺 O projetor perdeu o sinal! Reinicie no computador!', true);
     erroSom();
-    proxProjetorFalha = minuto + (proxCooldownImprevisto() + 14) * (temItem('projetor') ? 1.8 : 1);
+    proxProjetorFalha = minuto + (proxCooldownImprevisto() + 14) * (1 + 0.2 * nivel('projetor'));
   }
   if (projetorFalhando) {
     perde(1.8 * dt);

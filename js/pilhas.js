@@ -225,18 +225,18 @@ atualizacoes.push(dt => {
   slots.forEach(s => {
     s.pilha.visible = s.estado !== 'vazio';
     if (s.estado === 'carregando') {
-      if (s.carga < 100) s.carga = Math.min(100, s.carga + dt * 100 / TEMPO_CARGA * (temItem('carregRapido') ? 2 : 1));
-      else if (temItem('carregSeguro')) { s.excesso = 0; }   // loja: carregador inteligente desliga sozinho
-      else if (!temItem('carregSeguro')) {
+      if (s.carga < 100) s.carga = Math.min(100, s.carga + dt * 100 / TEMPO_CARGA * (1 + 0.25 * nivel('carregRapido')));
+      else if (nivel('carregSeguro') >= 4) { s.excesso = 0; }   // loja: carregador inteligente desliga sozinho
+      else {
         s.excesso += dt;
         s.bipT -= dt;
         if (s.bipT <= 0) { bip(1900, 0.06, 0.18); s.bipT = Math.max(0.1, 0.9 - s.excesso * 0.09); }
-        if (s.excesso >= TEMPO_EXPLODIR && !window.souConvidado) explode(s);
+        if (s.excesso >= TEMPO_EXPLODIR + 5 * nivel('carregSeguro') && !window.souConvidado) explode(s);
       }
     }
     let cor = 0x333333, texto = 'vazio', classe = '';
     if (s.estado === 'carregando' && s.carga < 100) { cor = 0xff3b30; texto = Math.floor(s.carga) + '%'; }
-    else if (s.estado === 'carregando' && temItem('carregSeguro')) { cor = 0x00ff66; texto = '100% ✔'; }
+    else if (s.estado === 'carregando' && nivel('carregSeguro') >= 4) { cor = 0x00ff66; texto = '100% ✔'; }
     else if (s.estado === 'carregando') { cor = (t * (2 + s.excesso)) % 1 < 0.5 ? 0x00ff66 : 0xff2020; texto = '100% ⚠'; classe = 'perigo'; }
     else if (s.estado === 'queimado') { cor = 0x000000; texto = 'QUEIMOU'; classe = 'queimado'; }
     s.led.material.color.setHex(cor);

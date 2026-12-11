@@ -306,7 +306,7 @@ const NOMEACOES = [
   'Ministério de Recepção', 'Ministério de Comunicação', 'Escola Bíblica', 'Tesouraria',
 ];
 const RODADAS_ATA = 5, TEMPO_ATA_BASE = 7;
-const duracaoAta = () => TEMPO_ATA_BASE + (temItem('ataImpressa') ? 4 : 0);   // loja: Ata Impressa
+const duracaoAta = () => TEMPO_ATA_BASE + nivel('ataImpressa');   // loja: Ata Impressa
 const ata = { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 };
 function resetaAta() { saiModoAta(); Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
 const embaralha = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);

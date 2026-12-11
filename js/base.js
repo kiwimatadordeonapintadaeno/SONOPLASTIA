@@ -25,7 +25,6 @@ let modoJogo = 'infinito';
 const K = k => (modoJogo === 'normal' ? 'sono_n_' : 'sono_') + k;
 const NOITES_NORMAL = 7;
 let moedas = 0, compras = {}, equipados = [], noiteMax = 1, sequencia = 0, recordeSequencia = 0;
-// só vale o que está EQUIPADO nos slots (2 no começo, ganha mais conforme avança nas noites)
 function carregaModo(m) {
   if (m) modoJogo = m;
   moedas = 0; compras = {}; equipados = []; noiteMax = 1; sequencia = 0; recordeSequencia = 0;
@@ -34,6 +33,12 @@ function carregaModo(m) {
     equipados = JSON.parse(localStorage.getItem(K('equip')) || '[]') || [];
     noiteMax = +localStorage.getItem(K('noiteMax')) || +localStorage.getItem(K('noite')) || 1;
     sequencia = +localStorage.getItem(K('seq')) || 0; recordeSequencia = +localStorage.getItem(K('recSeq')) || 0;
+    // loja antiga (sem níveis): o que já tinha sido comprado vira o nível que dá o mesmo efeito de antes
+    if (localStorage.getItem(K('lojaV2')) !== '1') {
+      const EQUIVALE = { pilhas: 4, carregRapido: 4, carregSeguro: 4, oracao: 4, supressor: 4, cabos: 4, projetor: 4, antivirus: 5, jo: 4, tranca: 4, whey: 2, ataImpressa: 4 };
+      for (const k in compras) if (compras[k] && EQUIVALE[k]) compras[k] = EQUIVALE[k];
+      localStorage.setItem(K('loja'), JSON.stringify(compras)); localStorage.setItem(K('lojaV2'), '1');
+    }
   } catch (e) {}
   if (typeof noite !== 'undefined') { try { noite = +localStorage.getItem(K('noite')) || 1; } catch (e) { noite = 1; } }
 }
@@ -41,7 +46,9 @@ carregaModo('infinito');
 function salvaNoite() { try { localStorage.setItem(K('noite'), noite); } catch (e) {} }
 function salvaSequencia() { try { localStorage.setItem(K('seq'), sequencia); localStorage.setItem(K('recSeq'), recordeSequencia); } catch (e) {} }
 const totalSlots = () => Math.min(6, 2 + Math.floor((noiteMax - 1) / 2));
-const temItem = id => equipados.includes(id) && !!compras[id];
+// loja com níveis: compras[id] = nível comprado (0 = não tem). Tudo que foi comprado já vale.
+const nivel = id => Math.max(0, +(compras && compras[id]) || 0);
+const temItem = id => nivel(id) > 0;
 function salvaLoja() { try { localStorage.setItem(K('moedas'), moedas); localStorage.setItem(K('loja'), JSON.stringify(compras)); localStorage.setItem(K('equip'), JSON.stringify(equipados)); localStorage.setItem(K('noiteMax'), noiteMax); } catch (e) {} }
 
 const mats = {};

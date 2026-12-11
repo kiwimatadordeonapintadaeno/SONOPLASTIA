@@ -65,7 +65,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
   atualizacoes.push(dt => {
     if (!telaAzulAtiva) {
       if (!modoTutorial && minuto >= proxTelaAzul && minuto < 146 && liberado('telaAzul') && podeImprevisto('telaAzul')) {
-        if (Math.random() < (temItem('antivirus') ? 0.3 : 0.7)) travou(); else proxTelaAzul = minuto + 25 + Math.random() * 30;
+        if (Math.random() < 0.7 * (1 - 0.12 * nivel('antivirus'))) travou(); else proxTelaAzul = minuto + 25 + Math.random() * 30;
       }
       return;
     }

@@ -138,7 +138,7 @@
       aviso(fechado > 0.5 ? 'A janela está fechada.' : 'Lá fora só tem a rua... por enquanto.');
       return;
     }
-    fechado = Math.min(1, fechado + (temItem('tranca') ? 0.27 : 0.16));   // loja: alavanca lubrificada
+    fechado = Math.min(1, fechado + (0.16 + 0.03 * nivel('tranca')));   // loja: alavanca lubrificada
     bip(260 + fechado * 420, 0.05, 0.1, 'square');
     desenhaJanela();
     if (fechado >= 1) fechaNaCara();
@@ -150,7 +150,8 @@
   const T_PERTO = () => 9 * ritmoJanela();
   const TEMPO_PEGA_BASE = 3;
   // da noite 6 em diante ele chega em silêncio: sem aviso, sem seta, sem som. Tem que ficar de olho!
-  window.janelaSilenciosa = () => typeof noite !== 'undefined' && noite >= 6 && !modoTutorial;
+  // (nas noites 6 e 7 já ficou sem aviso; voltou o aviso em todas as noites: estava difícil demais)
+  window.janelaSilenciosa = () => false;
   const susto = document.createElement('div'); susto.id = 'jumpscare';
   susto.innerHTML = `<img alt="">`;
   document.body.appendChild(susto);
@@ -213,6 +214,8 @@
     },
     puxa: f => { fechado = Math.max(fechado, f); desenhaJanela(); if (fechado >= 1 && ativo) fechaNaCara(); },
     fechado: () => fechado,
+    // Totem: tira o homem da janela e dá um respiro antes dele voltar
+    some: (minDepois = 18) => { ativo = false; homemNaJanela = false; caindo = 0; homem.visible = false; corpo.position.y = 0; susto.classList.remove('ativo'); proxHomem = minuto + minDepois; },
   };
 
   const zera = resetarEstadoPartida;
