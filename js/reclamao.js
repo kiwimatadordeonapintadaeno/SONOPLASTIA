@@ -32,6 +32,31 @@
   camada(FOTO_RECL.bracoD, 1, pD, -pD.position.x, -pD.position.y);
   const maxilar = camada(FOTO_RECL.maxilar, 2, grupo);
 
+  // ---------- ANTI-MANOEL: a cara dele com o sinal de proibido (ícone da loja e o logo que voa) ----------
+  const logo = document.createElement('div'); logo.id = 'antiManoelLogo'; document.body.appendChild(logo);
+  (() => {
+    const imgs = [FOTO_RECL.corpo, FOTO_RECL.maxilar].map(src => { const i = new Image(); i.src = src; return i; });
+    const faz = () => {
+      if (!imgs.every(i => i.complete && i.naturalWidth)) return setTimeout(faz, 100);
+      const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+      const W = imgs[0].naturalWidth, k = W / 222;
+      // cabeça dele, recortada num círculo
+      x.save(); x.beginPath(); x.arc(S / 2, S / 2, S * 0.44, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.clip();
+      imgs.forEach(i => x.drawImage(i, 50 * k, 0, 134 * k, 134 * k, S * 0.06, S * 0.08, S * 0.88, S * 0.88));
+      x.restore();
+      // sinal de proibido
+      x.strokeStyle = '#e11d2a'; x.lineWidth = S * 0.1; x.lineCap = 'butt';
+      x.beginPath(); x.arc(S / 2, S / 2, S * 0.43, 0, Math.PI * 2); x.stroke();
+      const d = S * 0.43 * Math.SQRT1_2;
+      x.beginPath(); x.moveTo(S / 2 - d, S / 2 - d); x.lineTo(S / 2 + d, S / 2 + d); x.stroke();
+      const url = c.toDataURL('image/png');
+      window.ICO_ANTI_MANOEL = url;
+      document.documentElement.style.setProperty('--icoAntiM', `url(${url})`);
+      logo.style.backgroundImage = `url(${url})`;
+    };
+    faz();
+  })();
+
   // ---------- balão ----------
   const balao = document.createElement('div'); balao.id = 'balaoRecl';
   document.body.appendChild(balao);
@@ -39,6 +64,7 @@
   // ---------- estado ----------
   let pos = 0, tVoz = 0, ativo = false, fase = 'fora', t = 0, tFala = 0, idx = 0, txt = '', tLetra = 0, boca = 0;
   let proxVisita = 42 + Math.random() * 25;
+  let voo = null;   // anti-Manoel: dados do voo dele girando pra longe
   window.reclamando = false;
   registraImprevisto('reclamao', () => window.reclamando);
   const X_PARADO = -0.08, X_FORA = -2.2, Z = -1.95, Y = 1.46 - ALT / 2;
@@ -49,7 +75,7 @@
     passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {}
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;
     balao.textContent = ''; balao.style.maxWidth = '230px';
-    aviso('😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
+    aviso(temItem('antiManoel') ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
   }
   function vaiEmbora() {
     fase = 'saindo'; t = 0; balao.classList.remove('visivel');
@@ -78,11 +104,50 @@
       return;
     }
     t += dt;
-    passos = 0; alvo = 0;                         // olhar fixo nele
+    if (fase !== 'voando') { passos = 0; alvo = 0; }   // olhar fixo nele
     const anda = (de, para, k) => { grupo.position.x = de + (para - de) * k; grupo.position.y = Y + Math.abs(Math.sin(k * 14)) * 0.04; };
     if (fase === 'entrando') {
       const k = Math.min(1, t / 1.4); anda(X_FORA, X_PARADO, 1 - Math.pow(1 - k, 2));
-      if (k >= 1) { fase = 'falando'; t = 0; balao.classList.add('visivel'); }
+      if (k >= 1) {
+        fase = temItem('antiManoel') ? 'cortado' : 'falando'; t = 0; balao.classList.add('visivel');
+        if (fase === 'cortado') { txt = ''; pos = 0; idx = 0; }
+      }
+    } else if (fase === 'cortado') {
+      // loja: ANTI-MANOEL. Ele abre a boca e... o logo vem voando e corta ele
+      const frase = 'Ô irmão, deixa eu te c';
+      txt = frase.slice(0, Math.min(frase.length, Math.floor(t * 30)));
+      balao.innerHTML = '<b class="nomeRecl">Irmão Seu Manoel</b>' + txt + (t > 0.72 ? '—' : '');
+      boca = Math.max(0, Math.sin(t * 17)); maxilar.position.y = -boca * ALT * 0.014;
+      _p.set(grupo.position.x, grupo.position.y + ALT * 0.36, Z); const alvoTela = naTela(_p);
+      if (t > 0.62) {
+        // o logo entra pela direita girando e acerta a cara dele
+        const k = Math.min(1, (t - 0.62) / 0.33), ini = innerWidth + 120;
+        logo.style.left = (ini + (alvoTela.x - ini) * k) + 'px';
+        logo.style.top = (alvoTela.y - Math.sin(k * Math.PI) * 60) + 'px';
+        logo.style.transform = `translate(-50%,-50%) rotate(${-k * 720}deg)`;
+        logo.style.opacity = 1; logo.classList.add('ativo');
+      }
+      if (t >= 0.95) {
+        fase = 'voando'; t = 0; balao.classList.remove('visivel');
+        window.reclamando = false; try { atualizaSetas(); } catch (e) {}   // já pode virar
+        explosaoSom(); if (typeof shakeCamera === 'function') shakeCamera(0.45);
+        disparaPopup('🚫 ANTI-MANOEL!'); combo++; ganha(2);
+        voo = { lx: alvoTela.x, ly: alvoTela.y };
+      }
+    } else if (fase === 'voando') {
+      // ele sai girando pra longe e some
+      const k = Math.min(1, t / 1.3);
+      grupo.position.x = X_PARADO - k * 3.2;
+      grupo.position.y = Y + Math.sin(k * Math.PI) * 0.9 + k * 0.6;
+      grupo.position.z = Z - k * 2.5;
+      grupo.rotation.z += dt * 16;
+      grupo.scale.setScalar(Math.max(0.05, 1 - k * 0.85));
+      // o logo dá um quique e vai embora pro outro lado
+      logo.style.left = (voo.lx + k * innerWidth * 0.7) + 'px';
+      logo.style.top = (voo.ly - Math.sin(k * Math.PI) * 140) + 'px';
+      logo.style.transform = `translate(-50%,-50%) rotate(${-720 - k * 720}deg) scale(${1 + k * 0.4})`;
+      logo.style.opacity = 1 - Math.max(0, k - 0.6) / 0.4;
+      if (k >= 1) { logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); some(); }
     } else if (fase === 'falando') {
       tFala += dt;
       // texto vai saindo sem parar, e ele fala cada vez mais rápido
@@ -112,7 +177,7 @@
       if (k >= 1) some();
     }
     // posiciona o balão em cima da cabeça
-    if (fase === 'falando') {
+    if (fase === 'falando' || fase === 'cortado') {
       _p.set(grupo.position.x + 0.15, grupo.position.y + ALT * 0.5, Z); const s = naTela(_p);
       balao.style.left = s.x + 'px'; balao.style.top = s.y + 'px';
     }
@@ -122,10 +187,11 @@
   resetarEstadoPartida = () => {
     zera();
     ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel');
+    logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1);
     proxVisita = 42 + Math.random() * 25;
   };
   const fimOrig = fim;
-  fim = v => { if (ativo) { ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); } fimOrig(v); };
+  fim = v => { logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); if (ativo) { ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); } fimOrig(v); };
 
   window._reclamao = { chega, info: () => ({ ativo, fase, tFala, letras: txt.length,  larg: balao.getBoundingClientRect().width }) };
 })();

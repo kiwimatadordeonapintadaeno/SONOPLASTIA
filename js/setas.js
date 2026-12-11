@@ -20,7 +20,7 @@
     if (window.telaAzulAtiva) l.push(['monitor', '💻']);
     if (typeof disparoAtivo !== 'undefined' && disparoAtivo) l.push(['monitor', '🎵']);
     if (modoAta && telaAberta !== 'pc') l.push(['monitor', '📜']);
-    if (window.homemNaJanela) l.push(['janela', '🪟']);
+    if (window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa())) l.push(['janela', '🪟']);
     if (typeof halterAtivo !== 'undefined' && halterAtivo) l.push(['marombeiro', '💪']);
     if (mics.some((m, i) => (m.bateria <= 8 || m.temPilha === false) && !mutados['mic' + (i + 1)])) l.push(['receptor', '🔋']);
     // pedidos de quem já chegou na cabine: aponta onde se resolve

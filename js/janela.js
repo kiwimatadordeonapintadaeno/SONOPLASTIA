@@ -121,7 +121,7 @@
   function aparece() {
     ativo = true; homemNaJanela = true; tHomem = 0; subida = 0; caindo = 0; tBate = 1.2;
     homem.visible = true; poeNaPose(POSES_CALMO[0]); tPose = 1.2;
-    bip(70, 0.6, 0.25, 'sawtooth'); setTimeout(() => bip(52, 0.5, 0.2, 'sawtooth'), 220);
+    if (!janelaSilenciosa()) { bip(70, 0.6, 0.25, 'sawtooth'); setTimeout(() => bip(52, 0.5, 0.2, 'sawtooth'), 220); }
   }
   function fechaNaCara() {
     ativo = false; homemNaJanela = false; caindo = 0.001; fechado = 1; tReabre = 22 + Math.random() * 10;
@@ -145,7 +145,12 @@
   };
 
   // ---------- JUMPSCARE: se ele ficar mais de 3s na pose do sorrisão, te pega ----------
-  const TEMPO_PEGA = 3;
+  // A cada noite ele é mais rápido: na noite 7 ele leva METADE do tempo da noite 1 pra pegar.
+  const ritmoJanela = () => 1 - (Math.max(1, Math.min(7, noite)) - 1) / 12;   // 1 → 0,5
+  const T_PERTO = () => 9 * ritmoJanela();
+  const TEMPO_PEGA_BASE = 3;
+  // da noite 6 em diante ele chega em silêncio: sem aviso, sem seta, sem som. Tem que ficar de olho!
+  window.janelaSilenciosa = () => typeof noite !== 'undefined' && noite >= 6 && !modoTutorial;
   const susto = document.createElement('div'); susto.id = 'jumpscare';
   susto.innerHTML = `<img alt="">`;
   document.body.appendChild(susto);
@@ -224,7 +229,7 @@
     // depois de um tempo alguém abre a janela de novo pra ventilar
     if (!ativo && fechado > 0 && tReabre > 0) { tReabre -= dt; if (tReabre <= 0) tReabre = -1; }
     if (!ativo && fechado > 0 && tReabre < 0) { fechado = Math.max(0, fechado - dt * 0.8); desenhaJanela(); if (fechado === 0) tReabre = 0; }
-    if (!window.souConvidado && !ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando && podeImprevisto('janela')) { apresenta('janela', 'Tem alguém na JANELA da direita... vire pra lá e feche a janela antes que ele entre!'); aparece(); }
+    if (!window.souConvidado && !ativo && caindo === 0 && fechado === 0 && minuto >= proxHomem && minuto < 146 && liberado('janela') && !window.reclamando && podeImprevisto('janela')) { if (!janelaSilenciosa()) apresenta('janela', 'Tem alguém na JANELA da direita... vire pra lá e feche a janela antes que ele entre!'); aparece(); }
 
     if (caindo > 0) {                                  // cai depois que a janela fecha
       caindo += dt; corpo.position.y = -caindo * caindo * 4;
@@ -235,7 +240,7 @@
     subida = Math.min(1, subida + dt / 1.4);
     corpo.position.y = -0.95 * (1 - subida) * (1 - subida);
     // perto de pegar o player: muda pra pose 2 (a do sorrisão)
-    const perto = tHomem > 9;
+    const perto = tHomem > T_PERTO();
     const lista = perto ? POSES_PERTO : POSES_CALMO;
     tPose -= dt;
     if (tPose <= 0 || !lista.includes(poseAtual)) {
@@ -254,8 +259,8 @@
     if (fechado > 0) { fechado = Math.max(0, fechado - dt * 0.1); desenhaJanela(); }
     // bate no vidro, e a igreja fica com medo se você demorar
     tBate -= dt;
-    if (tBate <= 0) { bip(95, 0.07, 0.3, 'square'); setTimeout(() => bip(85, 0.07, 0.25, 'square'), 140); tBate = tHomem > 8 ? 0.9 : 1.6; }
-    if (tHomem > 5) perde(1.4 * dt);
-    if (tHomem > 9 + TEMPO_PEGA && !window.souConvidado) window.jumpscareJanela();
+    if (tBate <= 0) { if (!janelaSilenciosa()) { bip(95, 0.07, 0.3, 'square'); setTimeout(() => bip(85, 0.07, 0.25, 'square'), 140); } tBate = tHomem > T_PERTO() - 1 ? 0.9 : 1.6; }
+    if (tHomem > 5 * ritmoJanela()) perde(1.4 * dt);
+    if (tHomem > T_PERTO() + TEMPO_PEGA_BASE * ritmoJanela() && !window.souConvidado) window.jumpscareJanela();
   });
 })();

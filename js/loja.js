@@ -8,10 +8,11 @@
     { id: 'oracao',       icone: '🙏', nome: 'Culto de Vigília',       preco: 240, desc: 'A pausa da oração dura <b>2× mais</b>.' },
     { id: 'antivirus',    icone: '🛡️', nome: 'Antivírus Arca Segura',  preco: 380, desc: 'Bloqueia quase todos os <b>anúncios</b> e a <b>tela azul</b> aparece bem menos.' },
     { id: 'carregRapido', icone: '⚡', nome: 'Carregador Rápido',      preco: 280, desc: 'As pilhas carregam <b>2× mais rápido</b>.' },
-    { id: 'carregSeguro', icone: '🔌', nome: 'Carregador Inteligente', preco: 340, desc: 'Desliga sozinho em 100%: a pilha <b>nunca explode</b>.' },
+    { id: 'carregSeguro', icone: '🔌', nome: 'Carregador Inteligente', preco: 850, desc: 'Desliga sozinho em 100%: a pilha <b>nunca explode</b>.' },
     { id: 'cabos',        icone: '🎚️', nome: 'Cabos Novos',            preco: 300, desc: '<b>Interferência</b> nos microfones aparece bem menos.' },
     { id: 'supressor',    icone: '🎧', nome: 'Supressor de Microfonia', preco: 320, desc: 'A <b>microfonia</b> acontece bem menos.' },
     { id: 'projetor',     icone: '📽️', nome: 'Projetor Novo',          preco: 300, desc: 'O projetor <b>perde o sinal</b> bem menos.' },
+    { id: 'antiManoel',   icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', preco: 850, desc: 'O Seu Manoel <b>não consegue nem falar</b>: o Anti-Manoel aparece e manda ele embora girando.' },
     { id: 'jo',           icone: '🧔', nome: 'Paciência de Jó',        preco: 480, desc: 'A igreja perde <b>20% menos paciência</b> com tudo.' },
     { id: 'tranca',       icone: '🪟', nome: 'Alavanca Lubrificada',   preco: 200, desc: 'A janela fecha <b>bem mais rápido</b> na cara do homem.' },
     { id: 'whey',         icone: '🥛', nome: 'Whey Protein',           preco: 180,  desc: 'O halter pede <b>2 repetições a menos</b> e dá mais tempo.' },
@@ -93,7 +94,7 @@
     if (!arrasto.fantasma) {
       if (Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 8) return;
       const it = ITENS.find(x => x.id === arrasto.id);
-      const f = document.createElement('div'); f.className = 'lojaFantasma'; f.textContent = it.icone;
+      const f = document.createElement('div'); f.className = 'lojaFantasma'; f.innerHTML = it.icone;
       document.body.appendChild(f); arrasto.fantasma = f;
       arrasto.card.classList.add('arrastando'); tela.classList.add('arrastandoItem');
     }

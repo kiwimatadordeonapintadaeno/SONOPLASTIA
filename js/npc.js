@@ -486,6 +486,10 @@ atualizacoes.push(dt => {
       stalker.balao.innerHTML = `<b>${stalker.etapas >= stalker.posicoes.length ? '⚠️ CLIQUE NA CARA DELE!' : '???'}</b>${stalker.silabaAtual}!`;
     }
   } else if (stalker.estado === 'ragdoll') {
+    // voa por um tempo e depois some (antes ele podia parar no chão e ficar girando ali pra sempre)
+    stalker.tVoo = (stalker.tVoo || 0) + dt;
+    if (stalker.tVoo > 1.1) g.scale.setScalar(Math.max(0.01, 1 - (stalker.tVoo - 1.1) / 0.4));
+    if (stalker.tVoo > 1.5) { limpaStalker(); return; }
     stalker.vy -= 18.5 * dt;
     g.position.x += stalker.vx * dt;
     g.position.y += stalker.vy * dt;

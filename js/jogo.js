@@ -522,13 +522,14 @@ function atualizaHUD() {
   if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
   if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
   if (window.telaAzulAtiva) alertas.push('💻 TELA AZUL! Abra o computador e segure o botão de ligar');
-  if (window.homemNaJanela) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
+  const janelaAvisa = !!window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa());
+  if (janelaAvisa) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
   mics.forEach(m => { if (m.bateria <= 0) alertas.push(`🔇 ${m.nome} sem pilha! Pegue uma e clique no receptor`); });
   $('alerta').innerHTML = alertas.join('<br>');
 
   const chamaFrente = pend.some(t => !t.visto) || (pend.some(t => t.tipo === 'pilha') && mao) || !!microfonia || !!interferencia;
   const chamaEsquerda = !!projetorFalhando || !!window.telaAzulAtiva;
-  const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100) || !!window.homemNaJanela;
+  const chamaDireita = slots.some(s => s.estado === 'carregando' && s.carga >= 100) || janelaAvisa;
   let esq = false, dirr = false;
   if (chamaFrente && passos !== 0) (passos > 0 ? dirr = true : esq = true);
   if (chamaEsquerda && passos !== 1) esq = true;
