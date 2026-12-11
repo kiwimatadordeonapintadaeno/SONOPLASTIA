@@ -69,13 +69,18 @@
   registraImprevisto('reclamao', () => window.reclamando);
   const X_PARADO = -0.08, X_FORA = -2.2, Z = -1.95, Y = 1.46 - ALT / 2;
 
-  function chega() {
+  // online: o anfitrião decide quando ele vem (e se tem Anti-Manoel) e manda pros outros
+  let anti = false;
+  const convidado = () => window.modoCoop && window.souConvidado;
+  const preso = () => !(window.ehAndarilho && ehAndarilho());   // quem anda pela igreja não fica preso nele
+  function chega(antiRede) {
+    anti = antiRede != null ? !!antiRede : temItem('antiManoel');
     ativo = true; window.reclamando = true; fase = 'entrando'; t = 0; tFala = 0; idx = Math.floor(Math.random() * 3); txt = ''; tLetra = 0; pos = 0;
-    try { fechaTelas(); } catch (e) {}
-    passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {}
+    if (preso()) { try { fechaTelas(); } catch (e) {} passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {} }
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;
     balao.textContent = ''; balao.style.maxWidth = '230px';
-    aviso(temItem('antiManoel') ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
+    if (!convidado()) aviso(anti ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, true);
+    if (window.modoCoop && !convidado() && window.coopApi) coopApi.manda({ t: 'manoel', anti });
   }
   function vaiEmbora() {
     fase = 'saindo'; t = 0; balao.classList.remove('visivel');
@@ -100,16 +105,16 @@
   const _p = new THREE.Vector3();
   atualizacoes.push(dt => {
     if (!ativo) {
-      if (!modoTutorial && !modoAta && !window.homemNaJanela && liberado('reclamao') && minuto >= proxVisita && minuto < 140 && !telaAberta && podeImprevisto('reclamao')) chega();
+      if (!modoTutorial && !modoAta && !convidado() && !window.homemNaJanela && !(window.modoCoop && typeof halterAtivo !== 'undefined' && halterAtivo) && liberado('reclamao') && minuto >= proxVisita && minuto < 140 && (!telaAberta || window.modoCoop) && podeImprevisto('reclamao')) chega();
       return;
     }
     t += dt;
-    if (fase !== 'voando') { passos = 0; alvo = 0; }   // olhar fixo nele
+    if (fase !== 'voando' && preso()) { passos = 0; alvo = 0; }   // olhar fixo nele
     const anda = (de, para, k) => { grupo.position.x = de + (para - de) * k; grupo.position.y = Y + Math.abs(Math.sin(k * 14)) * 0.04; };
     if (fase === 'entrando') {
       const k = Math.min(1, t / 1.4); anda(X_FORA, X_PARADO, 1 - Math.pow(1 - k, 2));
       if (k >= 1) {
-        fase = temItem('antiManoel') ? 'cortado' : 'falando'; t = 0; balao.classList.add('visivel');
+        fase = anti ? 'cortado' : 'falando'; t = 0; balao.classList.add('visivel');
         if (fase === 'cortado') { txt = ''; pos = 0; idx = 0; }
       }
     } else if (fase === 'cortado') {
@@ -131,7 +136,7 @@
         fase = 'voando'; t = 0; balao.classList.remove('visivel');
         window.reclamando = false; try { atualizaSetas(); } catch (e) {}   // já pode virar
         explosaoSom(); if (typeof shakeCamera === 'function') shakeCamera(0.45);
-        disparaPopup('🚫 ANTI-MANOEL!'); combo++; ganha(2);
+        if (!convidado()) { disparaPopup('🚫 ANTI-MANOEL!'); combo++; ganha(2); }
         voo = { lx: alvoTela.x, ly: alvoTela.y };
       }
     } else if (fase === 'voando') {
@@ -180,6 +185,7 @@
     if (fase === 'falando' || fase === 'cortado') {
       _p.set(grupo.position.x + 0.15, grupo.position.y + ALT * 0.5, Z); const s = naTela(_p);
       balao.style.left = s.x + 'px'; balao.style.top = s.y + 'px';
+      balao.style.visibility = s.frente === false ? 'hidden' : '';
     }
   });
 
@@ -193,5 +199,6 @@
   const fimOrig = fim;
   fim = v => { logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); if (ativo) { ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); } fimOrig(v); };
 
+  window.chegaManoel = chega;
   window._reclamao = { chega, info: () => ({ ativo, fase, tFala, letras: txt.length,  larg: balao.getBoundingClientRect().width }) };
 })();

@@ -375,7 +375,7 @@
     if (window.coopExt && coopExt.comeca) coopExt.comeca();
   }
   function desligaModo() {
-    soltaMouse();
+    soltaMouse(); fechaChat(false); logChat.innerHTML = '';
     if (window.modoCoop && window.coopExt && coopExt.termina) coopExt.termina();
     window.modoCoop = false; window.souConvidado = false; window.camX = 0; window.camZ = 0; window.camY = 1.35;
     document.body.classList.remove('coop', 'andarilho');
@@ -419,12 +419,13 @@
     if (p !== 'igreja') box(0.2, 0.07, 0.07, 0x111111, 0, 0.02, 0.14, cabeca);   // fone de ouvido atrás
     if (p === 'igreja') g.scale.setScalar(1.12);
     const rot = document.createElement('div'); rot.className = 'rotulo coopNome p-' + p; document.body.appendChild(rot);
+    const chat = document.createElement('div'); chat.className = 'balao balaoChat'; document.body.appendChild(chat);
     const [x, z] = p === 'igreja' ? INICIO_ANDARILHO : POSTO[p];
     g.position.set(x, 0, p === 'igreja' ? z : 0.05);
-    return { g, cabeca, pernas, bracos, rot, papel: p, fase: 0 };
+    return { g, cabeca, pernas, bracos, rot, chat, chatAte: 0, papel: p, fase: 0 };
   }
   function tiraAvatar(a) {
-    scene.remove(a.g); a.rot.remove();
+    scene.remove(a.g); a.rot.remove(); a.chat.remove();
     a.g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
   }
   function sincronizaAvatares() {
@@ -452,7 +453,7 @@
   // PC: trava o mouse (igual jogo de primeira pessoa): mexeu o mouse, mexeu a câmera; o clique usa o que está na mira
   const noPC = () => !modoMobile();
   const mouseTravado = () => document.pointerLockElement === tela3d;
-  const podeOlhar = () => estado === 'jogando' && !telaAberta && !window.reclamando && !document.getElementById('pauseMenu').classList.contains('aberta');
+  const podeOlhar = () => estado === 'jogando' && !telaAberta && !(window.reclamando && papel !== 'igreja') && !chatAberto() && !document.getElementById('pauseMenu').classList.contains('aberta');
   // configuração "inverter eixo" (só pra quem anda pela igreja)
   const sx = () => papel === 'igreja' && inverteX ? -1 : 1, sy = () => papel === 'igreja' && inverteY ? -1 : 1;
   const travaMouse = () => { if (window.modoCoop && noPC() && podeOlhar() && !mouseTravado()) { try { const r = tela3d.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (e) {} } };
@@ -529,9 +530,11 @@
 
   atualizacoes.push(dt => {
     if (!window.modoCoop) return;
+    const k = 1 - Math.exp(-dt * 10);
+    // o Irmão Seu Manoel chegou: quem está na cabine vira pra ele e fica preso ouvindo
+    if (window.reclamando && papel !== 'igreja') { yaw += (0 - yaw) * k; pitch += (-0.12 - pitch) * k; aplicaCamera(); }
     atual = alvo = yaw;      // a câmera não "anda" sozinha
     camera.rotation.x = pitch;
-    const k = 1 - Math.exp(-dt * 10);
     for (const [id, a] of avatares) {
       const c = camDe.get(id);
       let tx = a.g.position.x, tz = a.g.position.z;
@@ -553,6 +556,8 @@
       const ve = s.frente && s.x > -50 && s.x < innerWidth + 50;
       a.rot.style.display = ve ? 'block' : 'none';
       if (ve) { a.rot.style.left = s.x + 'px'; a.rot.style.top = s.y + 'px'; a.rot.textContent = NOME_PAPEL[a.papel]; }
+      if (a.chatAte && performance.now() > a.chatAte) { a.chatAte = 0; a.chat.style.display = 'none'; }
+      if (a.chatAte) { a.chat.style.display = ve ? 'block' : 'none'; if (ve) { a.chat.style.left = s.x + 'px'; a.chat.style.top = (s.y - 24) + 'px'; } }
     }
   });
   atualizacoes.find(f => f === atualizacoes[atualizacoes.length - 1]).naAta = true;
@@ -745,6 +750,20 @@
       case 'op': if (['projeta', 'tocaPlayback', 'paraPlayback', 'registraAcaoHino', 'resolveFalhaProjetor', 'entregaCaneta'].includes(m.f)) window[m.f](...(m.a || [])); break;
       case 'pil': aplicaPilhas(m); break;
       case 'jan': if (window._janelaRede) window._janelaRede.puxa(m.f); break;
+      case 'manoel': if (window.souConvidado && window.chegaManoel && !window.reclamando) chegaManoel(m.anti); break;
+      case 'halter': if (window.souConvidado && window.iniciaDesafioHalter) iniciaHalterOrig({ meta: m.meta, eu: m.quem === meuId }); break;
+      case 'halterFim':   // quem fez a série terminou: todo mundo vê ele descer, o anfitrião conta os pontos e repassa
+        if (!window.souConvidado) manda({ t: 'halterFim', v: m.v });
+        if (window.acabaHalter) acabaHalter(m.v);
+        break;
+      case 'chat': {
+        const quem = window.souConvidado ? m.quem : de;
+        const txt = limpaChat(m.txt);
+        if (!txt || !quem) break;
+        if (!window.souConvidado) manda({ t: 'chat', txt, quem });   // o anfitrião repassa pra todo mundo
+        if (quem !== meuId) mostraChat(quem, txt);
+        break;
+      }
       default: if (window.coopExt && coopExt.msg) coopExt.msg(m, de);
     }
   }
@@ -777,6 +796,69 @@
     else if (s.est === 'jogando' && estado === 'pausado') estado = 'jogando';
   }
 
+  // ---------- marombeiro no online: o anfitrião sorteia, quem faz a série é o da mesa de som ----------
+  const iniciaHalterOrig = window.iniciaDesafioHalter;
+  const quemFazHalter = () => { for (const p of ['mesa', 'pc']) for (const [id, pp] of jogadores) if (pp === p) return id; return 'h'; };
+  window.iniciaDesafioHalter = op => {
+    if (!window.modoCoop || window.souConvidado) return iniciaHalterOrig(op);
+    const quem = quemFazHalter();
+    iniciaHalterOrig({ eu: quem === meuId });
+    if (halterAtivo) manda({ t: 'halter', meta: window._halter().meta, quem });
+  };
+  window.aoAcabarHalter = v => manda({ t: 'halterFim', v });
+
+  // ---------- chat de texto: aparece num balão em cima do boneco de quem escreveu ----------
+  const chatBox = document.createElement('form'); chatBox.id = 'chatCoop'; chatBox.autocomplete = 'off';
+  chatBox.innerHTML = '<input id="chatCoopTxt" maxlength="80" placeholder="Escreve aqui e aperta Enter..." enterkeyhint="send"><button type="submit">Enviar</button><button type="button" id="chatCoopFecha" aria-label="Fechar">✕</button>';
+  document.body.appendChild(chatBox);
+  const btnChat = document.createElement('button'); btnChat.id = 'btnChatCoop'; btnChat.innerHTML = '💬 Chat';
+  document.body.appendChild(btnChat);
+  const logChat = document.createElement('div'); logChat.id = 'logChatCoop'; document.body.appendChild(logChat);
+  const chatTxt = chatBox.querySelector('input');
+  function chatAberto() { return chatBox.classList.contains('aberto'); }
+  const limpaChat = t => String(t || '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  function abreChat() {
+    if (!window.modoCoop || !conectado) return;
+    soltaMouse(); chatBox.classList.add('aberto'); chatTxt.value = ''; chatTxt.focus();
+  }
+  function fechaChat(voltaMouse) {
+    chatBox.classList.remove('aberto'); chatTxt.blur();
+    if (voltaMouse) setTimeout(travaMouse, 30);
+  }
+  function linhaLog(quem, txt) {
+    const p = jogadores.get(quem), d = document.createElement('div');
+    const b = document.createElement('b'); b.textContent = (quem === meuId ? 'Você' : NOME_PAPEL[p] || '👤') + ': ';
+    d.className = 'p-' + (p || 'pc'); d.append(b, document.createTextNode(txt));
+    logChat.appendChild(d);
+    while (logChat.children.length > 5) logChat.firstChild.remove();
+    setTimeout(() => { d.classList.add('some'); setTimeout(() => d.remove(), 600); }, 9000);
+  }
+  function mostraChat(quem, txt) {
+    linhaLog(quem, txt);
+    const a = avatares.get(quem);
+    if (a) { a.chat.textContent = txt; a.chatAte = performance.now() + 6500; }
+    if (quem !== meuId) bip(880, 0.04, 0.05, 'sine');
+  }
+  chatBox.addEventListener('submit', e => {
+    e.preventDefault();
+    const txt = limpaChat(chatTxt.value);
+    if (txt) {
+      if (window.souConvidado) manda({ t: 'chat', txt });
+      else manda({ t: 'chat', txt, quem: meuId });
+      mostraChat(meuId, txt);
+    }
+    fechaChat(true);
+  });
+  // o teclado do chat não mexe no jogo (WASD, P, Esc...)
+  chatTxt.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); fechaChat(true); } });
+  chatBox.querySelector('#chatCoopFecha').addEventListener('click', () => fechaChat(false));
+  btnChat.addEventListener('click', e => { e.stopPropagation(); chatAberto() ? fechaChat(false) : abreChat(); });
+  addEventListener('keydown', e => {
+    if (!window.modoCoop || chatAberto() || telaAberta || e.repeat) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'Enter' || e.key === 't' || e.key === 'T') { if (estado === 'jogando' || estado === 'contagem') { e.preventDefault(); e.stopImmediatePropagation(); abreChat(); } }
+  }, true);
+
   // ---------- pausa no online: não congela (o culto é ao vivo pros dois) ----------
   const pausaOrig = window.alternaPause;
   if (pausaOrig) window.alternaPause = () => { if (window.modoCoop) { if (estado === 'jogando' && papel === 'igreja') abreConfigOnline(); else if (estado === 'jogando') aviso('No online não dá pra pausar. Pra sair, use "Sair da sala" no fim.'); return; } pausaOrig(); };
@@ -788,5 +870,5 @@
     avisa: (txt, ruim, bom, para) => { if (para && para !== meuId) manda({ t: 'av', txt, ruim: !!ruim, bom: !!bom }, para); else avisoOrig(txt, ruim, bom); },
     get aplicandoRemoto() { return aplicandoRemoto; },
   };
-  window._coop = { info: () => ({ modo: window.modoCoop, convidado: window.souConvidado, papel, meuId, jogadores: listaArr(), avatares: [...avatares].map(([id, a]) => [id, a.papel, +a.g.position.x.toFixed(2), +a.g.position.z.toFixed(2)]), cam: [+(window.camX || 0).toFixed(2), +(window.camZ || 0).toFixed(2)], conectado, codigo: codigoSala, yaw, passos, tarefas: tarefas.filter(t => !t.feita).map(t => t.id + ':' + t.chave), minuto: +minuto.toFixed(1), estado }), criaSala, entraSala, setYaw: (y, p) => { yaw = y; if (p != null) pitch = p; aplicaCamera(); } };
+  window._coop = { chat: (txt) => { abreChat(); chatTxt.value = txt; chatBox.requestSubmit(); }, info: () => ({ modo: window.modoCoop, convidado: window.souConvidado, papel, meuId, jogadores: listaArr(), avatares: [...avatares].map(([id, a]) => [id, a.papel, +a.g.position.x.toFixed(2), +a.g.position.z.toFixed(2)]), cam: [+(window.camX || 0).toFixed(2), +(window.camZ || 0).toFixed(2)], conectado, codigo: codigoSala, yaw, passos, tarefas: tarefas.filter(t => !t.feita).map(t => t.id + ':' + t.chave), minuto: +minuto.toFixed(1), estado }), criaSala, entraSala, setYaw: (y, p) => { yaw = y; if (p != null) pitch = p; aplicaCamera(); } };
 })();

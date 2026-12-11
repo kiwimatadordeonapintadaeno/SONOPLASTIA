@@ -69,6 +69,11 @@ function entregaCaneta() {
 atualizacoes.push(dt => {
   if (window.modoCoop) {   // online: só o pedido de caneta, e quem sorteia é o anfitrião
     if (!window.souConvidado && estado === 'jogando' && !pedidoCanetaNPC && minuto >= proxCaneta) { pedeCaneta(); proxCaneta = minuto + 24 + Math.random() * 28; }
+    // o marombeiro também aparece no online (o anfitrião sorteia; quem faz a série é o da mesa de som)
+    if (!window.souConvidado && estado === 'jogando' && !halterAtivo && !window.reclamando && minuto >= proxHalter && liberado('halter') && podeImprevisto('halter')) {
+      iniciaDesafioHalter();
+      proxHalter = minuto + 18 + Math.random() * 22;
+    }
     return;
   }
   if (pausaOracaoAtiva) { atualizaPausaOracao(dt); return; }

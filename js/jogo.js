@@ -34,7 +34,7 @@ const rn = k => RITMO_NOITE[k][Math.max(1, Math.min(7, noite))];
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
-const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'reclamao', 'cabo', 'halter'];
+const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
 const liberado = k => {
   if (window.modoCoop && COOP_DESLIGADO.includes(k)) return false;
   const d = DESBLOQUEIO[k] || 1, n = Array.isArray(d) ? d[0] : d, m = Array.isArray(d) ? d[1] : 0;

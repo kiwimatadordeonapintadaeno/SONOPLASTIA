@@ -65,29 +65,37 @@ registraImprevisto('halter', () => halterAtivo);
     contaEl.textContent = `${reps} / ${meta}`;
   }
 
-  window.iniciaDesafioHalter = () => {
+  // online: op.meta vem do anfitrião e op.eu diz se sou eu quem faz a série (os outros só veem ele)
+  let souEu = true;
+  window.iniciaDesafioHalter = (op = {}) => {
     if (halterAtivo || estado !== 'jogando' || pausaOracaoAtiva || modoAta || modoTutorial) return;
     halterAtivo = true; fase = 'subindo'; t = 0; sub = 0; reps = 0; pos = 0; emCima = false;
-    meta = 5 + Math.floor(Math.random() * 3) - (temItem('whey') ? 2 : 0);   // loja: Whey Protein
+    souEu = op.eu !== false;
+    meta = op.meta || (5 + Math.floor(Math.random() * 3) - (temItem('whey') ? 2 : 0));   // loja: Whey Protein
     tempoTotal = tempo = 7 + meta * 1.7 + (temItem('whey') ? 3 : 0);
     marombeiro.visible = true;
     diz('E aí, frango! 😏');
     bip(110, 0.18, 0.2, 'sawtooth'); setTimeout(() => bip(165, 0.16, 0.2, 'sawtooth'), 160);
-    if (passos !== 0) aviso('💪 Tem um marombeiro atrás da mesa de som! Vire pro meio!', true);
+    if (souEu && passos !== 0) aviso('💪 Tem um marombeiro atrás da mesa de som! Vire pro meio!', true);
     desenhaPeso();
   };
   function acaba(venceu) {
+    if (fase !== 'subindo' && fase !== 'apontando' && fase !== 'serie') return;
     fase = 'descendo'; t = 0; arrastando = false; mostraArea(false);
+    const conta = !window.modoCoop || !window.souConvidado;   // online: quem conta os pontos é o anfitrião
+    if (window.modoCoop && souEu && window.aoAcabarHalter) aoAcabarHalter(venceu);
     if (venceu) {
       diz('MONSTRO!! 💪🔥 Tá saindo da jaula!', 2.2);
-      combo++; stats.problemasResolvidos++; ganha(4); okSom();
-      disparaPopup(combo >= 2 ? `SÉRIE COMPLETA! ×${combo}` : 'SÉRIE COMPLETA! 💪');
+      if (souEu) okSom();
+      if (conta) { combo++; stats.problemasResolvidos++; ganha(4); disparaPopup(combo >= 2 ? `SÉRIE COMPLETA! ×${combo}` : 'SÉRIE COMPLETA! 💪'); }
     } else {
       diz('Fraco... muito fraco. 😏', 2.2);
-      combo = 0; erroSom(); perde(9, 'O marombeiro te humilhou! Faltaram repetições.');
+      if (souEu) erroSom();
+      if (conta) { combo = 0; perde(9, 'O marombeiro te humilhou! Faltaram repetições.'); }
     }
   }
-  window._halter = () => ({ fase, pos, reps, meta, emCima });   // pra testes
+  window.acabaHalter = acaba;
+  window._halter = () => ({ fase, pos, reps, meta, emCima, souEu });   // pra testes
   window.resetaHalter = () => {
     halterAtivo = false; fase = 'fora'; marombeiro.visible = false; marombeiro.position.y = -1.6;
     balao.style.display = 'none'; mostraArea(false); arrastando = false;
@@ -130,12 +138,13 @@ registraImprevisto('halter', () => halterAtivo);
       sub = Math.min(1, sub + dt / 0.9);
       const e = 1 - Math.pow(1 - sub, 3);
       marombeiro.position.y = -1.6 + e * 1.6 + Math.sin(sub * Math.PI) * 0.12;
-      if (sub >= 1 && olhando) { fase = 'apontando'; t = 0; diz('Você aí! Pega esse halter e faz a série! 👉'); }
+      if (sub >= 1 && (olhando || !souEu)) { fase = 'apontando'; t = 0; diz('Você aí! Pega esse halter e faz a série! 👉'); }
     } else if (fase === 'apontando') {
       if (t > 1.6) { fase = 'serie'; t = 0; diz(`Bora! ${meta} repetições! Sobe e desce!`); mostraArea(olhando); bip(520, 0.06, 0.1, 'sine'); }
     } else if (fase === 'serie') {
-      mostraArea(olhando);
-      if (olhando) tempo -= dt;                        // o tempo só corre enquanto você vê ele
+      mostraArea(olhando && souEu);
+      if (!souEu) { /* online: os outros só assistem, quem decide o fim é quem faz a série */ }
+      else if (olhando) tempo -= dt;                        // o tempo só corre enquanto você vê ele
       const f = Math.max(0, tempo / tempoTotal);
       barraTempo.style.width = (f * 100) + '%';
       barraTempo.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
