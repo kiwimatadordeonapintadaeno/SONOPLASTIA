@@ -1,0 +1,228 @@
+// ================= Menu do Modo Infinito, abertura da noite e fim de noite em "cinema" =================
+// • O botão MODO INFINITO abre um menuzinho (recorde, sequência, desvantagens) com o botão de JOGAR.
+// • No infinito, antes de cada noite: fade pro preto, "MODO INFINITO · NOITE N · DESVANTAGENS:" com a lista.
+// • Fim da noite: perdeu = "VOCÊ PERDEU" grande e vermelho; venceu = câmera lenta, congela e "VOCÊ VENCEU".
+//   Depois o título sobe e as informações vão aparecendo uma por uma, com os números subindo.
+(() => {
+  const $ = id => document.getElementById(id);
+  const ehInfinito = () => modoJogo === 'infinito' && !modoTutorial && !window.modoCoop;
+  const DESV = () => (window._maldicoes ? _maldicoes.MALDICOES : []);
+  const lerRecorde = () => { try { return +localStorage.getItem('sono_rec') || 0; } catch (e) { return 0; } };
+
+  // =================== MENU DO INFINITO ===================
+  const menu = document.createElement('div');
+  menu.className = 'tela capa'; menu.id = 'infMenu';
+  menu.innerHTML = `<div class="caixa infCaixa">
+    <h1>♾️ Modo Infinito</h1>
+    <p class="infSub">Perdeu uma noite, perde tudo. A cada vitória vem mais uma desvantagem.</p>
+    <div class="infCards">
+      <div><span>🌙 Noite</span><b id="infNoite">1</b></div>
+      <div><span>🏆 Recorde</span><b id="infRec">0</b><small>pontos</small></div>
+      <div><span>🔥 Sequência</span><b id="infSeq">0</b></div>
+      <div><span>👑 Melhor sequência</span><b id="infRecSeq">0</b></div>
+      <div><span>🪙 Ofertas</span><b id="infMoedas">0</b></div>
+    </div>
+    <div class="infDesv" id="infDesv"></div>
+    <button id="infJogar" class="btnMenu principal">▶ JOGAR<small id="infJogarSub">noite 1</small></button>
+    <div class="noitesRodape">
+      <button id="infLoja" class="btnSecundario">🛒 Loja</button>
+      <button id="infVoltar" class="btnSecundario">← Menu</button>
+    </div>
+    <div class="infZerar"></div>
+  </div>`;
+  document.body.appendChild(menu);
+  // o "recomeçar do zero" e o aviso da sequência passam pra cá (continuam funcionando igual)
+  const bZerar = $('btnZerar'); if (bZerar) menu.querySelector('.infZerar').appendChild(bZerar);
+  const aSeq = $('avisoSeq'); if (aSeq) menu.querySelector('.infSub').after(aSeq);
+  const prog = document.querySelector('#inicio .progresso'); if (prog) prog.style.display = 'none';
+
+  const nomeDesv = id => { const m = DESV().find(x => x.id === id); return m ? m : { ico: '❔', nome: id, desc: '' }; };
+  function desenhaMenu() {
+    carregaModo('infinito');
+    if (typeof atualizaMenu === 'function') atualizaMenu();   // atualiza o aviso da sequência e o botão de zerar
+    $('infNoite').textContent = noite;
+    $('infRec').textContent = lerRecorde();
+    $('infSeq').textContent = sequencia;
+    $('infRecSeq').textContent = recordeSequencia;
+    $('infMoedas').textContent = moedas;
+    $('infJogarSub').textContent = `noite ${noite}`;
+    const l = window._maldicoes ? _maldicoes.lista() : [];
+    $('infDesv').innerHTML = l.length
+      ? `<b>DESVANTAGENS (${l.length}):</b>` + l.map(id => { const m = nomeDesv(id); return `<div>— ${m.ico} <b>${m.nome}</b> <span>${m.desc}</span></div>`; }).join('')
+      : `<b>DESVANTAGENS:</b><div class="infNada">— você começa com uma desvantagem sorteada</div>`;
+  }
+  window.abreInfinito = () => {
+    ['inicio', 'fim', 'loja'].forEach(id => { const e = $(id); if (e) e.classList.remove('aberta'); });
+    estado = 'inicio';
+    desenhaMenu();
+    menu.classList.add('aberta');
+    try { bip(660, 0.05, 0.08, 'sine'); } catch (e) {}
+  };
+  // o botão do menu inicial agora abre esse menu (pega o clique antes de todo mundo)
+  document.addEventListener('click', e => {
+    if (!e.target.closest || !e.target.closest('#btnComecar')) return;
+    e.stopPropagation(); e.preventDefault();
+    abreInfinito();
+  }, true);
+  menu.addEventListener('click', e => {
+    const id = e.target.closest('button') && e.target.closest('button').id;
+    if (id === 'infJogar') {
+      carregaModo('infinito');
+      try { localStorage.setItem('sono_jogou', '1'); } catch (er) {}
+      menu.classList.remove('aberta');
+      if (typeof entraTelaCheia === 'function') entraTelaCheia();
+      iniciaContagemRegressiva(false);
+    } else if (id === 'infLoja') { abreLoja('infMenu'); }
+    else if (id === 'infVoltar') {
+      menu.classList.remove('aberta');
+      if (typeof atualizaMenu === 'function') atualizaMenu();
+      $('inicio').classList.add('aberta');
+    } else if (id === 'btnZerar') setTimeout(desenhaMenu, 0);
+  });
+  // voltando da loja pro menu do infinito, redesenha
+  new MutationObserver(() => { if (menu.classList.contains('aberta')) desenhaMenu(); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  // perdeu no infinito / saiu: "Menu inicial" do fim volta pro menu do infinito
+  $('fim').addEventListener('click', e => {
+    if (e.target.id !== 'btnFimMenu' || modoJogo !== 'infinito' || window.modoCoop) return;
+    e.stopImmediatePropagation();
+    $('fim').classList.remove('aberta');
+    abreInfinito();
+  }, true);
+
+  // =================== ABERTURA DA NOITE (só no infinito) ===================
+  const intro = document.createElement('div'); intro.id = 'introNoite'; document.body.appendChild(intro);
+  let introFim = null;
+  function introNoite(segue) {
+    // nunca começa vazio: a primeira noite já vem com uma desvantagem
+    let l = _maldicoes.lista(), nova = window._desvNova || null;
+    window._desvNova = null;
+    if (!l.length) { const m = sorteia(DESV()); l = [m.id]; _maldicoes.salva(l); nova = m.id; }
+    const primeira = noite === 1;
+    intro.innerHTML = `<div class="inCaixa">
+      ${primeira ? '<div class="inModo">MODO INFINITO</div>' : ''}
+      <div class="inNoite">NOITE ${noite}</div>
+      <div class="inDesv"><b>DESVANTAGENS:</b>${l.map(id => { const m = nomeDesv(id); return `<div class="${id === nova ? 'nova' : ''}">— ${m.ico} <b>${m.nome}</b> <span>${m.desc}</span>${id === nova ? ' <em>NOVA</em>' : ''}</div>`; }).join('')}</div>
+      <small class="inPular">toque pra pular</small>
+    </div>`;
+    intro.className = 'on';
+    const linhas = [...intro.querySelectorAll('.inModo,.inNoite,.inDesv>b,.inDesv>div')];
+    const timers = [];
+    linhas.forEach((el, k) => timers.push(setTimeout(() => {
+      el.classList.add('vis');
+      try { bip(el.classList.contains('inNoite') ? 330 : el.classList.contains('nova') ? 180 : 520, el.classList.contains('inNoite') ? 0.25 : 0.07, 0.1, el.classList.contains('nova') ? 'sawtooth' : 'triangle'); } catch (e) {}
+    }, 550 + k * (k < 2 ? 650 : 380))));
+    const total = 550 + linhas.length * 420 + 1900;
+    let acabou = false;
+    introFim = () => {
+      if (acabou) return; acabou = true; timers.forEach(clearTimeout); intro.removeEventListener('pointerdown', introFim);
+      intro.classList.add('sai');
+      segue();
+      setTimeout(() => { intro.className = ''; }, 650);
+    };
+    timers.push(setTimeout(introFim, total));
+    intro.addEventListener('pointerdown', introFim);
+  }
+  const contOrig = iniciaContagemRegressiva;
+  iniciaContagemRegressiva = function () {
+    const args = arguments, self = this;
+    if (!ehInfinito() || !window._maldicoes || window._semIntro) return contOrig.apply(self, args);
+    estado = 'intro';
+    if (typeof fechaTelas === 'function') fechaTelas();
+    introNoite(() => contOrig.apply(self, args));
+  };
+  window._intro = { pula: () => introFim && introFim() };   // pra testes
+
+  // =================== FIM DA NOITE EM CINEMA ===================
+  const loop = { esc: 1 };
+  const fimBase = fim;
+  let emCine = false;
+  function camLenta(depois) {
+    const t0 = performance.now(), DUR = 1500;
+    document.body.classList.add('camLenta');
+    const passo = agora => {
+      const k = Math.min(1, (agora - t0) / DUR);
+      window.escalaTempo = Math.max(0.04, 1 - k * k * 1.05);
+      if (k < 1) requestAnimationFrame(passo);
+      else { window.escalaTempo = 0; setTimeout(depois, 350); }   // congela
+    };
+    requestAnimationFrame(passo);
+  }
+  fim = function (venceu) {
+    if (emCine) return;
+    if (modoTutorial) return fimBase.apply(this, arguments);
+    emCine = true;
+    document.querySelectorAll('#fim .caixa > .fmLoja').forEach(b => b.remove());   // botão da loja da noite anterior
+    const self = this, jogada = noite;
+    const termina = () => {
+      window.escalaTempo = 1;
+      try { fimBase.call(self, venceu); } finally { emCine = false; document.body.classList.remove('camLenta'); }
+      if (estado === 'fim') montaCine(venceu, jogada);
+    };
+    if (venceu) camLenta(termina); else termina();
+  };
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  let cineId = 0;
+  // número subindo (pega o primeiro número do texto e conta até ele)
+  function sobeNumero(el, de) {
+    const txt = el.textContent, m = txt.match(/-?\d+(?:[.,]\d+)?/);
+    if (!m) return;
+    const alvo = parseFloat(m[0].replace(',', '.')), casas = (m[0].split(/[.,]/)[1] || '').length;
+    const ini = de != null ? de : 0;
+    if (!isFinite(alvo) || alvo === ini) return;
+    const antes = txt.slice(0, m.index), depois = txt.slice(m.index + m[0].length);
+    const dur = Math.min(1100, 350 + Math.abs(alvo - ini) * 6), t0 = performance.now();
+    const passo = agora => {
+      const k = Math.min(1, (agora - t0) / dur), v = ini + (alvo - ini) * (1 - Math.pow(1 - k, 3));
+      el.textContent = antes + (casas ? v.toFixed(casas).replace('.', m[0].includes(',') ? ',' : '.') : Math.round(v)) + depois;
+      if (k < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+    try { bip(880, 0.03, 0.05, 'square'); } catch (e) {}
+  }
+  async function montaCine(venceu, jogada) {
+    const id = ++cineId, tela = $('fim'), caixa = tela.querySelector('.caixa');
+    tela.querySelectorAll('.cineTit').forEach(e => e.remove());
+    tela.classList.remove('sobe', 'cineVenceu', 'cinePerdeu', 'tudo');
+    tela.classList.add('cine', venceu ? 'cineVenceu' : 'cinePerdeu');
+    const tit = document.createElement('div'); tit.className = 'cineTit';
+    tit.innerHTML = `<h2>${venceu ? 'VOCÊ VENCEU!' : 'VOCÊ PERDEU'}</h2><small>NOITE ${jogada}</small>`;
+    tela.prepend(tit);
+    // o botão da loja vai pro final (é a última coisa que aparece)
+    const bLoja = $('fmLoja'); if (bLoja) caixa.insertBefore(bLoja, $('btnDeNovo'));
+    // o que vai aparecendo, em ordem
+    const itens = [$('fimTexto'), $('fimRelatorio')];
+    [...$('fimRelatorio').children].forEach(c => {
+      if (c.classList.contains('metricasGrid')) itens.push(...c.children); else itens.push(c);
+    });
+    if (bLoja) itens.push(bLoja);
+    itens.push($('btnDeNovo'), $('btnFimMenu'));
+    itens.forEach(e => e && e.classList.remove('cineVis'));
+    caixa.scrollTop = 0;
+    if (venceu) { try { okSom(); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.16, 0.12, 'triangle'), 120 + k * 110)); } catch (e) {} }
+    else { try { erroSom(); bip(110, 0.6, 0.18, 'sawtooth'); } catch (e) {} if (typeof shakeCamera === 'function') shakeCamera(0.5); }
+    requestAnimationFrame(() => tit.classList.add('on'));
+    const pular = () => { if (id !== cineId) return; tela.classList.add('sobe', 'tudo'); itens.forEach(e => e && e.classList.add('cineVis')); };
+    tela.addEventListener('pointerdown', pular, { once: true });
+    await espera(1700); if (id !== cineId || tela.classList.contains('tudo')) return;
+    tela.classList.add('sobe');
+    await espera(650);
+    for (const el of itens) {
+      if (id !== cineId || tela.classList.contains('tudo')) return;
+      if (!el || getComputedStyle(el).display === 'none') continue;
+      el.classList.add('cineVis');
+      // números subindo: métricas, pontos, ofertas
+      if (el.classList.contains('metrica')) { const b = el.querySelector('b'); if (b) sobeNumero(b); }
+      else if (el.classList.contains('notaGeral')) { const b = el.querySelector('b'); if (b && /pontos/.test(b.textContent)) sobeNumero(b); }
+      else if (el.classList.contains('fimMoedas')) {
+        const g = el.querySelector('.fmGanho'), c = el.querySelector('#fmConta');
+        const ganho = g ? parseInt((g.textContent.match(/\+(\d+)/) || [])[1] || '0', 10) : 0;
+        if (c) { c.textContent = moedas; sobeNumero(c, moedas - ganho); }
+      }
+      if (!el.matches('button')) try { bip(620, 0.04, 0.06, 'triangle'); } catch (e) {}
+      { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu
+        if (r.bottom > rc.bottom) caixa.scrollTo({ top: caixa.scrollTop + r.bottom - rc.bottom + 8, behavior: 'smooth' }); }
+      await espera(el.classList.contains('metrica') ? 260 : 420);
+    }
+  }
+  window._cine = { abreInfinito, menu, intro };
+})();

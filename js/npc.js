@@ -133,6 +133,7 @@ function modeloMicNaMao() {
 }
 function chamaNPC(pessoa, tarefa) {
   const noPulpito = MIC_NO_PULPITO && tarefa && tarefa.tipo === 'microfone' && !VAGA_PULPITO.npc;
+  if (!noPulpito) avancaFila();   // quem já está esperando anda antes: quem chega agora vai pro fim da fila
   const vaga = noPulpito ? VAGA_PULPITO : vagas.find(v => !v.npc);
   const grupo = modeloPessoa(pessoa);
   const assento = escolheAssento();
@@ -206,17 +207,25 @@ function tiraNPC(n) {
   if (n.assento) assentosUsados.delete(n.assento[0] + ',' + n.assento[1]);
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
 }
-function atualizaNPCs(dt) {
-  // a fila anda: se a vaga da frente ficou livre, quem está atrás vai pra ela
-  for (const n of npcs) {
-    if (n.saindo || n.pulpito) continue;
-    const i = vagas.indexOf(n.vaga);
-    for (let j = 0; j < i; j++) if (!vagas[j].npc) {
-      n.vaga.npc = null; n.vaga = vagas[j]; vagas[j].npc = n;
-      if (!n.levanta && !n.orando) { if (n.rota && n.rota.length) n.rota[n.rota.length - 1] = [n.vaga.x, n.vaga.z]; else n.rota = [[n.vaga.x, n.vaga.z]]; }
-      break;
-    }
+// a fila anda: cada vaga livre fica com quem está logo atrás dela (na ordem da fila, sem ninguém furar)
+function avancaFila() {
+  for (let j = 0; j < vagas.length; j++) {
+    if (vagas[j].npc) continue;
+    let n = null;
+    for (let k = j + 1; k < vagas.length && !n; k++) { const c = vagas[k].npc; if (c && !c.saindo && !c.pulpito) n = c; }
+    if (!n) break;
+    n.vaga.npc = null; n.vaga = vagas[j]; vagas[j].npc = n;
+    if (!n.levanta && !n.orando) { if (n.rota && n.rota.length) n.rota[n.rota.length - 1] = [n.vaga.x, n.vaga.z]; else n.rota = [[n.vaga.x, n.vaga.z]]; }
   }
+}
+function atualizaNPCs(dt) {
+  // segurança: ninguém fica na fila "sem lugar" (senão fica parado pra sempre e os outros passam por ele)
+  for (const n of npcs) {
+    if (n.saindo || n.pulpito || n.vaga.npc === n) continue;
+    if (!n.vaga.npc) n.vaga.npc = n;
+    else { const v = vagas.find(x => !x.npc); if (v) { n.vaga = v; v.npc = n; if (!n.levanta && !n.orando) n.rota = [[v.x, v.z]]; } }
+  }
+  avancaFila();
   for (let i = npcs.length - 1; i >= 0; i--) {
     const n = npcs[i], g = n.grupo;
     if (n.tSair > 0) { n.tSair -= dt; if (n.tSair <= 0) n.saindo = true; }

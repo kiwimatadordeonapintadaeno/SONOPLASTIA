@@ -50,8 +50,11 @@
       const c = fila.shift(); if (!c) { mostrando = false; return; }
       mostrando = true;
       const el = document.createElement('div');
-      el.className = 'conqAviso';
-      el.innerHTML = `<div class="conqLogo" style="--cor:${c.cor}">${logoHTML(c)}</div><div class="conqTxt"><small>🏅 Conquista desbloqueada!</small><b>${c.nome}</b><span>${c.desc}</span></div>`;
+      el.className = 'conqAviso' + (document.querySelector('#fim.cine.aberta') ? ' baixo' : '');
+      const nFeitas = LISTA.filter(x => feitas[x.id]).length;
+      el.innerHTML = `<div class="conqLogo" style="--cor:${c.cor}">${logoHTML(c)}</div><div class="conqTxt"><small>🏅 Conquista desbloqueada!</small><b>${c.nome}</b><span>${c.desc}</span></div>
+        <div class="conqLado"><em>${nFeitas}/${LISTA.length}</em><button class="conqVer">Ver lista</button></div>`;
+      el.querySelector('.conqVer').addEventListener('click', ev => { ev.stopPropagation(); abrePopup(); sai(0, -1); });
       document.body.appendChild(el);
       try { [784, 988, 1319].forEach((f, i) => setTimeout(() => bip(f, 0.12, 0.08, 'triangle'), i * 90)); } catch (e) {}
       requestAnimationFrame(() => el.classList.add('on'));
@@ -60,14 +63,14 @@
         if (foi) return; foi = true; clearTimeout(tAuto);
         if (dx || dy) {   // arrastou: voa pro lado que foi jogada
           el.style.transition = 'transform .25s ease-in, opacity .25s';
-          el.style.transform = `translate(calc(-50% + ${dx * 6}px), ${Math.min(dy, 0) * 6}px)`; el.style.opacity = '0';
+          el.style.transform = `translate(calc(-50% + ${dx * 6}px), ${(el.classList.contains('baixo') ? -1 : 1) * Math.min(dy, 0) * 6}px)`; el.style.opacity = '0';
         } else el.classList.remove('on');
         setTimeout(() => { el.remove(); prox(); }, dx || dy ? 260 : 400);
       };
-      const tAuto = setTimeout(() => sai(0, 0), 3200);
+      const tAuto = setTimeout(() => sai(0, 0), 4500);
       // arrasta pro lado ou pra cima pra tirar a notificação
       let ini = null;
-      el.addEventListener('pointerdown', e => { if (foi) return; ini = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; clearTimeout(tAuto); e.stopPropagation(); });
+      el.addEventListener('pointerdown', e => { if (foi || e.target.closest('button')) return; ini = { x: e.clientX, y: e.clientY }; el.setPointerCapture(e.pointerId); el.style.transition = 'none'; clearTimeout(tAuto); e.stopPropagation(); });
       el.addEventListener('pointermove', e => {
         if (!ini || foi) return;
         const dx = e.clientX - ini.x, dy = Math.min(0, e.clientY - ini.y);
@@ -153,14 +156,24 @@
   }
   window.abreConquistas = () => {
     $c('inicio').classList.remove('aberta');
+    tela.classList.remove('popup'); $c('conqVoltar').textContent = '← Menu';
     tela.classList.add('aberta'); desenha();
   };
+  // aberta pelo "Ver lista" do aviso: por cima de tudo (no meio da partida, pausa o jogo) e o voltar só fecha
+  function abrePopup() {
+    if (estado === 'jogando' && typeof alternaPause === 'function') alternaPause();
+    tela.classList.add('popup', 'aberta'); $c('conqVoltar').textContent = '← Voltar';
+    desenha();
+    try { bip(660, 0.05, 0.08, 'sine'); } catch (e) {}
+  }
   tela.addEventListener('click', e => {
-    if (e.target.id === 'conqVoltar') { tela.classList.remove('aberta'); try { atualizaMenu(); } catch (er) {} $c('inicio').classList.add('aberta'); }
+    if (e.target.id !== 'conqVoltar' && !(e.target === tela && tela.classList.contains('popup'))) return;
+    if (tela.classList.contains('popup')) { tela.classList.remove('aberta', 'popup'); return; }
+    tela.classList.remove('aberta'); try { atualizaMenu(); } catch (er) {} $c('inicio').classList.add('aberta');
   });
   const btn = document.createElement('button');
   btn.className = 'btnMenu'; btn.id = 'btnConquistas'; btn.textContent = '🏅 CONQUISTAS';
   const rk = $c('btnRanking') || $c('btnTutorial'); rk.parentNode.insertBefore(btn, rk.nextSibling);
   btn.addEventListener('click', () => { try { bip(660, 0.05, 0.08, 'sine'); } catch (e) {} abreConquistas(); });
-  window._conquistas = { LISTA, feitas: () => feitas, zera: () => { feitas = {}; for (const k in cont) delete cont[k]; salva(); try { localStorage.removeItem(LS + '_cont'); } catch (e) {} } };
+  window._conquistas = { LISTA, abrePopup, feitas: () => feitas, zera: () => { feitas = {}; for (const k in cont) delete cont[k]; salva(); try { localStorage.removeItem(LS + '_cont'); } catch (e) {} } };
 })();

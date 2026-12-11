@@ -1,7 +1,7 @@
 // ================= Noites finais: as coisas vão se acumulando até a noite 7 vir com tudo =================
 // noite 4+: a fila fica impaciente (em jogo.js) · noite 5+: blecaute e pedido duplo · noite 6+: criança da
 // pegadinha e o Ancião de olho · noite 7: Seu Manoel volta, Anti-Manoel só 1 vez, Totem fraco e a RETA FINAL
-// (22:15 às 22:30, tudo junto). No modo infinito, cada vitória ainda deixa uma MALDIÇÃO que acumula.
+// (22:15 às 22:30, tudo junto). No modo infinito, cada vitória ainda deixa uma DESVANTAGEM que acumula.
 (() => {
   const fora = () => modoTutorial || window.modoCoop || estado !== 'jogando';
 
@@ -21,7 +21,7 @@
   const salvaLista = l => { try { localStorage.setItem(KM(), JSON.stringify(l)); } catch (e) {} };
   let ativas = [];
   window.maldicao = id => !window.modoCoop && !modoTutorial && ativas.includes(id);
-  window._maldicoes = { MALDICOES, lista, zera: () => salvaLista([]) };
+  window._maldicoes = { MALDICOES, lista, salva: l => salvaLista(l), zera: () => salvaLista([]) };
 
   const perdeOrig = perde;
   perde = function (qtd, msg) { return perdeOrig.call(this, maldicao('exigente') ? qtd * 1.2 : qtd, msg); };
@@ -194,7 +194,6 @@
     if (ativas.length) {
       if (maldicao('pilhas')) mics.forEach(m => m.gasto *= 1.3);
       if (maldicao('pressa')) pressa *= 1.25;
-      setTimeout(mostraCartao, 600);
     }
     return r;
   };
@@ -210,8 +209,9 @@
         const l = lista(), livres = MALDICOES.filter(m => !l.includes(m.id));
         if (livres.length) {
           const m = sorteia(livres); l.push(m.id); salvaLista(l);
+          window._desvNova = m.id;   // aparece marcada como NOVA na abertura da próxima noite
           const rel = document.getElementById('fimRelatorio');
-          if (rel) rel.insertAdjacentHTML('afterbegin', `<div class="fimMaldicao">☠️ Nova maldição: <b>${m.ico} ${m.nome}</b> (${m.desc}). Agora são ${l.length}.</div>`);
+          if (rel) rel.insertAdjacentHTML('afterbegin', `<div class="fimMaldicao">⚠️ Nova desvantagem: <b>${m.ico} ${m.nome}</b> (${m.desc}). Agora são ${l.length}.</div>`);
         }
       } else salvaLista([]);
     }
