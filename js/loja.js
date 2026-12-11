@@ -50,7 +50,7 @@
     const bolas = Array.from({ length: it.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
     return `<div class="lojaItem${n ? ' comprado' : ''}${cheio ? ' maximo' : ''}${it.id === 'totem' ? ' itemTotem' : ''}" data-id="${it.id}">
       <div class="lojaIcone">${it.icone}</div>
-      <div class="lojaInfo"><b>${it.nome}</b>${it.max > 1 ? `<span class="lojaNiveis" title="Nível ${n} de ${it.max}">${bolas}</span>` : ''}
+      <div class="lojaInfo"><b>${it.nome}</b>${it.max > 1 ? `<span class="lojaNivelLinha"><span class="lojaNiveis" title="Nível ${n} de ${it.max}">${bolas}</span><em class="lojaNv${n >= it.max ? ' max' : ''}">NV ${n}</em></span>` : ''}
         ${(n ? it.ef(n) : it.ef(1)) ? `<span>${n ? it.ef(n) : it.ef(1)}</span>` : ''}
         ${n && !cheio ? `<small class="lojaProx">Próximo nível: ${it.ef(n + 1)}</small>` : ''}</div>
       ${cheio ? `<button disabled class="lojaMax">${it.max > 1 ? '✔ MÁXIMO' : '✔ TEM'}</button>`

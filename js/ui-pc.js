@@ -337,7 +337,7 @@ function terminaRodadaAta(acertou) {
   if (acertou) { ata.acertos++; okSom(); disparaPopup('CERTO! ✔'); }
   if (ata.rodada >= RODADAS_ATA) {
     ata.ativa = false; ata.fim = true;
-    ataConcluida = true;
+    ataConcluida = true; window.conquista && window.conquista('ata');
     saiModoAta();
     ganha(ata.acertos);
     aviso(`📜 Ata lida! Você acertou ${ata.acertos} de ${RODADAS_ATA}.`, ata.acertos < 3, ata.acertos >= 3);

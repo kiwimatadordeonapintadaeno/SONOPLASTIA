@@ -66,6 +66,7 @@ registraImprevisto('halter', () => halterAtivo);
     if (window.modoCoop && souEu && window.aoAcabarHalter) aoAcabarHalter(venceu);
     if (venceu) {
       diz('MONSTRO!! 💪🔥 Tá saindo da jaula!', 2.2);
+      if (souEu) window.conquista && window.conquista('halter');
       if (souEu) okSom();
       if (conta) { combo++; stats.problemasResolvidos++; ganha(4); disparaPopup(combo >= 2 ? `SÉRIE COMPLETA! ×${combo}` : 'SÉRIE COMPLETA! 💪'); }
     } else {

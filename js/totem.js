@@ -97,6 +97,7 @@
 
   function revive() {
     usado = true;
+    window.conquista && window.conquista('totem');
     estado = 'jumpscare';                       // congela o jogo durante a animação
     try { paraPlayback(); microfoniaSom(false); interferenciaSom(false); } catch (e) {}
     const foto = fotoDaTela();

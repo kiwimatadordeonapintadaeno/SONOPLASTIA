@@ -194,6 +194,7 @@ function clicaSlot(i) {
 }
 
 function explode(s) {
+  window.conquista && window.conquista('pilhaBoom');
   s.estado = 'queimado';
   s.matCorpo.color.setHex(0x1a1a1a);
   explosaoSom();

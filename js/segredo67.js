@@ -109,6 +109,7 @@
   // ---------- sequência ----------
   async function dispara() {
     rodando = true; vezes++;
+    window.conquista && window.conquista('seisSete');
     const segunda = vezes >= 2;
     estado = 'segredo';                                  // congela o culto (o loop só desenha)
     try { atualizaSetas(); } catch (e) {}

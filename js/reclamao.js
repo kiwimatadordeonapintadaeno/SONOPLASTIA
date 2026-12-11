@@ -83,6 +83,7 @@
     if (window.modoCoop && !convidado() && window.coopApi) coopApi.manda({ t: 'manoel', anti });
   }
   function vaiEmbora() {
+    if (!anti) window.conquista && window.conquista('manoel');
     fase = 'saindo'; t = 0; balao.classList.remove('visivel');
   }
   function some() {
@@ -136,7 +137,7 @@
         fase = 'voando'; t = 0; balao.classList.remove('visivel');
         window.reclamando = false; try { atualizaSetas(); } catch (e) {}   // já pode virar
         explosaoSom(); if (typeof shakeCamera === 'function') shakeCamera(0.45);
-        if (!convidado()) { disparaPopup('🚫 ANTI-MANOEL!'); combo++; ganha(2); }
+        window.conquista && window.conquista('antiManoel'); if (!convidado()) { disparaPopup('🚫 ANTI-MANOEL!'); combo++; ganha(2); }
         voo = { lx: alvoTela.x, ly: alvoTela.y };
       }
     } else if (fase === 'voando') {

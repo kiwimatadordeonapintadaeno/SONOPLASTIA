@@ -402,6 +402,7 @@ function tentarInvocarNpcRaro() {
 function golpearStalker(clientX, clientY) {
   if (!stalker || stalker.estado !== 'aproximando') return;
   stalker.estado = 'ragdoll';
+  window.conquista && window.conquista('stalker');
   const g = stalker.grupo;
   const idx = clicaveis.indexOf(g);
   if (idx >= 0) clicaveis.splice(idx, 1);

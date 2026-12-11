@@ -124,6 +124,7 @@
     if (!janelaSilenciosa()) { bip(70, 0.6, 0.25, 'sawtooth'); setTimeout(() => bip(52, 0.5, 0.2, 'sawtooth'), 220); }
   }
   function fechaNaCara() {
+    window.conquista && window.conquista('janelaFecha');
     ativo = false; homemNaJanela = false; caindo = 0.001; fechado = 1; tReabre = 22 + Math.random() * 10;
     proxHomem = minuto + 30 + Math.random() * 25;
     explosaoSom(); shakeCamera(0.4);
@@ -186,6 +187,7 @@
     b.connect(bg); bg.connect(ctxAudio.destination); b.start(t); b.stop(t + 0.85);
   }
   function pegou() {
+    window.conquista && window.conquista('janelaPegou');
     ativo = false; homemNaJanela = false;
     estado = 'jumpscare';                                    // trava tudo
     try { fechaTelas(); } catch (e) {}

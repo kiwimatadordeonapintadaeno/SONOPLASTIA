@@ -283,6 +283,40 @@
   .capa .lojaItem.comprado button{background:#16a34a;color:#fff}
   .capa .lojaItem.comprado.equipado button{background:#2563eb;color:#fff}
   .lojaItem.arrastando{opacity:.4}
+  .lojaInfo .lojaNivelLinha{display:flex !important;align-items:center;gap:8px;margin:3px 0 4px;opacity:1 !important}
+  .lojaNivelLinha .lojaNiveis{margin:0}
+  .lojaNv{font-style:normal;font-weight:800;font-size:11px;letter-spacing:.5px;padding:1px 6px;border-radius:6px;background:#ffffff1f;color:#e5e7eb}
+  .lojaNv.max{background:#16a34a;color:#fff}
+  /* ---------- conquistas ---------- */
+  .capa .caixa.conqCaixa{max-width:640px;max-height:94vh;overflow:auto;padding:16px 18px}
+  .conqCaixa h1{margin:0 0 10px;display:flex;align-items:baseline;gap:10px}
+  .conqCaixa h1 small{font-size:15px;font-weight:600;opacity:.6}
+  .conqLista{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;text-align:left}
+  .conqItem{display:flex;align-items:center;gap:12px;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+  .conqItem.ok{background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45)}
+  .conqLogo{position:relative;flex:0 0 52px;width:52px;height:52px;border-radius:10px;display:grid;place-items:center;font-size:28px;line-height:1;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--cor) 75%,#fff),var(--cor));box-shadow:inset 0 -3px 0 #0003,0 2px 6px #0005}
+  .conqLogo svg{width:38px;height:38px}
+  .conq67{font:900 24px system-ui,sans-serif;color:#fff;letter-spacing:-1px;text-shadow:0 2px 0 #000}
+  .conqItem:not(.ok) .conqLogo{filter:grayscale(1) brightness(.55)}
+  .conqCadeado{position:absolute;right:-5px;bottom:-5px;font-size:15px;font-style:normal;filter:grayscale(0)}
+  .conqTxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .conqTxt b{color:#fff;font-weight:800;font-size:15px;line-height:1.15}
+  .conqTxt span{font-weight:400;font-size:12.5px;opacity:.72;line-height:1.3}
+  .conqTxt em{font-style:normal;color:#fde68a}
+  .conqItem:not(.ok) .conqTxt b{color:#cbd5e1}
+  .conqAviso{position:fixed;left:50%;top:10px;transform:translate(-50%,-140%);z-index:9500;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;
+    border-radius:14px;background:#111827ee;border:2px solid #facc15;box-shadow:0 8px 26px #0008;color:#fff;transition:transform .35s cubic-bezier(.2,1.3,.4,1);pointer-events:none;max-width:92vw}
+  .conqAviso.on{transform:translate(-50%,0)}
+  .conqAviso .conqTxt small{color:#facc15;font-weight:700;font-size:11px;letter-spacing:.3px}
+  @media (max-width:640px),(max-height:500px){
+    .conqLista{gap:6px}
+    .conqLogo{flex-basis:42px;width:42px;height:42px;font-size:22px}
+    .conqLogo svg{width:30px;height:30px}.conq67{font-size:19px}
+    .conqTxt b{font-size:13px}.conqTxt span{font-size:11px}
+    .conqItem{padding:7px 8px;gap:9px}
+  }
+  @media (max-width:520px){ .conqLista{grid-template-columns:1fr} }
   .lojaNiveis{display:flex !important;gap:4px;margin:3px 0 4px;opacity:1 !important}
   .lojaNiveis i{width:11px;height:11px;border-radius:50%;background:#6b7280;box-shadow:inset 0 -2px 0 #0004;display:block}
   .lojaNiveis i.on{background:#22c55e;box-shadow:0 0 6px #4ade80aa,inset 0 -2px 0 #0003}
@@ -936,46 +970,47 @@
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/base.js?v=20261211i"></script>
-<script src="js/dispositivo.js?v=20261211i"></script>
-<script src="js/audio.js?v=20261211i"></script>
-<script src="js/salao.js?v=20261211i"></script>
-<script src="js/telao.js?v=20261211i"></script>
-<script src="js/mesa-som.js?v=20261211i"></script>
-<script src="js/computador.js?v=20261211i"></script>
-<script src="js/parede.js?v=20261211i"></script>
-<script src="js/pilhas.js?v=20261211i"></script>
-<script src="js/fotos.js?v=20261211i"></script>
-<script src="js/npc.js?v=20261211i"></script>
-<script src="js/extras.js?v=20261211i"></script>
-<script src="js/ui-pc.js?v=20261211i"></script>
-<script src="js/ui-mixer.js?v=20261211i"></script>
-<script src="js/ui-pause.js?v=20261211i"></script>
-<script src="js/jogo.js?v=20261211i"></script>
-<script src="js/giro.js?v=20261211i"></script>
-<script src="js/igreja.js?v=20261211i"></script>
-<script src="js/enfeites.js?v=20261211i"></script>
-<script src="js/caos.js?v=20261211i"></script>
-<script src="js/juice.js?v=20261211i"></script>
-<script src="js/janela.js?v=20261211i"></script>
-<script src="js/fotos-maromba.js?v=20261211i"></script>
-<script src="js/halter.js?v=20261211i"></script>
-<script src="js/anuncios.js?v=20261211i"></script>
-<script src="js/telaazul.js?v=20261211i"></script>
-<script src="js/pilha-mao.js?v=20261211i"></script>
-<script src="js/recados.js?v=20261211i"></script>
-<script src="js/menu.js?v=20261211i"></script>
-<script src="js/loja.js?v=20261211i"></script>
-<script src="js/modos.js?v=20261211i"></script>
-<script src="js/ranking.js?v=20261211i"></script>
-<script src="js/fotos67.js?v=20261211i"></script>
-<script src="js/segredo67.js?v=20261211i"></script>
-<script src="js/fotos-recl.js?v=20261211i"></script>
-<script src="js/reclamao.js?v=20261211i"></script>
-<script src="js/cabos.js?v=20261211i"></script>
-<script src="js/setas.js?v=20261211i"></script>
-<script src="js/coop.js?v=20261211i"></script>
-<script src="js/coop-igreja.js?v=20261211i"></script>
-<script src="js/totem.js?v=20261211i"></script>
+<script src="js/base.js?v=20261211j"></script>
+<script src="js/dispositivo.js?v=20261211j"></script>
+<script src="js/audio.js?v=20261211j"></script>
+<script src="js/salao.js?v=20261211j"></script>
+<script src="js/telao.js?v=20261211j"></script>
+<script src="js/mesa-som.js?v=20261211j"></script>
+<script src="js/computador.js?v=20261211j"></script>
+<script src="js/parede.js?v=20261211j"></script>
+<script src="js/pilhas.js?v=20261211j"></script>
+<script src="js/fotos.js?v=20261211j"></script>
+<script src="js/npc.js?v=20261211j"></script>
+<script src="js/extras.js?v=20261211j"></script>
+<script src="js/ui-pc.js?v=20261211j"></script>
+<script src="js/ui-mixer.js?v=20261211j"></script>
+<script src="js/ui-pause.js?v=20261211j"></script>
+<script src="js/jogo.js?v=20261211j"></script>
+<script src="js/giro.js?v=20261211j"></script>
+<script src="js/igreja.js?v=20261211j"></script>
+<script src="js/enfeites.js?v=20261211j"></script>
+<script src="js/caos.js?v=20261211j"></script>
+<script src="js/juice.js?v=20261211j"></script>
+<script src="js/janela.js?v=20261211j"></script>
+<script src="js/fotos-maromba.js?v=20261211j"></script>
+<script src="js/halter.js?v=20261211j"></script>
+<script src="js/anuncios.js?v=20261211j"></script>
+<script src="js/telaazul.js?v=20261211j"></script>
+<script src="js/pilha-mao.js?v=20261211j"></script>
+<script src="js/recados.js?v=20261211j"></script>
+<script src="js/menu.js?v=20261211j"></script>
+<script src="js/loja.js?v=20261211j"></script>
+<script src="js/modos.js?v=20261211j"></script>
+<script src="js/ranking.js?v=20261211j"></script>
+<script src="js/fotos67.js?v=20261211j"></script>
+<script src="js/segredo67.js?v=20261211j"></script>
+<script src="js/fotos-recl.js?v=20261211j"></script>
+<script src="js/reclamao.js?v=20261211j"></script>
+<script src="js/cabos.js?v=20261211j"></script>
+<script src="js/setas.js?v=20261211j"></script>
+<script src="js/coop.js?v=20261211j"></script>
+<script src="js/coop-igreja.js?v=20261211j"></script>
+<script src="js/conquistas.js?v=20261211j"></script>
+<script src="js/totem.js?v=20261211j"></script>
 </body>
 </html>
