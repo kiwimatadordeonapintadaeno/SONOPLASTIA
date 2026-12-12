@@ -31,7 +31,7 @@
     { id: 'pilhaBoom', logo: '💥', cor: '#f97316', nome: 'Pilha Bomba', desc: 'Deixe uma pilha explodir no carregador.' },
     { id: 'nivelMax', logo: '⬆️', cor: '#15803d', nome: 'Melhoria Máxima', desc: 'Deixe uma melhoria da loja no nível máximo.' },
     { id: 'tudoMax', logo: '🏆', cor: '#065f46', nome: 'Cabine dos Sonhos', desc: 'Deixe todas as melhorias no nível máximo.' },
-    { id: 'rico', logo: '🪙', cor: '#d97706', nome: 'Dizimista Fiel', desc: 'Junte 1000 ofertas de uma vez.' },
+    { id: 'rico', logo: '<i class="moedaIc"></i>', cor: '#d97706', nome: 'Dizimista Fiel', desc: 'Junte 1000 ofertas de uma vez.' },
     { id: 'totemCompra', logo: 'TOTEM', cor: '#78350f', nome: 'Lendário', desc: 'Compre o Totem Lendário.' },
     { id: 'totem', logo: '✨', cor: '#a16207', nome: 'Ressuscitou', desc: 'Seja salvo pelo Totem.' },
     { id: 'online', logo: '🌐', cor: '#0891b2', nome: 'Culto em Equipe', desc: 'Jogue uma partida no modo online.' },

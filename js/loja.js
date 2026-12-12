@@ -34,7 +34,7 @@
   const tela = document.createElement('div');
   tela.className = 'tela capa'; tela.id = 'loja';
   tela.innerHTML = `<div class="caixa lojaCaixa">
-    <div class="lojaTopo"><h1>🛒 Loja</h1><div class="lojaSaldo">🪙 <b id="lojaMoedas">0</b> ofertas</div></div>
+    <div class="lojaTopo"><h1>🛒 Loja</h1><div class="lojaSaldo"><i class="moedaIc"></i> <b id="lojaMoedas">0</b> ofertas</div></div>
     <p class="lojaSub">Cada compra sobe <b>um nível</b> (as bolinhas) e já vale na hora: não precisa equipar. Cada nível custa mais que o anterior.</p>
     <div class="lojaGrade" id="lojaGrade"></div>
     <div class="lojaRodape">
@@ -54,7 +54,7 @@
         ${(n ? it.ef(n) : it.ef(1)) ? `<span>${n ? it.ef(n) : it.ef(1)}</span>` : ''}
         ${n && !cheio ? `<small class="lojaProx">Próximo nível: ${it.ef(n + 1)}</small>` : ''}</div>
       ${cheio ? `<button disabled class="lojaMax">${it.max > 1 ? '✔ MÁXIMO' : '✔ TEM'}</button>`
-              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${n ? '⬆' : ''} 🪙 ${p}</button>`}
+              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${n ? '⬆' : ''} <i class="moedaIc"></i> ${p}</button>`}
     </div>`;
   }
   function desenhaLoja() {
@@ -109,7 +109,7 @@
   document.querySelector('#inicio .menuBotoes').appendChild(btnMenu);
   btnMenu.addEventListener('click', () => abreLoja('inicio'));
   const saldoMenu = document.createElement('span');
-  saldoMenu.innerHTML = '🪙 <b id="menuMoedas">0</b> ofertas';
+  saldoMenu.innerHTML = '<i class="moedaIc"></i> <b id="menuMoedas">0</b> ofertas';
   document.querySelector('#inicio .progresso').insertBefore(saldoMenu, document.getElementById('btnZerar'));
   function atualizaSaldoMenu() { document.getElementById('menuMoedas').textContent = moedas; }
   atualizaSaldoMenu();
@@ -160,8 +160,8 @@
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} 🪙 <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${peloMis ? ` + ${peloMis} da missão` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
-      ${mis ? `<div class="fmMissao ${mis.ok && venceu ? 'ok' : 'nao'}">${mis.ok && venceu ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt}${mis.ok && venceu ? ` <b>+${mis.premio} 🪙</b>` : ''}</div>` : ''}
+      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${peloMis ? ` + ${peloMis} da missão` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
+      ${mis ? `<div class="fmMissao ${mis.ok && venceu ? 'ok' : 'nao'}">${mis.ok && venceu ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt}${mis.ok && venceu ? ` <b>+${mis.premio} <i class="moedaIc"></i></b>` : ''}</div>` : ''}
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
       ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}

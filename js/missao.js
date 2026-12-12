@@ -46,14 +46,14 @@
     const d = m.def;
     let s = `${d.ic} ${texto()}`;
     if (m.st === 'falhou') s = `❌ Missão falhou`;
-    else if (m.st === 'ok') s = `✅ Missão cumprida! <b>+${premio()} 🪙</b> se vencer`;
+    else if (m.st === 'ok') s = `✅ Missão cumprida! <b>+${premio()} <i class="moedaIc"></i></b> se vencer`;
     else if (d.prog) s += ` <i>${d.prog(m)}</i>`;
     if (pill._s !== s) { pill._s = s; pill.innerHTML = s; }
     pill.className = 'on ' + m.st;
   }
   function mostraCard() {
     card.innerHTML = `<small>🎯 MISSÃO DA NOITE</small><div class="mcTxt">${m.def.ic} ${texto()}</div>
-      <div class="mcPremio">Recompensa: <b>+${premio()} 🪙</b> <span>(se vencer a noite)</span></div>`;
+      <div class="mcPremio">Recompensa: <b>+${premio()} <i class="moedaIc"></i></b> <span>(se vencer a noite)</span></div>`;
     card.className = 'on';
     try { [660, 880].forEach((f, k) => setTimeout(() => bip(f, 0.09, 0.08, 'triangle'), k * 110)); } catch (e) {}
     setTimeout(() => { card.className = 'sai'; desenha(); }, 4200);

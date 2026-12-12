@@ -22,7 +22,7 @@
     <p class="noitesSub">7 noites, cada uma mais difícil. Perdeu? Tente a mesma noite de novo: <b>suas melhorias ficam salvas</b>.</p>
     <div class="noitesLista" id="noitesLista"></div>
     <div class="noitesRodape">
-      <span class="noitesSaldo">🪙 <b id="noitesMoedas">0</b> ofertas</span>
+      <span class="noitesSaldo"><i class="moedaIc"></i> <b id="noitesMoedas">0</b> ofertas</span>
       <button id="noitesLoja" class="btnSecundario">🛒 Loja</button>
       <button id="noitesVoltar" class="btnSecundario">← Menu</button>
     </div>
