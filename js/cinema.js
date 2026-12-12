@@ -173,6 +173,10 @@
   };
   const espera = ms => new Promise(r => setTimeout(r, ms));
   let cineId = 0;
+  // tela de fim: cada toque adianta só o passo atual (a espera ou o número subindo), não pula tudo
+  let toques = 0, acorda = [];
+  const toca = () => { toques++; const a = acorda; acorda = []; a.forEach(f => f()); };
+  const esperaT = ms => new Promise(ok => { const t = setTimeout(ok, ms); acorda.push(() => { clearTimeout(t); ok(); }); });
   // número subindo (pega o primeiro número do texto e conta até ele)
   function sobeNumero(el, de) {
     const txt = el.textContent, m = txt.match(/-?\d+(?:[.,]\d+)?/);
@@ -216,18 +220,20 @@
     if (venceu) { try { okSom(); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.16, 0.12, 'triangle'), 120 + k * 110)); } catch (e) {} }
     else { try { erroSom(); bip(110, 0.6, 0.18, 'sawtooth'); } catch (e) {} if (typeof shakeCamera === 'function') shakeCamera(0.5); }
     requestAnimationFrame(() => tit.classList.add('on'));
-    const pular = () => { if (id !== cineId) return; tela.classList.add('sobe', 'tudo'); itens.forEach(e => e && e.classList.add('cineVis')); if (pts) pts._final && pts._final(); };
-    tela.addEventListener('pointerdown', pular, { once: true });
-    await espera(1700); if (id !== cineId || tela.classList.contains('tudo')) return;
+    acorda = [];
+    if (tela._toque) tela.removeEventListener('pointerdown', tela._toque);
+    tela._toque = e => { if (id !== cineId || (e.target.closest && e.target.closest('button, a, input'))) return; toca(); };
+    tela.addEventListener('pointerdown', tela._toque);
+    await esperaT(1700); if (id !== cineId) return;
     tela.classList.add('sobe');
-    await espera(650);
+    await esperaT(650);
     for (const el of itens) {
-      if (id !== cineId || tela.classList.contains('tudo')) return;
+      if (id !== cineId) return;
       if (!el || getComputedStyle(el).display === 'none') continue;
       el.classList.add('cineVis');
       // números subindo: métricas, pontos, ofertas
       if (el.classList.contains('metrica')) { const b = el.querySelector('b'); if (b) sobeNumero(b); }
-      else if (el.classList.contains('ptsBloco')) { await animaPontos(el, () => id !== cineId || tela.classList.contains('tudo')); }
+      else if (el.classList.contains('ptsBloco')) { await animaPontos(el, () => id !== cineId); }
       else if (el.classList.contains('fimMoedas')) {
         const g = el.querySelector('.fmGanho'), c = el.querySelector('#fmConta');
         const ganho = g ? parseInt((g.textContent.match(/\+(\d+)/) || [])[1] || '0', 10) : 0;
@@ -237,7 +243,7 @@
       { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu
         const d = Math.min(r.bottom - rc.bottom + 8, r.top - rc.top - 8);   // nunca deixa o topo do item sumir
         if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
-      await espera(el.classList.contains('metrica') ? 260 : 420);
+      await esperaT(el.classList.contains('metrica') ? 260 : 420);
     }
   }
   // ---------- pontos: o recorde já aparece, a pontuação começa do zero e vai subindo ----------
@@ -271,7 +277,10 @@
       passou = rec > 0 ? v > rec : v > 0;
       // escala fixa: até o recorde, a bandeira fica na ponta direita e a barra cresce até ela;
       // passou do recorde, a escala vai (uma vez) pro total final: a bandeira fica pra trás e a barra segue crescendo
-      const max = (rec > 0 && v <= rec) ? rec : Math.max(total, rec, 1);
+      const { antes } = el._dados;
+      // recorde à frente: até ele, a bandeira fica na ponta e a barra cresce até ela; passou, a escala vai pro total final.
+      // recorde já é desta corrida (noites anteriores >= recorde): a escala já é o total, a barra cresce da bandeira pra frente
+      const max = (rec > antes && v <= rec) ? rec : Math.max(total, rec, 1);
       enche.style.width = Math.min(100, v / max * 100) + '%';
       band.style.left = (rec > 0 ? Math.min(100, rec / max * 100) : 100) + '%';
       barra.classList.toggle('passou', passou);
@@ -301,12 +310,13 @@
       el.querySelector('.ptsLinhas').appendChild(d);
       requestAnimationFrame(() => d.classList.add('vis'));
       try { l.mult ? [523, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.08, 0.1, 'square'), k * 70)) : bip(660, 0.05, 0.08, 'triangle'); } catch (e) {}
-      await espera(l.mult ? 650 : 350);
-      const de = atual, ate = atual + l.val;
+      await esperaT(l.mult ? 650 : 350);
+      const de = atual, ate = atual + l.val, tq = toques;
       await new Promise(ok => {
         const t0 = performance.now();
         const passo = agora => {
           if (parou() || el._pula) return ok();
+          if (toques !== tq) { desenhaPontos(el, ate); return ok(); }   // tocou: esse tópico termina na hora
           const longe = inf && rec > 0 && de + (ate - de) * 0.5 > rec * 1.4;   // muito na frente: sobe super rápido
           const dur = longe ? 500 : l.mult ? 1700 : Math.min(1200, 450 + l.val * 0.5);
           const k = Math.min(1, (agora - t0) / dur), v = de + (ate - de) * (1 - Math.pow(1 - k, 2));
@@ -317,12 +327,12 @@
         requestAnimationFrame(passo);
       });
       atual = ate;
-      await espera(300);
+      await esperaT(300);
     }
     if (parou() || el._pula) return;
     desenhaPontos(el, total, true);
     if (inf && total > rec) try { [784, 988, 1319, 1568].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.1, 'triangle'), k * 90)); } catch (e) {}
-    await espera(400);
+    await esperaT(400);
   }
   window._cine = { abreInfinito, menu, intro };
 })();

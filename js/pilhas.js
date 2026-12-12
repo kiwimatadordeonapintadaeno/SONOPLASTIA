@@ -231,7 +231,7 @@ atualizacoes.push(dt => {
       else {
         s.excesso += dt;
         s.bipT -= dt;
-        if (s.bipT <= 0) { bip(1900, 0.06, 0.18); s.bipT = Math.max(0.1, 0.9 - s.excesso * 0.09); }
+        if (s.bipT <= 0) { bip(740, 0.11, 0.1, 'triangle'); setTimeout(() => bip(587, 0.13, 0.08, 'triangle'), 120); s.bipT = Math.max(0.1, 0.9 - s.excesso * 0.09); }
         if (s.excesso >= TEMPO_EXPLODIR + 5 * nivel('carregSeguro') && !window.souConvidado) explode(s);
       }
     }

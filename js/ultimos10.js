@@ -32,6 +32,33 @@
     tenta(() => atualizaSetas());
   }
   // forte = o BUM depois do aviso; fraco = a batida de coração que repete até o fim
+  // uma batida de coração: o mesmo impacto grave, só que curtinho (pra dar o tum-tum sem embolar)
+  function batida(vol) {
+    try {
+      const c = ctxAudio, t = c.currentTime;
+      const eco = c.createDelay(1), volta = c.createGain(), abafa = c.createBiquadFilter(), saida = c.createGain(), mestre = c.createGain();
+      eco.delayTime.value = 0.32; volta.gain.value = 0.18; abafa.type = 'lowpass'; abafa.frequency.value = 700;
+      eco.connect(abafa); abafa.connect(volta); volta.connect(eco); abafa.connect(saida);
+      saida.gain.value = 0.45 * vol; saida.connect(c.destination);
+      mestre.gain.value = 0.55 * vol; mestre.connect(c.destination);
+      const toca = no => { no.connect(mestre); no.connect(eco); };
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(90, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.28);
+      g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+      o.connect(g); toca(g); o.start(t); o.stop(t + 0.36);
+      const o2 = c.createOscillator(), g2 = c.createGain();
+      o2.type = 'triangle'; o2.frequency.setValueAtTime(52, t); o2.frequency.exponentialRampToValueAtTime(26, t + 0.25);
+      g2.gain.setValueAtTime(0.8, t); g2.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      o2.connect(g2); toca(g2); o2.start(t); o2.stop(t + 0.3);
+      const n = c.createBuffer(1, c.sampleRate * 0.12, c.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const r = c.createBufferSource(), fr = c.createBiquadFilter(), gr = c.createGain();
+      r.buffer = n; fr.type = 'lowpass'; fr.frequency.value = 420; gr.gain.value = 0.8;
+      r.connect(fr); fr.connect(gr); toca(gr); r.start(t);
+      setTimeout(() => { try { saida.disconnect(); volta.disconnect(); mestre.disconnect(); } catch (e) {} }, 3000);
+    } catch (e) {}
+    if (typeof shakeCamera === 'function') shakeCamera(0.07 * vol);
+  }
   function impacto(vol = 1, eco0 = 0.5) {
     try {
       const c = ctxAudio, t = c.currentTime;
@@ -101,14 +128,17 @@
     depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });
   }
   // batida de coração: o mesmo som, mais baixo, em loop, cada vez mais rápido até 22:30
-  let tBate = 2;
+  let tBate = 2, tSeg = 0;
   atualizacoes.push(dt => {
     if (!window._ult10On || modoTutorial) return;
+    // batimento de coração: tum-tum, pausa, tum-tum… a pausa vai encurtando até o fim
+    const k = Math.min(1, Math.max(0, (minuto - (DURACAO - MIN_FINAIS)) / MIN_FINAIS));
+    if (tSeg > 0) { tSeg -= dt; if (tSeg <= 0) batida(0.75 + 0.25 * k); }
     tBate -= dt;
     if (tBate <= 0) {
-      const k = Math.min(1, Math.max(0, (minuto - (DURACAO - MIN_FINAIS)) / MIN_FINAIS));
-      tBate = 2.4 - 1.85 * k;                  // de uma batida a cada 2,4s até 0,55s no finalzinho
-      impacto(0.42 + 0.25 * k, 0.32 - 0.12 * k);   // mais forte e com menos eco quando acelera
+      tBate = 2.2 - 1.45 * k;                  // de um tum-tum a cada 2,2s até 0,75s no finalzinho
+      tSeg = 0.2;                              // o segundo "tum", logo atrás
+      batida(1 + 0.3 * k);
     }
   });
   atualizacoes.push(() => {
@@ -118,5 +148,5 @@
   resetarEstadoPartida = () => { zera(); avisou = false; apaga(); };
   const acaba = fim;
   fim = venceu => { cancela(); acaba(venceu); };
-  window._ult10 = { mostra, apaga, limpaTudo, impacto };
+  window._ult10 = { mostra, apaga, limpaTudo, impacto, batida };
 })();

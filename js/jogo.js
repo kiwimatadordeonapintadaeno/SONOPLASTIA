@@ -4,7 +4,12 @@ const INICIO = 20 * 60;    // 20:00
 const DURACAO = 150;       // até 22:30 (150 min)
 // as primeiras noites são mais curtas: o relógio anda mais rápido (noite 1 = metade do que era antes)
 // e cada noite fica um pouco mais longa (normal na noite 8, e ainda cresce um tiquinho depois)
-const fatorNoite = () => Math.min(1.2, 0.375 + (noite - 1) * 0.09);
+// infinito: a noite 1 dura 2/3 da noite 1 normal (~94s) e cada noite seguinte ganha 15 segundos (até 10 min)
+const fatorNoite = () => {
+  if (typeof modoJogo !== 'undefined' && modoJogo === 'infinito' && !window.modoCoop && !modoTutorial)
+    return Math.min(600, DURACAO * SEG_POR_MIN * 0.375 * (2 / 3) + (noite - 1) * 15) / (DURACAO * SEG_POR_MIN);
+  return Math.min(1.2, 0.375 + (noite - 1) * 0.09);
+};
 // os problemas vão aparecendo aos poucos com as noites
 // uma coisa nova de cada vez: na noite 1 só pedidos, depois entra a microfonia e lá pro fim o homem da janela;
 // [noite, minuto do relógio] = a partir de que noite (e, só na noite de estreia, a partir de que minuto)
