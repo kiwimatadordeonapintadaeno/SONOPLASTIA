@@ -161,6 +161,8 @@ elPause.addEventListener('click', e => {
     microfoniaSom(false);
     interferenciaSom(false);
     elPause.classList.remove('aberta');
+    try { fechaTelas(); } catch (e) {}
+    try { resetarEstadoPartida(); } catch (e) {}   // some tudo da partida: oração, combo, pessoas, avisos
     estado = 'inicio';
     document.getElementById('inicio').classList.add('aberta');
     if (typeof saiTutorial === 'function') saiTutorial();
