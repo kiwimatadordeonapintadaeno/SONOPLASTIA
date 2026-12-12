@@ -169,7 +169,7 @@
       try { fimBase.call(self, venceu); } finally { emCine = false; document.body.classList.remove('camLenta'); }
       if (estado === 'fim') montaCine(venceu, jogada);
     };
-    if (venceu) camLenta(termina); else termina();
+    termina();   // vitória direto, sem a câmera lenta preto e branco
   };
   const espera = ms => new Promise(r => setTimeout(r, ms));
   let cineId = 0;

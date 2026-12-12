@@ -549,7 +549,7 @@ function atualizaHUD() {
     if (!t.visto) {
       return `<div class="novo"><span class="tag ${tagCls}">${tagLbl}</span> ❗ Alguém te chamando na frente</div>`;
     }
-    return `<div><span class="tag ${tagCls}">${tagLbl}</span> <span>${t.texto}</span>${t.prazo !== Infinity ? `<small>${Math.max(0, Math.ceil(t.prazo))}m</small>` : ''}</div>`;
+    return `<div><span class="tag ${tagCls}">${tagLbl}</span> <span>${t.texto}</span>${t.prazo !== Infinity ? `<small>${Math.max(0, Math.ceil(t.prazo * SEG_POR_MIN))}s</small>` : ''}</div>`;
   }).join('') : '';
   if ($('tarefas').dataset.h !== htmlTarefas) $('tarefas').innerHTML = $('tarefas').dataset.h = htmlTarefas;
 
@@ -835,7 +835,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
-    if (t.npc.chegou && vez && !(t.segura && t.segura())) t.prazo -= dtPrazo * ritmo();   // pendrive: o tempo não corre enquanto copia
+    if (t.npc.chegou && vez && !pausaOracaoAtiva && !(t.segura && t.segura())) t.prazo -= dtPrazo * ritmo();   // na oração o tempo dos pedidos para   // pendrive: o tempo não corre enquanto copia
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
       Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });

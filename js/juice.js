@@ -78,7 +78,7 @@
     if (passos !== lado) { lado = passos; ruido(.18, .12, 1400); tremor = .15; }
     if (tocando !== musica) { musica = tocando; if (tocando) { explode(x, innerHeight * .8, 12, 240, ['🎵','🎶']); festa = .8; } }
     hora -= dt;
-    if (tarefas.some(t => !t.feita && t.prazo < 3.5) && hora <= 0) { bip(1200, .04, .08, 'sine'); hora = .45; document.querySelector('#tarefas').animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], 250); }
+    if (!pausaOracaoAtiva && tarefas.some(t => !t.feita && t.prazo < 3.5 && t.npc && t.npc.chegou && naVez(t.npc)) && hora <= 0) { bip(1200, .04, .08, 'sine'); hora = .45; document.querySelector('#tarefas').animate([{ transform: 'scale(1.05)' }, { transform: 'scale(1)' }], 250); }
 
     const base = Math.min(100, Math.max(68, 2 * Math.atan(Math.tan(37.5 * Math.PI / 180) / camera.aspect) * 180 / Math.PI));
     kick *= Math.exp(-dt * 7); tremor *= Math.exp(-dt * 6);
