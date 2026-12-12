@@ -14,7 +14,7 @@
     { id: 'quebra', ico: '⚠️', nome: 'Tudo Quebra', desc: 'os problemas voltam mais rápido' },
     { id: 'luz', ico: '🌑', nome: 'Luz Fraca', desc: 'blecautes mais vezes (até nas primeiras noites)' },
     { id: 'manoel', ico: '😩', nome: 'Manoel Insistente', desc: 'o Seu Manoel vem mais vezes' },
-    { id: 'criancas', ico: '😜', nome: 'Crianças Soltas', desc: 'mais pegadinhas (até nas primeiras noites)' },
+    { id: 'criancas', ico: '😜', nome: 'Crianças Soltas', desc: 'o Anthony vem mais vezes (até nas primeiras noites)' },
     { id: 'correria', ico: '🏃', nome: 'Irmãos Apressados', desc: 'os irmãos da igreja caminham 30% mais rápido', desde: 2 },
     { id: 'luiz', ico: '👀', nome: 'Luiz Augusto Curioso', desc: 'o homem da janela aparece 2x mais', desde: 3 },
     { id: 'cabos2', ico: '🔌', nome: 'Cabos Teimosos', desc: 'os cabos embaralham de novo: tem que arrumar 2 vezes', desde: 5 },
@@ -143,9 +143,9 @@
     else { ganha(3); combo++; disparaPopup('O ANCIÃO APROVOU! 👍'); okSom(); }
   }
 
-  // =================== CRIANÇA DA PEGADINHA (noite 6+) ===================
+  // =================== ANTHONY, A CRIANÇA DA BAGUNÇA (noite 4+) ===================
   let proxCrianca = 45;
-  const criancaLiberada = () => noite >= 6 || maldicao('criancas');
+  const criancaLiberada = () => noite >= 4 || maldicao('criancas');
   function pedidoCrianca() {
     if (Math.random() < 0.5) {
       const v = sorteia(VIDEOS), nome = v.titulo.slice(7);

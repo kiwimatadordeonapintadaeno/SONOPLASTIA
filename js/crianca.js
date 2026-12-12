@@ -1,4 +1,4 @@
-// ================= Anthony, a criança da bagunça (noite 6+) =================
+// ================= Anthony, a criança da bagunça (noite 4+) =================
 // Não entra na fila: levanta correndo de um banco, vem até a frente da mesa de som e fuça em tudo.
 // Se você tocar nele antes, ele foge. Se não, TODOS os volumes vão pro máximo: abaixe na mesa de som
 // (até 80 ou menos) antes que a igreja perca a paciência com o som estourado.
