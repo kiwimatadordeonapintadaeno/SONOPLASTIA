@@ -22,6 +22,7 @@ const DESBLOQUEIO = {
   projetor: 4, disparo: [4, 50], ata: [4, 80],
   anuncios: 5, npcRaro: 5,
   telaAzul: 6,
+  pendrive: 2,
   caos: 7,
 };
 // tabela de ritmo por noite (índice = noite, da 8 em diante fica igual à 7)
@@ -44,7 +45,7 @@ const rn = k => { const v = RITMO_NOITE[k][Math.max(1, Math.min(7, noite))]; ret
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
-const COOP_DESLIGADO = ['ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
+const COOP_DESLIGADO = ['pendrive', 'ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
 const liberado = k => {
   if (window.modoCoop && COOP_DESLIGADO.includes(k)) return false;
   const d = DESBLOQUEIO[k] || 1, n = Array.isArray(d) ? d[0] : d, m = Array.isArray(d) ? d[1] : 0;
@@ -129,6 +130,8 @@ const PESSOAS = {
   louvor:    { nome: 'Ancião Antônio (louvor)', foto: 'ant', fotoCostas: 'antc', fotoEspera: 'antb', altFoto: 1.76 },
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Neuber', foto: 'neu', fotoCostas: 'neuc', fotoEspera: 'neux', fotoChega: 'neub', altFoto: 1.82 },
+  // o Pastor Neuber agora só aparece com o PENDRIVE; quem prega (sermão + púlpito) é o Pastor Jonas
+  pregador:  { nome: 'Pastor Jonas', camisa: 0x1f2937, gravata: true, pele: 0xc68a5e, cabelo: 0x2a1d14 },
   diacono:   { nome: 'Ancião Filipe', foto: 'fil', fotoCostas: 'filc', altFoto: 1.8 },
   // o Valdir faz o mesmo que o Filipe (vídeos): os dois se revezam
   valdir:    { nome: 'Ancião Valdir', foto: 'val', fotoCostas: 'valc', fotoEspera: 'valb', fotoChega: 'vala', altFoto: 1.78 },
@@ -180,7 +183,7 @@ function criaProgramaBase() {
       ok: () => canalAtivo('mic2') && mics[1].bateria > 0 },
     { min: 70,  p: 'cantora', tipo: 'louvor', hinoAlvo: 'h3', curto: 'Mais Perto Quero Estar', chave: 'Mais Perto Quero Estar', prazo: 8,
       texto: 'Mais Perto Quero Estar', ok: hinoOk('h3') },
-    { min: 85,  p: 'pastor', tipo: 'pregacao', telao: 'sermao', curto: 'SERMÃO + PÚLPITO', chave: 'SERMÃO + PÚLPITO', prazo: 8,
+    { min: 85,  p: 'pregador', tipo: 'pregacao', telao: 'sermao', curto: 'SERMÃO + PÚLPITO', chave: 'SERMÃO + PÚLPITO', prazo: 8,
       texto: 'SERMÃO + PÚLPITO',
       antes: () => {
         if (!tocando) tocaPlayback('h8', { silencioso: true });
@@ -200,7 +203,7 @@ function criaProgramaBase() {
       ok: () => canalAtivo('mic1') && mics[0].bateria > 0 && fundoSuaveOk() },
     { min: 135, p: 'louvor', tipo: 'louvor', hinoAlvo: 'h4', curto: 'Sou Feliz com Jesus', chave: 'Sou Feliz com Jesus', prazo: 7,
       texto: 'Sou Feliz com Jesus', ok: hinoOk('h4') },
-    { min: 143, p: 'pastor', tipo: 'pregacao', telao: 'oracao', curto: 'ORAÇÃO + PÚLPITO', chave: 'ORAÇÃO + PÚLPITO', prazo: 6,
+    { min: 143, p: 'pregador', tipo: 'pregacao', telao: 'oracao', curto: 'ORAÇÃO + PÚLPITO', chave: 'ORAÇÃO + PÚLPITO', prazo: 6,
       texto: 'ORAÇÃO + PÚLPITO',
       ok: () => telaoAtual === 'oracao' && !projetorFalhando && canalAtivo('pulpito') },
   ];
@@ -405,6 +408,7 @@ function criaTarefa(it) {
     hinoAlvo: it.hinoAlvo || null,
     telao: it.telao || null,
     mic: it.mic,
+    segura: it.segura,
     visto: false,
     feita: false,
     entregue: false,
@@ -640,7 +644,8 @@ function usaObjeto(e) {
     m.bateria = mao.carga; m.temPilha = true; mao = velha; okSom();
   }
   else if (a === 'npc') clicaNPC(d);
-  else if (a === 'estojo') entregaCaneta();
+  else if (a === 'estojo') pegaCaneta();
+  else if (a === 'usb') { if (typeof clicaUSB === 'function') clicaUSB(); }
   else if (a === 'janela') { if (typeof clicaJanela === 'function') clicaJanela(); }
   else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }
 }
@@ -828,7 +833,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
-    if (t.npc.chegou && vez) t.prazo -= dtPrazo * ritmo();
+    if (t.npc.chegou && vez && !(t.segura && t.segura())) t.prazo -= dtPrazo * ritmo();   // pendrive: o tempo não corre enquanto copia
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
       Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });

@@ -1,4 +1,5 @@
-// ================= Percussão de fundo: só batida, sem melodia =================
+// ================= Batimento de coração dos últimos 15 minutos =================
+// (a percussão de fundo foi tirada: aqui só toca o tum-tum do fim)
 // Fica mais tensa conforme a paciência cai (mais rápida, mais peças). Nos últimos 15 minutos
 // ela vira o batimento de coração: o compasso é o tum-tum, e vai acelerando até o fim.
 (function () {
@@ -49,13 +50,6 @@
   function tocaBatida(t, bar, k) {
     const b = window._ult10 && window._ult10.batida;
     if (b) { b(1 + 0.3 * k, t); b(0.75 + 0.25 * k, t + 0.2); }
-    const sub = k > 0.5 ? 8 : 4;
-    for (let i = 1; i < sub; i++) {
-      const ti = t + bar * i / sub;
-      ganza(ti, i % 2 ? 0.6 : 1);
-      if (k > 0.3 && i === sub - 1) tambor(ti, 0.5 + 0.3 * k, 110);
-      if (k > 0.6 && i === sub / 2) caixa(ti, 0.6);
-    }
   }
 
   setInterval(() => {
@@ -71,14 +65,6 @@
       return;
     }
     proxBate = null;
-    const alvo = Math.min(1, Math.max(0, (100 - paciencia) / 80));
-    tens += (alvo - tens) * 0.04;   // muda aos poucos
-    const bpm = 84 + 44 * tens, dur = 60 / bpm / 4;
-    if (prox === null || prox < agora) { prox = agora + 0.05; passo = 0; }
-    while (prox < frente) {
-      tocaPasso(prox, passo, tens);
-      prox += dur; passo = (passo + 1) % 16; if (passo === 0) compasso++;
-    }
   }, 25);
   window._percussao = { tensao: () => tens };
 })();

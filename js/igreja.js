@@ -27,12 +27,16 @@
     } else {
       box(.25, .08, .25, cabelo, 0, 1.43, 0, g);                            // cabelo curto
     }
-    box(.04, .04, .02, 0xffffff, -.05, 1.3, -.125, g); box(.04, .04, .02, 0xffffff, .05, 1.3, -.125, g);
+    // olhos: quadrado branco com a pupila preta dentro (a pupila acompanha o player quando eles viram)
+    const pupilas = [-.055, .055].map(x => {
+      box(.075, .075, .012, 0xffffff, x, 1.3, -.121, g);
+      return box(.034, .034, .012, 0x000000, x, 1.3, -.131, g);
+    });
     if (crianca) g.scale.setScalar(.78);
     g.position.set(x + Math.random() * .16 - .08, 0, z);
     g.rotation.y = Math.random() * .3 - .15;
     scene.add(g);
-    fieis.push({ g, f: Math.random() * 6, brio: Math.random(), ry: g.rotation.y });
+    fieis.push({ g, f: Math.random() * 6, brio: Math.random(), ry: g.rotation.y, pupilas });
   }
   window._fieis = fieis;   // o npc.js usa pra achar banco vazio
   for (let r = 0; r < 10; r++) {
@@ -93,6 +97,20 @@
     }
   });
 
+  // a pupila anda dentro do olho pra mirar exatamente na câmera
+  const _c = new THREE.Vector3();
+  function olha(p, bravo) {
+    for (const pu of p.pupilas) {
+      let ox = 0, oy = 0;
+      if (bravo && p.g.visible) {
+        camera.getWorldPosition(_c); p.g.worldToLocal(_c);
+        const dx = _c.x - pu.userData.x0, dy = _c.y - 1.3, dz = -(_c.z + .131);   // o rosto olha pra -z
+        if (dz > .05) { ox = Math.max(-.018, Math.min(.018, dx / dz * .08)); oy = Math.max(-.018, Math.min(.018, dy / dz * .08)); }
+      }
+      pu.position.x = pu.userData.x0 + ox; pu.position.y = 1.3 + oy;
+    }
+  }
+  fieis.forEach(p => p.pupilas.forEach(pu => { pu.userData.x0 = pu.position.x; }));
   const luzes = scene.children.filter(o => o.isLight);
   scene.background.set(0x07080f);
   luzes[0].color.set(0xfff1dc); luzes[0].groundColor.set(0xd2c3ec);   // luz clara e quente, com rebatida lilás
@@ -105,8 +123,14 @@
     const canta = tocando && !mutados.pc && niveis.pc >= 30 && !mal;
     fieis.forEach((p,i) => {
       p.g.visible = paciencia > 50 || p.brio < .35 + paciencia/80;
-      const vira = p.brio < raiva && !pausaOracaoAtiva ? Math.PI : p.ry;
+      const bravo = p.brio < raiva && !pausaOracaoAtiva;
+      let vira = p.ry;
+      if (bravo) {   // vira o rosto direto pro player
+        vira = Math.atan2(-(camera.position.x - p.g.position.x), -(camera.position.z - p.g.position.z));
+        if (vira < 0) vira += Math.PI * 2;
+      }
       p.g.rotation.y += (vira - p.g.rotation.y) * Math.min(1, dt*(2+i%3));
+      olha(p, bravo);
       if (pausaOracaoAtiva) {
         // ajoelhados, cabeça baixa
         p.g.rotation.z = 0;
