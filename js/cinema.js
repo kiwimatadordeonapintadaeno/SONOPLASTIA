@@ -235,9 +235,12 @@
       if (el.classList.contains('metrica')) { const b = el.querySelector('b'); if (b) sobeNumero(b); }
       else if (el.classList.contains('ptsBloco')) { await animaPontos(el, () => id !== cineId); }
       else if (el.classList.contains('fimMoedas')) {
-        const g = el.querySelector('.fmGanho'), c = el.querySelector('#fmConta');
-        const ganho = g ? parseInt((g.textContent.match(/\+(\d+)/) || [])[1] || '0', 10) : 0;
-        if (c) { c.textContent = moedas; sobeNumero(c, moedas - ganho); }
+        if (el._anima) await el._anima(esperaT);
+        else {
+          const g = el.querySelector('.fmGanho'), c = el.querySelector('#fmConta');
+          const ganho = g ? parseInt((g.textContent.match(/\+(\d+)/) || [])[1] || '0', 10) : 0;
+          if (c) { c.textContent = moedas; sobeNumero(c, moedas - ganho); }
+        }
       }
       if (!el.matches('button')) try { bip(620, 0.04, 0.06, 'triangle'); } catch (e) {}
       { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu

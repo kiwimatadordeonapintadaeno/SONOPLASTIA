@@ -1,4 +1,5 @@
-// ================= Missão da noite: um desafio opcional que dá oferta extra se vencer a noite =================
+// ================= Missão da noite: no começo o jogo congela e oferece uma missão (aceitar ou rejeitar) =================
+// aceitou e cumpriu: ganha o valor dela; aceitou e não cumpriu: perde o mesmo valor (vencendo ou perdendo a noite)
 (function () {
   const ativo = () => !modoTutorial && !window.modoCoop;
   const inf = () => typeof modoJogo !== 'undefined' && modoJogo === 'infinito';
@@ -24,21 +25,25 @@
     { id: 'explode', ic: '💥', tipo: 'manter', premio: 80, txt: () => 'Nenhuma pilha <b>explode no carregador</b>',
       falhou: m => !!m.explodiu },
   ];
-  let m = null, anterior = null, viu = false, fechou = false;
+  let m = null, anterior = null, viu = false, fechou = false, seguidas = 0;
 
   const pill = document.createElement('div'); pill.id = 'missaoHud'; document.body.appendChild(pill);
-  const card = document.createElement('div'); card.id = 'missaoCard'; document.body.appendChild(card);
+  const modal = document.createElement('div'); modal.id = 'missaoModal'; document.body.appendChild(modal);
   const premio = () => m ? Math.round(m.def.premio * (inf() ? 2.5 : 1)) : 0;
   const texto = () => m.def.txt(m);
 
   function sorteia() {
     m = null; viu = false; fechou = false;
-    pill.className = ''; card.className = '';
+    pill.className = '';
     if (!ativo()) return;
+    // nem toda noite tem missão: 65% de chance, e nunca 3 noites seguidas
+    if (seguidas >= 2 || Math.random() > 0.65) { seguidas = 0; return; }
+    seguidas++;
     const ok = MISSOES.filter(d => (!d.pode || d.pode()) && d.id !== anterior);
     const def = ok[Math.floor(Math.random() * ok.length)];
     anterior = def.id;
-    m = { def, st: def.tipo === 'manter' ? 'andando' : 'andando', maior: 0, t: 0 };
+    m = { def, st: 'andando', maior: 0, t: 0, aceita: null };
+    modal.className = '';
     if (def.meta) m.n = def.meta();
   }
   function desenha() {
@@ -46,23 +51,41 @@
     const d = m.def;
     let s = `${d.ic} ${texto()}`;
     if (m.st === 'falhou') s = `❌ Missão falhou`;
-    else if (m.st === 'ok') s = `✅ Missão cumprida! <b>+${premio()} <i class="moedaIc"></i></b> se vencer`;
+    else if (m.st === 'ok') s = `✅ Missão cumprida! <b>+${premio()} <i class="moedaIc"></i></b>`;
     else if (d.prog) s += ` <i>${d.prog(m)}</i>`;
     if (pill._s !== s) { pill._s = s; pill.innerHTML = s; }
     pill.className = 'on ' + m.st;
   }
-  // tocou no cartão: ele encolhe na hora e vira a tarjinha de cima
-  let cardId = 0;
-  function encolhe() { if (card.className !== 'on') return; card.className = 'sai'; desenha(); }
-  card.addEventListener('pointerdown', e => { e.stopPropagation(); encolhe(); });
-  function mostraCard() {
-    card.innerHTML = `<small>🎯 MISSÃO DA NOITE</small><div class="mcTxt">${m.def.ic} ${texto()}</div>
-      <div class="mcPremio">Recompensa: <b>+${premio()} <i class="moedaIc"></i></b> <span>(se vencer a noite)</span></div><div class="mcToque">toque pra fechar</div>`;
-    card.className = 'on';
-    try { [660, 880].forEach((f, k) => setTimeout(() => bip(f, 0.09, 0.08, 'triangle'), k * 110)); } catch (e) {}
-    const id = ++cardId;
-    setTimeout(() => { if (id === cardId) encolhe(); }, 3600);
+  // começo da noite: congela tudo, escurece e oferece a missão
+  function abreEscolha() {
+    estado = 'missao';
+    const v = premio();
+    modal.innerHTML = `<div class="mmCaixa">
+      <small>📜 VOCÊ RECEBEU UMA MISSÃO!</small>
+      <div class="mmIc">${m.def.ic}</div>
+      <div class="mmTxt">${texto()}</div>
+      <div class="mmPremio">Recompensa: <b>+${v} <i class="moedaIc"></i></b></div>
+      <div class="mmBotoes"><button class="mmAceita">✅ Aceitar</button><button class="mmRejeita">✖ Rejeitar</button></div>
+      <div class="mmAviso">⚠️ Se aceitar a missão e <b>não cumprir</b>, você perde <b>${v} <i class="moedaIc"></i></b>.</div>
+    </div>`;
+    modal.className = 'on';
+    modal.querySelector('.mmAceita').onclick = () => escolhe(true);
+    modal.querySelector('.mmRejeita').onclick = () => escolhe(false);
+    try { [523, 659, 784].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.09, 'triangle'), k * 110)); } catch (e) {}
   }
+  function escolhe(sim) {
+    if (!m || m.aceita !== null) return;
+    m.aceita = sim;
+    modal.className = 'sai';
+    setTimeout(() => { if (modal.className === 'sai') modal.className = ''; }, 400);
+    try { sim ? okSom() : bip(300, 0.1, 0.07, 'triangle'); } catch (e) {}
+    if (estado === 'missao') estado = 'jogando';
+    if (sim) { desenha(); pill.classList.add('pulo'); setTimeout(() => pill.classList.remove('pulo'), 600); }
+  }
+  addEventListener('keydown', e => {
+    if (modal.className !== 'on') return;
+    if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); escolhe(true); }
+  }, true);
   function muda(st) {
     if (m.st === st) return;
     m.st = st; desenha();
@@ -75,19 +98,20 @@
 
   atualizacoes.push(dt => {
     if (!m || fechou) return;
-    if (!viu) { viu = true; mostraCard(); }
+    if (!viu) { viu = true; abreEscolha(); return; }
+    if (!m.aceita) return;
     const d = m.def;
     if (d.tick) d.tick(m, dt);
     if (m.st === 'andando' || (d.tipo === 'manter' && m.st !== 'falhou')) {
       if (d.falhou && d.falhou(m)) muda('falhou');
       else if (d.cumpriu && d.cumpriu(m)) muda('ok');
     }
-    if (pill.classList.contains('on') || card.className === 'sai') desenha();
+    desenha();
   });
 
   setInterval(() => {
-    if (!['jogando', 'pausado', 'ult10'].includes(estado)) { if (pill.className) pill.className = ''; if (card.className === 'on') card.className = ''; }
-    else if (m && viu && !fechou && card.className !== 'on' && !pill.classList.contains('on')) desenha();
+    if (!['jogando', 'pausado', 'ult10'].includes(estado)) { if (pill.className) pill.className = ''; if (estado !== 'missao' && modal.className === 'on') modal.className = ''; }
+    else if (m && m.aceita && !fechou && !pill.classList.contains('on')) desenha();
   }, 300);
   // pilha explodindo
   if (typeof explode === 'function') { const ex = explode; explode = function (s) { if (m) m.explodiu = true; return ex.apply(this, arguments); }; }
@@ -95,17 +119,20 @@
   // no fim: fecha a missão uma vez só (antes da loja calcular as ofertas)
   window._missao = {
     resultado() {
-      if (!m) return null;
+      if (!m || !m.aceita) { if (m) fechou = true; pill.className = ''; modal.className = ''; return null; }
       if (!fechou) {
         fechou = true;
         const d = m.def;
+        if (d.tick) try { d.tick(m, 0); } catch (e) {}
+        if (m.st !== 'falhou' && d.falhou && d.falhou(m)) m.st = 'falhou';
+        if (m.st === 'andando' && d.cumpriu && d.cumpriu(m)) m.st = 'ok';
         if (d.tipo === 'manter' && m.st !== 'falhou') m.st = (d.precisa && !d.precisa()) ? 'falhou' : 'ok';
         if (m.st === 'andando') m.st = 'falhou';
-        pill.className = ''; card.className = '';
+        pill.className = '';
       }
       return { ok: m.st === 'ok', txt: texto(), ic: m.def.ic, premio: premio() };
     },
-    atual: () => m, sorteia, forca: id => { sorteia(); if (!m) return; const def = MISSOES.find(d => d.id === id); m.def = def; anterior = id; if (def.meta) m.n = def.meta(); viu = false; },
+    atual: () => m, sorteia, forca: id => { seguidas = 0; sorteia(); if (!m) { seguidas = 1; m = { st: 'andando', maior: 0, t: 0, aceita: null }; } if (!m) return; const def = MISSOES.find(d => d.id === id); m.def = def; anterior = id; if (def.meta) m.n = def.meta(); viu = false; }, escolhe,
   };
   const fimAnt = fim;
   fim = function (venceu) { try { window._missao.resultado(); } catch (e) {} return fimAnt.apply(this, arguments); };

@@ -153,16 +153,17 @@
     // modo infinito: oferta rende 40% a mais
     const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 3.5)), peloCulto = venceu ? (normal ? 40 : 140) : 0;   // infinito: 2,5x o que era (+40%)
     const mis = window._missao ? window._missao.resultado() : null;
-    const peloMis = mis && mis.ok && venceu ? mis.premio : 0;
-    const ganho = pelosPts + peloCulto + peloMis;
-    const antes = moedas;
-    moedas += ganho; salvaLoja(); atualizaSaldoMenu();
+    // missão aceita: cumpriu ganha o valor dela, não cumpriu perde o mesmo valor (vencendo ou perdendo a noite)
+    const peloMis = mis ? (mis.ok ? mis.premio : -mis.premio) : 0;
+    const ganho = pelosPts + peloCulto;
+    const antes = moedas, soma = antes + ganho;
+    moedas = Math.max(0, soma + peloMis); salvaLoja(); atualizaSaldoMenu();
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${peloMis ? ` + ${peloMis} da missão` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
-      ${mis ? `<div class="fmMissao ${mis.ok && venceu ? 'ok' : 'nao'}">${mis.ok && venceu ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt}${mis.ok && venceu ? ` <b>+${mis.premio} <i class="moedaIc"></i></b>` : ''}</div>` : ''}
+      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
+      ${mis ? `<div class="fmMissao ${mis.ok ? 'ok' : 'nao'}">${mis.ok ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt} <b>${mis.ok ? '+' : '−'}${mis.premio} <i class="moedaIc"></i></b></div>` : ''}
       ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
       ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
       <button id="fmLoja" class="fmLoja">🛒 Ir pra loja</button>`;
@@ -174,17 +175,35 @@
     }
     const conta = bloco.querySelector('#fmConta'), btn = bloco.querySelector('#fmLoja');
     btn.addEventListener('click', () => abreLoja('fim'));
-    // o número vai subindo até o total
-    const dur = Math.min(2200, 600 + ganho * 8), t0 = performance.now() + 450;
-    let ultimo = antes;
-    const passo = agora => {
-      const k = Math.max(0, Math.min(1, (agora - t0) / dur));
-      const v = Math.round(antes + ganho * (1 - Math.pow(1 - k, 3)));
-      if (v !== ultimo) { conta.textContent = v; ultimo = v; if (v % 3 === 0) bip(900 + (v - antes) / Math.max(1, ganho) * 600, 0.025, 0.05, 'square'); }
-      if (k < 1) requestAnimationFrame(passo);
-      else { conta.textContent = moedas; bloco.classList.add('pronto'); bip(1320, 0.12, 0.1, 'triangle'); }
+    // o número vai subindo: primeiro a soma da noite; depois aparece a missão e soma (ou desconta) o valor dela
+    const linhaMis = bloco.querySelector('.fmMissao');
+    let animId = 0;
+    const conta1 = (de, ate, sobe) => new Promise(ok => {
+      const id = animId, dif = ate - de, dur = Math.min(1800, 500 + Math.abs(dif) * 6), t0 = performance.now();
+      let ultimo = de;
+      const passo = agora => {
+        if (id !== animId) return ok();
+        const k = Math.min(1, (agora - t0) / dur), v = Math.round(de + dif * (1 - Math.pow(1 - k, 3)));
+        if (v !== ultimo) { conta.textContent = v; ultimo = v; if (v % 3 === 0) bip(sobe ? 900 + k * 600 : 700 - k * 300, 0.025, 0.05, 'square'); }
+        if (k < 1) requestAnimationFrame(passo); else { conta.textContent = ate; ok(); }
+      };
+      requestAnimationFrame(passo);
+    });
+    bloco._anima = async (espera = ms => new Promise(r => setTimeout(r, ms))) => {
+      const id = ++animId;
+      conta.textContent = antes; if (linhaMis) linhaMis.classList.remove('mostra');
+      await espera(450); if (id !== animId) return;
+      await conta1(antes, soma, true); if (id !== animId) return;
+      if (linhaMis) {
+        await espera(500); if (id !== animId) return;
+        linhaMis.classList.add('mostra');
+        try { if (mis.ok) [784, 988, 1175].forEach((f, k) => setTimeout(() => bip(f, 0.1, 0.09, 'triangle'), k * 90)); else { bip(330, 0.16, 0.1, 'sawtooth'); setTimeout(() => bip(220, 0.25, 0.1, 'sawtooth'), 160); } } catch (e) {}
+        await espera(650); if (id !== animId) return;
+        await conta1(soma, moedas, mis.ok); if (id !== animId) return;
+      }
+      conta.textContent = moedas; bloco.classList.add('pronto'); bip(1320, 0.12, 0.1, 'triangle');
     };
-    requestAnimationFrame(passo);
+    bloco._anima();
   };
 
   // Enter no fim da noite abre a loja; na loja (entre noites), Enter começa a próxima
