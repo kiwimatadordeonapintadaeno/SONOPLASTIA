@@ -33,9 +33,9 @@
   }
   // forte = o BUM depois do aviso; fraco = a batida de coração que repete até o fim
   // uma batida de coração: o mesmo impacto grave, só que curtinho (pra dar o tum-tum sem embolar)
-  function batida(vol) {
+  function batida(vol, quando) {
     try {
-      const c = ctxAudio, t = c.currentTime;
+      const c = ctxAudio, t = Math.max(c.currentTime, quando || 0);
       const eco = c.createDelay(1), volta = c.createGain(), abafa = c.createBiquadFilter(), saida = c.createGain(), mestre = c.createGain();
       eco.delayTime.value = 0.32; volta.gain.value = 0.18; abafa.type = 'lowpass'; abafa.frequency.value = 700;
       eco.connect(abafa); abafa.connect(volta); volta.connect(eco); abafa.connect(saida);
@@ -57,7 +57,8 @@
       r.connect(fr); fr.connect(gr); toca(gr); r.start(t);
       setTimeout(() => { try { saida.disconnect(); volta.disconnect(); mestre.disconnect(); } catch (e) {} }, 3000);
     } catch (e) {}
-    if (typeof shakeCamera === 'function') shakeCamera(0.07 * vol);
+    const atraso = quando && ctxAudio ? Math.max(0, (quando - ctxAudio.currentTime) * 1000) : 0;
+    setTimeout(() => { if (typeof shakeCamera === 'function' && estado === 'jogando') shakeCamera(0.07 * vol); }, atraso);
   }
   function impacto(vol = 1, eco0 = 0.5) {
     try {
@@ -128,19 +129,8 @@
     depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });
   }
   // batida de coração: o mesmo som, mais baixo, em loop, cada vez mais rápido até 22:30
-  let tBate = 2, tSeg = 0;
-  atualizacoes.push(dt => {
-    if (!window._ult10On || modoTutorial) return;
-    // batimento de coração: tum-tum, pausa, tum-tum… a pausa vai encurtando até o fim
-    const k = Math.min(1, Math.max(0, (minuto - (DURACAO - MIN_FINAIS)) / MIN_FINAIS));
-    if (tSeg > 0) { tSeg -= dt; if (tSeg <= 0) batida(0.75 + 0.25 * k); }
-    tBate -= dt;
-    if (tBate <= 0) {
-      tBate = 2.2 - 1.45 * k;                  // de um tum-tum a cada 2,2s até 0,75s no finalzinho
-      tSeg = 0.2;                              // o segundo "tum", logo atrás
-      batida(1 + 0.3 * k);
-    }
-  });
+  // o batimento (tum-tum) é tocado pela percussão de fundo (percussao.js), no mesmo compasso
+  let tBate = 2;
   atualizacoes.push(() => {
     if (!avisou && !modoTutorial && minuto >= DURACAO - MIN_FINAIS && minuto < DURACAO) mostra();
   });
