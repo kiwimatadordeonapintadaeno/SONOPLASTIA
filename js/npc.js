@@ -193,7 +193,7 @@ const _cab = new THREE.Vector3();
 const LUGARES_ORACAO = [[-1.3, -4.18], [1.3, -4.18], [-1.3, -5.18], [1.3, -5.18], [-1.3, -6.18], [1.3, -6.18]];
 function andaRota(n, dt) {
   const g = n.grupo, [tx, tz] = n.rota[0];
-  const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt * (window.maldicao && maldicao('correria') ? 1.3 : 1);
+  const dx = tx - g.position.x, dzz = tz - g.position.z, d = Math.hypot(dx, dzz), p = 1.6 * dt * (window.maldicao && maldicao('correria') ? 1.3 : 1) * (ultimosDez() ? 1.5 : 1);
   if (d <= p) { g.position.x = tx; g.position.z = tz; n.rota.shift(); }
   else { g.position.x += dx / d * p; g.position.z += dzz / d * p; g.rotation.y = Math.atan2(dx, dzz); }
   g.position.y = (n.chao || 0) + Math.abs(Math.sin(performance.now() / 120)) * 0.04;

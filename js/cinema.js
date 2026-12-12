@@ -269,7 +269,9 @@
     if (barra) {
       const enche = barra.querySelector('i'), band = barra.querySelector('.ptsBand'), frente = barra.querySelector('.ptsFrente');
       passou = rec > 0 ? v > rec : v > 0;
-      const max = passou ? Math.max(v * 1.08, rec * 1.08, 1) : Math.max(rec, 1);
+      // escala fixa: até o recorde, a bandeira fica na ponta direita e a barra cresce até ela;
+      // passou do recorde, a escala vai (uma vez) pro total final: a bandeira fica pra trás e a barra segue crescendo
+      const max = (rec > 0 && v <= rec) ? rec : Math.max(total, rec, 1);
       enche.style.width = Math.min(100, v / max * 100) + '%';
       band.style.left = (rec > 0 ? Math.min(100, rec / max * 100) : 100) + '%';
       barra.classList.toggle('passou', passou);

@@ -30,10 +30,11 @@ const RITMO_NOITE = {
   gap:     [0, 6,    7,    5,    4,    3,    2,    1],     // segundos entre uma pessoa chegar e a próxima
   porTipo: [0, 1,    1,    1,    1,    2,    2,    3],     // pedidos do mesmo tipo ao mesmo tempo
 };
-// ÚLTIMOS 10 MINUTOS (22:20 em diante): tudo esquenta
-const ULTIMOS10 = { ritmo: v => v * 1.25, maxImp: v => v + 1, folga: v => v * 0.45, cdImp: v => v * 0.65, extra: v => v * 0.6, gap: v => v * 0.55, porTipo: v => v };
-// só começa a esquentar depois que o aviso "ÚLTIMOS 10 MINUTOS!" sai da tela (window._ult10On)
-const ultimosDez = () => !modoTutorial && !!window._ult10On && typeof minuto !== 'undefined' && estado === 'jogando' && minuto >= DURACAO - 10;
+// ÚLTIMOS 15 MINUTOS (22:15 em diante): tudo esquenta
+const MIN_FINAIS = 15;
+const ULTIMOS10 = { ritmo: v => v * 1.4, maxImp: v => v + 1, folga: v => v * 0.3, cdImp: v => v * 0.5, extra: v => v * 0.4, gap: v => v * 0.35, porTipo: v => v + 1 };
+// só começa a esquentar depois que o aviso "ÚLTIMOS 15 MINUTOS!" sai da tela (window._ult10On)
+const ultimosDez = () => !modoTutorial && !!window._ult10On && typeof minuto !== 'undefined' && estado === 'jogando' && minuto >= DURACAO - MIN_FINAIS;
 const rn = k => { const v = RITMO_NOITE[k][Math.max(1, Math.min(7, noite))]; return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
@@ -439,6 +440,7 @@ function resolveFalhaProjetor() {
 }
 
 function perde(qtd, msg) {
+  if (ultimosDez()) qtd *= 1.5;   // últimos 15 minutos: a igreja perde a paciência mais rápido
   qtd *= 1 - 0.05 * nivel('jo');   // loja: Paciência de Jó (5% por nível)
   paciencia = Math.max(0, paciencia - qtd);
   if (msg) {

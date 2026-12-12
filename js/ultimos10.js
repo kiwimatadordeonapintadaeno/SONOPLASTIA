@@ -1,10 +1,10 @@
-// ================= ÚLTIMOS 10 MINUTOS =================
+// ================= ÚLTIMOS 15 MINUTOS (era 10) =================
 // 1) aviso grande: o jogo PARA e fica tudo preto e branco
 // 2) por trás do aviso some tudo: problemas, pessoas, pedidos
 // 3) o aviso sai, a igreja fica vazia e em silêncio por um instante
 // 4) BUM grave com eco, e começa o caos (tudo mais rápido, relógio vermelho até o fim)
 (() => {
-  const tx = document.createElement('div'); tx.id = 'ult10Txt'; tx.innerHTML = '<b>ÚLTIMOS 10 MINUTOS!</b><small>vai esquentar…</small>';
+  const tx = document.createElement('div'); tx.id = 'ult10Txt'; tx.innerHTML = '<b>ÚLTIMOS 15 MINUTOS!</b><small>vai esquentar…</small>';
   document.body.appendChild(tx);
   const flash = document.createElement('div'); flash.id = 'ult10Flash'; document.body.appendChild(flash);
   let avisou = false, t0 = 0, timers = [];
@@ -31,15 +31,17 @@
     tenta(() => fechaTelas());
     tenta(() => atualizaSetas());
   }
-  function impacto() {
+  // forte = o BUM depois do aviso; fraco = a batida de coração que repete até o fim
+  function impacto(vol = 1, eco0 = 0.5) {
     try {
       const c = ctxAudio, t = c.currentTime;
       // eco: o som volta algumas vezes, cada vez mais baixo e abafado
       const eco = c.createDelay(1.5), volta = c.createGain(), abafa = c.createBiquadFilter(), saida = c.createGain();
-      eco.delayTime.value = 0.32; volta.gain.value = 0.5; abafa.type = 'lowpass'; abafa.frequency.value = 900;
+      eco.delayTime.value = 0.32; volta.gain.value = eco0; abafa.type = 'lowpass'; abafa.frequency.value = 900;
       eco.connect(abafa); abafa.connect(volta); volta.connect(eco); abafa.connect(saida);
-      saida.gain.value = 0.8; saida.connect(c.destination);
-      const toca = no => { no.connect(c.destination); no.connect(eco); };
+      saida.gain.value = 0.8 * vol; saida.connect(c.destination);
+      const mestre = c.createGain(); mestre.gain.value = vol; mestre.connect(c.destination);
+      const toca = no => { no.connect(mestre); no.connect(eco); };
       // pancada grave
       const o = c.createOscillator(), g = c.createGain();
       o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(28, t + 1.1);
@@ -55,14 +57,15 @@
       const r = c.createBufferSource(), fr = c.createBiquadFilter(), gr = c.createGain();
       r.buffer = n; fr.type = 'lowpass'; fr.frequency.value = 520; gr.gain.value = 1.1;
       r.connect(fr); fr.connect(gr); toca(gr); r.start(t);
-      setTimeout(() => { try { saida.disconnect(); volta.disconnect(); } catch (e) {} }, 5000);
+      setTimeout(() => { try { saida.disconnect(); volta.disconnect(); mestre.disconnect(); } catch (e) {} }, 5000);
     } catch (e) {}
+    if (vol < 1) { if (typeof shakeCamera === 'function') shakeCamera(0.12); return; }
     if (typeof shakeCamera === 'function') shakeCamera(0.8);
     if (navigator.vibrate) navigator.vibrate([120, 60, 220]);
     flash.className = ''; void flash.offsetWidth; flash.className = 'on';
   }
   function comecaCaos() {
-    window._ult10On = true;   // agora tudo esquenta (ver ULTIMOS10 em jogo.js)
+    window._ult10On = true; tBate = 1.6;   // agora tudo esquenta (ver ULTIMOS10 em jogo.js)
     document.body.classList.add('ult10');
     try {
       proxMicrofonia = minuto + 0.4; proxInterferencia = minuto + 1.1; proxProjetorFalha = minuto + 1.8;
@@ -87,14 +90,29 @@
     avisou = true; t0 = performance.now();
     tx.className = 'entra'; document.body.classList.add('ult10Para');   // nada junto: só o aviso
     estado = 'ult10';   // tudo para (nenhuma atualização do jogo roda, nada aparece de novo)
+    // a câmera vira pra frente, reto, na posição do meio
+    try { if (window._cabos && embaixoDaMesa) _cabos.sobe(true); } catch (e) {}
+    try { fechaTelas(); } catch (e) {}
+    try { passos = 0; alvo = 0; window.camX = 0; window.camY = 1.35; window.camZ = 0; camera.rotation.x = -0.12; } catch (e) {}
     try { explosaoSom(); bip(98, 0.7, 0.22, 'sawtooth'); setTimeout(() => bip(73, 0.9, 0.22, 'sawtooth'), 380); } catch (e) {}
     depois(T_LIMPA, limpaTudo);
     depois(T_TEXTO, () => { tx.className = 'sai'; document.body.classList.remove('ult10Para'); });
     depois(T_TEXTO + 600, () => { if (tx.className === 'sai') tx.className = ''; });
     depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });
   }
+  // batida de coração: o mesmo som, mais baixo, em loop, cada vez mais rápido até 22:30
+  let tBate = 2;
+  atualizacoes.push(dt => {
+    if (!window._ult10On || modoTutorial) return;
+    tBate -= dt;
+    if (tBate <= 0) {
+      const k = Math.min(1, Math.max(0, (minuto - (DURACAO - MIN_FINAIS)) / MIN_FINAIS));
+      tBate = 2.4 - 1.85 * k;                  // de uma batida a cada 2,4s até 0,55s no finalzinho
+      impacto(0.42 + 0.25 * k, 0.32 - 0.12 * k);   // mais forte e com menos eco quando acelera
+    }
+  });
   atualizacoes.push(() => {
-    if (!avisou && !modoTutorial && minuto >= DURACAO - 10 && minuto < DURACAO) mostra();
+    if (!avisou && !modoTutorial && minuto >= DURACAO - MIN_FINAIS && minuto < DURACAO) mostra();
   });
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => { zera(); avisou = false; apaga(); };
