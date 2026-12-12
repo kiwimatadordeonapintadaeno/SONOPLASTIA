@@ -24,19 +24,44 @@
   }
   function vem() {
     if (k || estourado || estado !== 'jogando' || modoTutorial || window.modoCoop || pausaOracaoAtiva || modoAta) return false;
-    const g = modeloPessoa(PESSOAS.crianca);
-    g.scale.setScalar(0.72);
+    const g = new THREE.Group();
     const x = [-1.45, -2.15, 1.45, 2.15][Math.floor(Math.random() * 4)], z = -4.75 - Math.floor(Math.random() * 4);
-    g.position.set(x, ALT_SENTADO, z); g.rotation.y = Math.PI;
+    g.position.set(x, ALT_SENTADO, z);
     scene.add(g);
-    const bracos = g.children.filter(c => Math.abs(Math.abs(c.position.x) - 0.27) < 0.01);
-    const fuca = montaFuca(); g.add(fuca);
-    k = { g, bracos, fuca, fase: 'levanta', t: 0, rota: rota(x, z), i: 0, volta: [[Math.sign(x) * MEIO, FUNDO], [Math.sign(x) * MEIO, z], [x, z]], fala: null };
+    // a foto sempre virada pra câmera; troca frente / lado / costas conforme pra onde ele corre
+    const spr = new THREE.Group(); g.add(spr);
+    const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ map: tex('antf'), transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
+    spr.add(foto);
+    const fuca = montaFuca(); spr.add(fuca);
+    k = { g, spr, foto, fuca, pose: null, fase: 'levanta', t: 0, rota: rota(x, z), i: 0, volta: [[Math.sign(x) * MEIO, FUNDO], [Math.sign(x) * MEIO, z], [x, z]], fala: null };
+    poe('antf', 1);
     clicavel(g, 'crianca', k);
     try { bip(880, 0.06, 0.08, 'square'); setTimeout(() => bip(1175, 0.08, 0.08, 'square'), 90); } catch (e) {}
     aviso('😜 O Anthony saiu correndo pela igreja! Fica de olho na mesa de som!', true);
     atualizaSetas();
     return true;
+  }
+  const ALT = 1.3;
+  const _tx = {};
+  function tex(id) {
+    if (!_tx[id]) { const t = _tx[id] = new THREE.TextureLoader().load(FOTOS_HOMEM[id]); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; }
+    return _tx[id];
+  }
+  function poe(id, lado) {
+    const m = k.foto;
+    if (k.pose !== id) { k.pose = id; m.material.map = tex(id); m.material.needsUpdate = true; }
+    m.scale.set(ALT * PROP_HOMEM[id] * (lado || 1), ALT, 1); m.position.y = ALT / 2;
+  }
+  // escolhe a foto pela direção da corrida vista da câmera
+  function viraFoto(dx, dz) {
+    const p = k.g.position, cx = camera.position.x - p.x, cz = camera.position.z - p.z, cd = Math.hypot(cx, cz) || 1;
+    k.spr.rotation.y = Math.atan2(cx, cz);
+    const d = Math.hypot(dx, dz); if (!d) return;
+    const vem = (dx * cx + dz * cz) / (d * cd);
+    if (vem > 0.55) poe('antf', 1);
+    else if (vem < -0.55) poe('antc', 1);
+    else poe('antl', (dx * -cz + dz * cx) / cd > 0 ? 1 : -1);   // a foto de lado corre pra esquerda; espelha pra direita
   }
   // as mãos em cima da mesa mexendo rápido, tudo embolado numa nuvem de briga de desenho animado
   const BRANCO = new THREE.MeshBasicMaterial({ color: 0xffffff }), CINZA = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
@@ -44,11 +69,11 @@
   const ESTRELA = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
   function montaFuca() {
     const f = new THREE.Group(); f.visible = false;
-    const pele = mat(PESSOAS.crianca.pele), camisa = mat(PESSOAS.crianca.camisa);
+    f.scale.setScalar(0.6); f.position.set(0, 0.86 - 1.2 * 0.6, 0.35 - 0.5 * 0.6);   // nuvem na frente das mãos da foto
+    const pele = mat(0xd9a06f);
     f.userData.maos = [-1, 1].map(l => {
       const b = new THREE.Group(); b.position.set(l * 0.24, 1.36, 0.05); f.add(b);
-      const braco = box(0.1, 0.1, 0.5, camisa, 0, 0, 0.25, b); braco.rotation.x = 0.1;
-      box(0.11, 0.08, 0.12, pele, 0, -0.06, 0.52, b);
+      box(0.11, 0.09, 0.12, pele, 0, -0.06, 0.52, b);
       b.rotation.x = 0.28;
       return b;
     });
@@ -89,7 +114,7 @@
   function mostraFuca(sim) {
     if (!k) return;
     k.fuca.visible = sim;
-    k.bracos.forEach(b => { b.visible = !sim; });
+    if (sim) poe('antp', 1);
   }
   function tira() {
     if (!k) return;
@@ -145,6 +170,7 @@
     const g = k.g; k.t += dt;
     if (k.fase === 'levanta') {
       g.position.y += (0 - g.position.y) * Math.min(1, dt * 10);
+      viraFoto(0, 0);
       if (k.t > 0.25) { k.fase = 'corre'; g.position.y = 0; }
       return;
     }
@@ -155,23 +181,24 @@
         g.position.x = alvo[0]; g.position.z = alvo[1];
         if (++k.i >= k.rota.length) {
           if (k.fase === 'foge') { tira(); return; }
-          k.fase = 'fuca'; k.t = 0; g.rotation.y = 0; g.rotation.z = 0; mostraFuca(true);
+          k.fase = 'fuca'; k.t = 0; g.rotation.z = 0; mostraFuca(true);
           aviso('😜 O Anthony tá fuçando na mesa! Toque nele pra espantar!', true);
           atualizaSetas();
         }
       } else {
         g.position.x += dx / d * passo; g.position.z += dz / d * passo;
-        g.rotation.y = Math.atan2(dx, dz);
+        viraFoto(dx, dz);
       }
       g.position.y = Math.abs(Math.sin(k.t * 16)) * 0.09;     // correndo pulando
-      g.rotation.z = Math.sin(k.t * 16) * 0.08;
+      k.foto.rotation.z = Math.sin(k.t * 16) * 0.06;
       return;
     }
     if (k.fase === 'fuca') {
       // mãos na mesa, mexendo rápido, embolado na fumaça de desenho
-      g.rotation.z = Math.sin(k.t * 30) * 0.04;
+      viraFoto(0, 0);
+      k.foto.rotation.z = Math.sin(k.t * 30) * 0.035;
+      k.foto.position.x = Math.sin(k.t * 41) * 0.015;
       g.position.y = Math.abs(Math.sin(k.t * 14)) * 0.03;
-      g.rotation.y = 0;
       animaFuca(k.fuca, k.t);
       if (Math.random() < dt * 6) try { bip(600 + Math.random() * 900, 0.03, 0.04, 'square'); } catch (e) {}
       if (k.t >= T_FUCA * (noite >= 7 ? 0.85 : 1)) { sabota(); foge(false); }
