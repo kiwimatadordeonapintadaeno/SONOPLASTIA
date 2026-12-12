@@ -23,7 +23,20 @@ function abreConfigOnline() {
   try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {}
   renderPauseConteudo(); elPause.classList.add('aberta'); bip(440, 0.05, 0.09, 'sine');
 }
-function fechaConfigOnline() { configOnline = false; elPause.classList.remove('aberta'); bip(660, 0.05, 0.09, 'sine'); }
+function fechaConfigOnline() { configOnline = false; configMenu = false; elPause.classList.remove('aberta', 'doMenu'); bip(660, 0.05, 0.09, 'sine'); }
+// configurações também no menu principal (abre a mesma tela por cima do menu)
+let configMenu = false;
+function abreConfigMenu() {
+  configOnline = true; configMenu = true; subTelaPause = 'config';
+  renderPauseConteudo(); elPause.classList.add('aberta', 'doMenu'); bip(440, 0.05, 0.09, 'sine');
+}
+{
+  const b = document.createElement('button');
+  b.id = 'btnConfigMenu'; b.className = 'btnMenu'; b.textContent = '⚙️ CONFIGURAÇÕES';
+  b.addEventListener('click', abreConfigMenu);
+  const caixa = document.querySelector('#inicio .menuBotoes');
+  if (caixa) setTimeout(() => caixa.appendChild(b), 0);   // depois dos outros botões do menu
+}
 
 function aplicaVolumeMaster() {
   if (typeof master !== 'undefined' && master) {
@@ -102,7 +115,7 @@ function renderPauseConteudo() {
         <span>↕️ Inverter eixo Y <small>(olhar pra cima e pra baixo)</small></span>
         <button class="btnMute ${inverteY ? 'ativo' : 'neutro'}" id="cfgInvY">${inverteY ? 'INVERTIDO' : 'NORMAL'}</button>
       </div>` : ''}
-      <button class="menuBtn" data-voltar-pause style="margin-top:6px">${configOnline ? '▶ Voltar ao jogo' : '← Voltar ao Pause'}</button>
+      <button class="menuBtn" data-voltar-pause style="margin-top:6px">${configMenu ? '← Voltar ao menu' : configOnline ? '▶ Voltar ao jogo' : '← Voltar ao Pause'}</button>
     `;
   }
 }

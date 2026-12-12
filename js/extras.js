@@ -45,7 +45,7 @@ function letreiroOracao() {
   el.innerHTML = '<span>🙏</span><b>PAUSA PARA ORAÇÃO</b>';
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   try { [392, 494, 587].forEach((f, k) => setTimeout(() => bip(f, 0.5, 0.06, 'sine'), k * 160)); } catch (e) {}
-  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => el.classList.remove('on'), 3200);
+  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => el.classList.remove('on'), 1600);
 }
 // o desafio do halter (o marombeiro atrás da mesa) fica em halter.js
 

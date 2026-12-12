@@ -240,6 +240,7 @@
   /* Telas modais (PC, Mixer, Pause, Config, Início, Fim) */
   .tela{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;place-items:center;padding:16px;z-index:10;backdrop-filter:blur(2px)}
   .tela.aberta{display:grid;animation:fadeModal .16s ease-out}
+  #pauseMenu.doMenu{z-index:60}
   @keyframes fadeModal{from{opacity:0}to{opacity:1}}
   .janela{background:#eef1f5;color:#1d2330;border-radius:12px;overflow:hidden;width:min(820px,100%);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 14px 48px rgba(0,0,0,.6);animation:janelaPop .2s cubic-bezier(.2,1.25,.4,1)}
   @keyframes janelaPop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
@@ -1026,7 +1027,7 @@
   /* MISSÃO DA NOITE */
   #oracaoGrande{position:fixed;inset:0;z-index:65;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;
     text-align:center;background:rgba(2,6,23,.78)}
-  #oracaoGrande.on{display:flex;animation:orGrande 3.2s ease forwards}
+  #oracaoGrande.on{display:flex;animation:orGrande 1.6s ease forwards}
   #oracaoGrande span{font-size:clamp(48px,10vw,110px);line-height:1;filter:drop-shadow(0 4px 14px rgba(0,0,0,.5))}
   #oracaoGrande b{font-size:clamp(34px,8.5vw,104px);font-weight:900;letter-spacing:.04em;color:#fde68a;line-height:1.05;padding:0 4vw;
     text-shadow:0 0 28px rgba(251,191,36,.75),0 5px 0 #92400e,0 10px 26px rgba(0,0,0,.65)}
@@ -1185,58 +1186,58 @@
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/base.js?v=20261212z"></script>
-<script src="js/dispositivo.js?v=20261212z"></script>
-<script src="js/audio.js?v=20261212z"></script>
-<script src="js/salao.js?v=20261212z"></script>
-<script src="js/telao.js?v=20261212z"></script>
-<script src="js/mesa-som.js?v=20261212z"></script>
-<script src="js/computador.js?v=20261212z"></script>
-<script src="js/parede.js?v=20261212z"></script>
-<script src="js/pilhas.js?v=20261212z"></script>
-<script src="js/fotos.js?v=20261212z"></script>
-<script src="js/fotos-novos.js?v=20261212z"></script>
-<script src="js/npc.js?v=20261212z"></script>
-<script src="js/extras.js?v=20261212z"></script>
-<script src="js/ui-pc.js?v=20261212z"></script>
-<script src="js/ui-mixer.js?v=20261212z"></script>
-<script src="js/ui-pause.js?v=20261212z"></script>
-<script src="js/jogo.js?v=20261212z"></script>
-<script src="js/giro.js?v=20261212z"></script>
-<script src="js/igreja.js?v=20261212z"></script>
-<script src="js/enfeites.js?v=20261212z"></script>
-<script src="js/caos.js?v=20261212z"></script>
-<script src="js/juice.js?v=20261212z"></script>
-<script src="js/janela.js?v=20261212z"></script>
-<script src="js/fotos-maromba.js?v=20261212z"></script>
-<script src="js/halter.js?v=20261212z"></script>
-<script src="js/anuncios.js?v=20261212z"></script>
-<script src="js/telaazul.js?v=20261212z"></script>
-<script src="js/pilha-mao.js?v=20261212z"></script>
-<script src="js/caneta-mao.js?v=20261212z"></script>
-<script src="js/recados.js?v=20261212z"></script>
-<script src="js/menu.js?v=20261212z"></script>
-<script src="js/loja.js?v=20261212z"></script>
-<script src="js/modos.js?v=20261212z"></script>
-<script src="js/ranking.js?v=20261212z"></script>
-<script src="js/fotos67.js?v=20261212z"></script>
-<script src="js/segredo67.js?v=20261212z"></script>
-<script src="js/fotos-recl.js?v=20261212z"></script>
-<script src="js/reclamao.js?v=20261212z"></script>
-<script src="js/cabos.js?v=20261212z"></script>
-<script src="js/setas.js?v=20261212z"></script>
-<script src="js/coop.js?v=20261212z"></script>
-<script src="js/coop-igreja.js?v=20261212z"></script>
-<script src="js/contorno.js?v=20261212z"></script>
-<script src="js/finale.js?v=20261212z"></script>
-<script src="js/conquistas.js?v=20261212z"></script>
-<script src="js/cinema.js?v=20261212z"></script>
-<script src="js/pausa-fundo.js?v=20261212z"></script>
-<script src="js/ultimos10.js?v=20261212z"></script>
-<script src="js/pendrive.js?v=20261212z"></script>
-<script src="js/crianca.js?v=20261212z"></script>
-<script src="js/missao.js?v=20261212z"></script>
-<script src="js/percussao.js?v=20261212z"></script>
-<script src="js/totem.js?v=20261212z"></script>
+<script src="js/base.js?v=20261213a"></script>
+<script src="js/dispositivo.js?v=20261213a"></script>
+<script src="js/audio.js?v=20261213a"></script>
+<script src="js/salao.js?v=20261213a"></script>
+<script src="js/telao.js?v=20261213a"></script>
+<script src="js/mesa-som.js?v=20261213a"></script>
+<script src="js/computador.js?v=20261213a"></script>
+<script src="js/parede.js?v=20261213a"></script>
+<script src="js/pilhas.js?v=20261213a"></script>
+<script src="js/fotos.js?v=20261213a"></script>
+<script src="js/fotos-novos.js?v=20261213a"></script>
+<script src="js/npc.js?v=20261213a"></script>
+<script src="js/extras.js?v=20261213a"></script>
+<script src="js/ui-pc.js?v=20261213a"></script>
+<script src="js/ui-mixer.js?v=20261213a"></script>
+<script src="js/ui-pause.js?v=20261213a"></script>
+<script src="js/jogo.js?v=20261213a"></script>
+<script src="js/giro.js?v=20261213a"></script>
+<script src="js/igreja.js?v=20261213a"></script>
+<script src="js/enfeites.js?v=20261213a"></script>
+<script src="js/caos.js?v=20261213a"></script>
+<script src="js/juice.js?v=20261213a"></script>
+<script src="js/janela.js?v=20261213a"></script>
+<script src="js/fotos-maromba.js?v=20261213a"></script>
+<script src="js/halter.js?v=20261213a"></script>
+<script src="js/anuncios.js?v=20261213a"></script>
+<script src="js/telaazul.js?v=20261213a"></script>
+<script src="js/pilha-mao.js?v=20261213a"></script>
+<script src="js/caneta-mao.js?v=20261213a"></script>
+<script src="js/recados.js?v=20261213a"></script>
+<script src="js/menu.js?v=20261213a"></script>
+<script src="js/loja.js?v=20261213a"></script>
+<script src="js/modos.js?v=20261213a"></script>
+<script src="js/ranking.js?v=20261213a"></script>
+<script src="js/fotos67.js?v=20261213a"></script>
+<script src="js/segredo67.js?v=20261213a"></script>
+<script src="js/fotos-recl.js?v=20261213a"></script>
+<script src="js/reclamao.js?v=20261213a"></script>
+<script src="js/cabos.js?v=20261213a"></script>
+<script src="js/setas.js?v=20261213a"></script>
+<script src="js/coop.js?v=20261213a"></script>
+<script src="js/coop-igreja.js?v=20261213a"></script>
+<script src="js/contorno.js?v=20261213a"></script>
+<script src="js/finale.js?v=20261213a"></script>
+<script src="js/conquistas.js?v=20261213a"></script>
+<script src="js/cinema.js?v=20261213a"></script>
+<script src="js/pausa-fundo.js?v=20261213a"></script>
+<script src="js/ultimos10.js?v=20261213a"></script>
+<script src="js/pendrive.js?v=20261213a"></script>
+<script src="js/crianca.js?v=20261213a"></script>
+<script src="js/missao.js?v=20261213a"></script>
+<script src="js/percussao.js?v=20261213a"></script>
+<script src="js/totem.js?v=20261213a"></script>
 </body>
 </html>
