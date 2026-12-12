@@ -151,14 +151,14 @@
     if (!normal) { sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia(); }
     const pts = Math.round(window.ultimosPontos || 0);
     // modo infinito: oferta rende 40% a mais
-    const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 1.4)), peloCulto = venceu ? (normal ? 40 : 56) : 0;
+    const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 3.5)), peloCulto = venceu ? (normal ? 40 : 140) : 0;   // infinito: 2,5x o que era (+40%)
     const ganho = pelosPts + peloCulto;
     const antes = moedas;
     moedas += ganho; salvaLoja(); atualizaSaldoMenu();
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} 🪙 <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? '' : ' · +40% no infinito'}</small></div>
+      <div class="fmGanho">+${ganho} 🪙 <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
       ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}

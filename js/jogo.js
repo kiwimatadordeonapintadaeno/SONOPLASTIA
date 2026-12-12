@@ -740,7 +740,7 @@ function proxCooldownImprevisto() {
 }
 
 atualizacoes.push(dt => {
-  const dtMin = dt / (SEG_POR_MIN * fatorNoite());   // minutos do relógio
+  const dtMin = dt / (SEG_POR_MIN * fatorNoite()) / (ultimosDez() ? 2.5 : 1);   // minutos do relógio (os últimos 15 min andam 2,5x mais devagar)
   const dtPrazo = dt / SEG_POR_MIN;                  // os prazos dos pedidos seguem o tempo de verdade
   if (!modoTutorial) minuto += dtMin;
   tempoReal += dt;
