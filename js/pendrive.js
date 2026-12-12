@@ -34,7 +34,7 @@
   // ---------- pedido ----------
   function pede() {
     if (!criaTarefa || (pd.tarefa && !pd.tarefa.feita)) return false;
-    const it = { p: 'pastor', tipo: 'pendrive', chave: 'PENDRIVE', curto: 'PENDRIVE', prazo: 16,
+    const it = { p: 'pastorPd', tipo: 'pendrive', chave: 'PENDRIVE', curto: 'PENDRIVE', prazo: 16,
       texto: 'Pega esse PENDRIVE e copia no computador pra mim? Tem umas coisas pro culto.',
       ok: () => pd.pct >= 100, segura: () => telaAberta === 'telaPendrive' };
     if (categoriaCheia(it)) return false;
@@ -97,11 +97,20 @@
       if (!npc.chegou || !naVez(npc)) { aviso('Espere o Pastor Neuber chegar na frente da fila.'); return; }
       if (pd.naMao || pd.plugado) { aviso(pd.naMao ? '💾 O pendrive já está na sua mão. Coloque na entrada USB do gabinete!' : '💾 O pendrive já está no computador. Abra o computador!'); return; }
       pd.naMao = true; voa(posNPC(npc), null, true);
+      semPendrive(npc);
       aviso('💾 Pegou o pendrive! Coloque na entrada USB do gabinete do computador.', false, true);
       atualizaSetas(); return;
     }
     return clicaOrig.apply(this, arguments);
   };
+  // depois de entregar, o pastor fica com a foto normal (sem o pendrive na mão)
+  function semPendrive(npc) {
+    const ud = npc.grupo.userData; if (!ud.foto) return;
+    const t = new THREE.TextureLoader().load(FOTOS_HOMEM.neu);
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+    ud.texFrente = t; if (ud.texs) ud.texs.frente = t;
+    ud.foto.geometry.dispose(); ud.foto.geometry = new THREE.PlaneGeometry(1.82 * PROP_HOMEM.neu, 1.82);
+  }
   // clique na entrada USB
   window.clicaUSB = function () {
     if (pd.plugado) { if (!pd.feito) abre(); return; }
@@ -220,7 +229,7 @@
       if (Math.hypot(x1 + dx * k - f.x, y1 + dy * k - f.y) < f.r + 6) {
         f.cortada = true;
         if (f.bomba) { soma(-6); J.inv = 0.5; }
-        else { soma(6); J.pedacos.push({ x: f.x, y: f.y, vx: -60, vy: -80, cor: f.cor, r: f.r, a: 0 }, { x: f.x, y: f.y, vx: 60, vy: -60, cor: f.cor, r: f.r, a: 0 }); }
+        else { soma(24); J.pedacos.push({ x: f.x, y: f.y, vx: -60, vy: -80, cor: f.cor, r: f.r, a: 0 }, { x: f.x, y: f.y, vx: 60, vy: -60, cor: f.cor, r: f.r, a: 0 }); }
       }
     }
   }
@@ -235,20 +244,20 @@
       const d = { x: 62, y: J.chao - 44 + J.y, w: 30, h: 42 };
       for (let i = J.obs.length - 1; i >= 0; i--) {
         const o = J.obs[i]; o.x -= 300 * dt;
-        if (!o.passou && o.x + o.w < d.x) { o.passou = true; soma(7); }
+        if (!o.passou && o.x + o.w < d.x) { o.passou = true; soma(31); }   // 3 cactos e pronto
         if (!o.bateu && J.inv <= 0 && caixaBate({ x: d.x + 5, y: d.y + 4, w: d.w - 10, h: d.h - 6 }, { x: o.x, y: J.chao - o.h, w: o.w, h: o.h })) { o.bateu = true; o.passou = true; soma(-4); J.inv = 0.8; }
         if (o.x < -40) J.obs.splice(i, 1);
       }
     } else if (J.tipo === 'flappy') {
       if (J.iniciou) { J.vy += 1050 * dt; J.y += J.vy * dt; } else J.y = 140 + Math.sin(J.t * 4) * 8;
       J.prox -= dt;
-      if (J.iniciou && J.prox <= 0) { J.canos.push({ x: W + 20, vao: 70 + Math.random() * 130, passou: false }); J.prox = 1.6; }
+      if (J.iniciou && J.prox <= 0) { J.canos.push({ x: W + 20, vao: 70 + Math.random() * 130, passou: false }); J.prox = 1.45; }
       const b = { x: 140, y: J.y - 12, w: 26, h: 22 };
       if (J.y < 12) { J.y = 12; J.vy = Math.max(0, J.vy); }   // o teto não machuca
       let bateu = J.y > H - 14;
       for (let i = J.canos.length - 1; i >= 0; i--) {
         const c = J.canos[i]; c.x -= 150 * dt;
-        if (!c.passou && c.x + 52 < b.x) { c.passou = true; soma(9); }
+        if (!c.passou && c.x + 52 < b.x) { c.passou = true; soma(31); }   // 3 canos e pronto
         const GAP = 125;
         if (J.inv <= 0 && (caixaBate(b, { x: c.x, y: 0, w: 52, h: c.vao }) || caixaBate(b, { x: c.x, y: c.vao + GAP, w: 52, h: H }))) bateu = true;
         if (c.x < -60) J.canos.splice(i, 1);
@@ -339,7 +348,7 @@
     if (telaAberta !== 'telaPendrive') { rodando = false; return; }
     if (!pendente() && !pd.feito) { rodando = false; fechaTelas(); return; }
     const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
-    if (!pd.feito && estado === 'jogando') { atualiza(dt); soma(dt * 1.2); }   // o download anda sozinho devagarinho também
+    if (!pd.feito && estado === 'jogando') { atualiza(dt); soma(dt * 1.5); }   // o download anda sozinho devagarinho também
     desenha();
     tela.querySelector('#pdEnche').style.width = pd.pct + '%';
     tela.querySelector('#pdPct').textContent = Math.floor(pd.pct) + '%';

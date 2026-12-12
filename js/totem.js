@@ -1,6 +1,6 @@
 // ================= Totem: o microfone dourado que te traz de volta =================
-// Comprado na loja (2250 moedas). Quando você perde, ele aparece, quebra a tela inteira e
-// o culto continua com metade da paciência. Vale uma vez por noite (não funciona no online).
+// Comprado na loja (2250 moedas). Quando você perde, a tela de derrota aparece, trava, e o totem
+// quebra ela em pedaços; o culto continua com metade da paciência. Vale uma vez por noite (não funciona no online).
 (() => {
   let usado = false;
 
@@ -28,6 +28,9 @@
   @keyframes ttRacha{to{stroke-dashoffset:0}}
   #totemTela .ttCaco{position:absolute;inset:0;background-size:100% 100%;will-change:transform,opacity;
     box-shadow:inset 0 0 0 2px #ffffff55}
+  #totemTela .ttCacos{position:absolute;inset:0;pointer-events:none}
+  #totemTela .ttCaco{position:fixed;inset:0;display:grid!important;margin:0}
+  #fim.congelado,#fim.congelado *{animation:none!important;transition:none!important}
   #totemTela .ttFlash{position:absolute;inset:0;background:radial-gradient(circle,#fff,#fde047 40%,transparent 75%);opacity:0;pointer-events:none}
   `;
   document.head.appendChild(css);
@@ -79,9 +82,58 @@
     return { cacos, rachas };
   }
 
-  function fotoDaTela() {
-    try { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.75); } catch (e) { return null; }
+
+  // ---------- a tela de derrota "de mentira": igual à de verdade, mas não salva nada ----------
+  const fmt = n => Math.round(n).toLocaleString('pt-BR');
+  let salvoFim = null;
+  function mostraDerrota() {
+    const fimEl = document.getElementById('fim');
+    const frag = document.createDocumentFragment();
+    while (fimEl.firstChild) frag.appendChild(fimEl.firstChild);
+    salvoFim = { frag, cls: fimEl.className, pe: fimEl.style.pointerEvents };
+    const c = window._pontos ? window._pontos.calcula() : { itens: [], total: 0 };
+    const inf = modoJogo === 'infinito' && !window.modoCoop;
+    const lsN = k => { try { return +localStorage.getItem(k) || 0; } catch (e) { return 0; } };
+    const antes = inf && noite > 1 ? lsN('sono_ptsRun') : 0, rec = inf ? lsN('sono_recInf') : 0;
+    const total = antes + (c.total || 0), max = Math.max(rec, total, 1);
+    const linhas = (c.itens || []).filter(l => l[1] > 0).slice(0, 4).map(l => `<div class="vis"><span>${l[0]}</span><b>+${fmt(l[1])}</b></div>`).join('');
+    fimEl.className = 'tela capa cine cinePerdeu aberta totemFalso';
+    fimEl.style.pointerEvents = 'none';
+    fimEl.innerHTML = `<div class="cineTit"><h2>VOCÊ PERDEU</h2><small>NOITE ${noite}</small></div>
+      <div class="caixa">
+        <p class="cineVis">A igreja perdeu a paciência com o som…</p>
+        <div class="relatorio cineVis">
+          <div class="ptsBloco${inf ? '' : ' semBarra'} cineVis"><div class="ptsTopo"><div class="ptsAtual"><small>${inf ? 'PONTOS (SOMA DAS NOITES)' : 'PONTOS'}</small><b>${fmt(antes)}</b></div>${inf ? `<div class="ptsRec"><small>🏁 RECORDE</small><b>${rec ? fmt(rec) : '—'}</b></div>` : ''}</div>
+            ${inf ? `<div class="ptsBarra"><i style="width:${antes / max * 100}%"></i><span class="ptsBand" style="left:${rec ? rec / max * 100 : 100}%">🏁</span><em class="ptsFrente"></em></div>` : ''}
+            <div class="ptsLinhas">${linhas}</div></div>
+          <div class="fimMoedas fimPerdeu cineVis"><div class="fmGanho">💀 ${inf ? 'Você perdeu tudo!' : 'Não foi dessa vez…'}</div></div>
+        </div>
+        <button class="cineVis">Jogar de novo</button><button class="btnSecundario cineVis">Menu inicial</button>
+      </div>`;
+    requestAnimationFrame(() => fimEl.querySelector('.cineTit').classList.add('on'));
+    try { erroSom(); bip(110, 0.6, 0.18, 'sawtooth'); } catch (e) {}
+    if (typeof shakeCamera === 'function') shakeCamera(0.5);
+    setTimeout(() => fimEl.classList.add('sobe'), 1000);
+    // os pontos sobem até onde chegou
+    const t0 = performance.now() + 1300, num = () => fimEl.querySelector('.ptsAtual b'), barra = fimEl.querySelector('.ptsBarra i');
+    const sobe = agora => {
+      if (!fimEl.classList.contains('totemFalso') || fimEl.classList.contains('congelado')) return;
+      const k = Math.max(0, Math.min(1, (agora - t0) / 1100)), v = antes + (total - antes) * (1 - Math.pow(1 - k, 2));
+      if (num()) num().textContent = fmt(v);
+      if (barra) barra.style.width = v / max * 100 + '%';
+      if (k < 1) requestAnimationFrame(sobe);
+    };
+    requestAnimationFrame(sobe);
+    return fimEl;
   }
+  function devolveFim() {
+    if (!salvoFim) return;
+    const fimEl = document.getElementById('fim');
+    fimEl.innerHTML = ''; fimEl.appendChild(salvoFim.frag);
+    fimEl.className = salvoFim.cls; fimEl.style.pointerEvents = salvoFim.pe; fimEl.style.background = ''; fimEl.style.filter = '';
+    salvoFim = null;
+  }
+
 
   function limpaProblemas() {
     try { microfonia = null; microfoniaSom(false); proxMicrofonia = Math.max(proxMicrofonia, minuto + 6); } catch (e) {}
@@ -97,10 +149,23 @@
 
   function revive() {
     usado = true;
-    window.conquista && window.conquista('totem');
     estado = 'jumpscare';                       // congela o jogo durante a animação
     try { paraPlayback(); microfoniaSom(false); interferenciaSom(false); } catch (e) {}
-    const foto = fotoDaTela();
+    try { fechaTelas(); } catch (e) {}
+    // 1) aparece a tela de derrota normal (título, pontos, barra…)
+    const fimEl = mostraDerrota();
+    // 2) ela trava: congela, perde a cor… e o totem aparece pra quebrar ela
+    setTimeout(() => {
+      fimEl.style.background = getComputedStyle(fimEl).backgroundColor;
+      fimEl.classList.add('congelado');
+      fimEl.style.filter = 'grayscale(.55) brightness(.85)';
+      try { bip(70, 0.25, 0.2, 'square'); setTimeout(() => bip(52, 0.3, 0.18, 'square'), 120); } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate(80);
+      setTimeout(() => quebra(fimEl), 650);
+    }, 3300);
+  }
+  function quebra(fimEl) {
+    window.conquista && window.conquista('totem');
     const cx = 50, cy = 46;
     const { cacos, rachas } = geraCacos(cx, cy);
 
@@ -145,13 +210,15 @@
       const svg = tela.querySelector('svg.ttRachas'); if (svg) svg.style.display = 'none';
       const fl = tela.querySelector('.ttFlash');
       fl.animate([{ opacity: 0.95 }, { opacity: 0 }], { duration: 650, easing: 'ease-out', fill: 'forwards' });
-      // a foto fica parada por trás dos cacos? não: os cacos SÃO a foto, e voam deixando o jogo à vista
+      // os cacos SÃO a tela de derrota: voam e deixam o jogo à vista
+      const fundoCacos = document.createElement('div'); fundoCacos.className = 'ttCacos'; tela.insertBefore(fundoCacos, tela.firstChild);
       cacos.forEach(poly => {
-        const c = document.createElement('div');
-        c.className = 'ttCaco';
+        const c = fimEl.cloneNode(true);      // cada caco é um pedaço da tela de derrota
+        c.classList.add('ttCaco');
         c.style.clipPath = 'polygon(' + poly.map(q => q[0].toFixed(2) + '% ' + q[1].toFixed(2) + '%').join(',') + ')';
-        if (foto) c.style.backgroundImage = `url(${foto})`; else c.style.background = '#0b1220cc';
-        tela.appendChild(c);
+        const cx0 = fimEl.querySelector('.caixa'), cc = c.querySelector('.caixa');
+        if (cx0 && cc) cc.scrollTop = cx0.scrollTop;
+        fundoCacos.appendChild(c);
         const mx = poly.reduce((s, q) => s + q[0], 0) / poly.length, my = poly.reduce((s, q) => s + q[1], 0) / poly.length;
         const dx = mx - cx, dy = my - cy, dist = Math.hypot(dx, dy) || 1;
         const forca = 30 + Math.random() * 40;
@@ -165,6 +232,8 @@
           { transform: `translate(${vx}vw,${vy + 70}vh) rotate(${rot}deg) scale(.9)`, opacity: 0 },
         ], { duration: dur, easing: 'cubic-bezier(.3,.1,.6,1)', fill: 'forwards' });
       });
+      fundoCacos.querySelectorAll('.caixa').forEach((cc, i) => { const o = fimEl.querySelector('.caixa'); if (o) cc.scrollTop = o.scrollTop; });
+      devolveFim();
       tela.style.pointerEvents = 'none';
       somTotem(0);
     }, 1550);
@@ -194,6 +263,7 @@
   resetarEstadoPartida = function () {
     usado = false;
     const t = document.getElementById('totemTela'); if (t) t.remove();
+    devolveFim();
     return zera.apply(this, arguments);
   };
 

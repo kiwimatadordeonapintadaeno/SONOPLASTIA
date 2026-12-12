@@ -131,6 +131,7 @@ const PESSOAS = {
   anciao:    { nome: 'Ancião Eliezer', foto: 'eli', altFoto: 1.78 },
   pastor:    { nome: 'Pastor Neuber', foto: 'neu', fotoCostas: 'neuc', fotoEspera: 'neux', fotoChega: 'neub', altFoto: 1.82 },
   // o Pastor Neuber agora só aparece com o PENDRIVE; quem prega (sermão + púlpito) é o Pastor Jonas
+  pastorPd:  { nome: 'Pastor Neuber', foto: 'neup', fotoCostas: 'neuc', altFoto: 1.82 },   // estendendo o pendrive
   pregador:  { nome: 'Pastor Jonas', camisa: 0x1f2937, gravata: true, pele: 0xc68a5e, cabelo: 0x2a1d14 },
   diacono:   { nome: 'Ancião Filipe', foto: 'fil', fotoCostas: 'filc', altFoto: 1.8 },
   // o Valdir faz o mesmo que o Filipe (vídeos): os dois se revezam
@@ -143,7 +144,7 @@ const PESSOAS = {
   // baixinha que pede a leitura da ata
   // na foto ela é achatada um pouco pra ficar baixinha
   // noite 6+: a criança que pede PEGADINHA (não é pra obedecer)
-  crianca:   { nome: 'Pedrinho (criança)', camisa: 0x22c55e, baixinha: true, pele: 0xd9a06f, cabelo: 0x3b2414 },
+  crianca:   { nome: 'Anthony (criança)', camisa: 0x22c55e, baixinha: true, pele: 0xd9a06f, cabelo: 0x3b2414 },
   secretaria: { nome: 'Bia (secretária)', foto: 'bia', altFoto: 1.32, largFoto: 1.6 * PROP_HOMEM.bia },
 };
 
@@ -645,6 +646,7 @@ function usaObjeto(e) {
   }
   else if (a === 'npc') clicaNPC(d);
   else if (a === 'estojo') pegaCaneta();
+  else if (a === 'crianca') { if (typeof clicaCrianca === 'function') clicaCrianca(); }
   else if (a === 'usb') { if (typeof clicaUSB === 'function') clicaUSB(); }
   else if (a === 'janela') { if (typeof clicaJanela === 'function') clicaJanela(); }
   else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }

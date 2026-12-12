@@ -10,6 +10,7 @@
     estojo: { lado: 1, pos: V(-1.28, 0.98, 0.62) },
     janela: { lado: -1, pos: V(1.76, 2.2, -0.6) },
     marombeiro: { lado: 0, pos: V(0.25, 1.9, -1.7) },
+    pedrinho: { lado: 0, get pos() { const p = window._crianca && _crianca.pos(), v = V(0.4, 1.5, -1.62); if (p) { v.copy(p); v.y += 1.45; } return v; } },
     usb: { lado: 1, pos: V(-1.15, 1.24, 0.87) },
     pessoaPendrive: { lado: 0, get pos() { const n = window._pendriveNPC && _pendriveNPC(), v = V(0, 2, -1.6); if (n && n.grupo) { n.grupo.getWorldPosition(v); v.y += 2.2; } return v; } },
     // quem pediu a caneta (a seta vai pra cima da pessoa quando a caneta já está na mão)
@@ -27,6 +28,7 @@
     if (window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa())) l.push(['janela', '🪟']);
     if (typeof halterAtivo !== 'undefined' && halterAtivo) l.push(['marombeiro', '💪']);
     if (mics.some((m, i) => (m.bateria <= 8 || m.temPilha === false) && !mutados['mic' + (i + 1)])) l.push(['receptor', '🔋']);
+    if (window._crianca) { const sc = _crianca.seta(); if (sc) l.push(sc); }
     // caneta: primeiro o estojo; com a caneta na mão, a pessoa que pediu
     if (typeof pedidoCanetaNPC !== 'undefined' && pedidoCanetaNPC && pedidoCanetaNPC.chegou && !pedidoCanetaNPC.saindo) l.push([canetaNaMao ? 'pessoaCaneta' : 'estojo', '✏️']);
     // pedidos de quem já chegou na cabine: aponta onde se resolve

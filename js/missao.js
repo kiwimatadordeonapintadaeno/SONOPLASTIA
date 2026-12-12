@@ -51,12 +51,17 @@
     if (pill._s !== s) { pill._s = s; pill.innerHTML = s; }
     pill.className = 'on ' + m.st;
   }
+  // tocou no cartão: ele encolhe na hora e vira a tarjinha de cima
+  let cardId = 0;
+  function encolhe() { if (card.className !== 'on') return; card.className = 'sai'; desenha(); }
+  card.addEventListener('pointerdown', e => { e.stopPropagation(); encolhe(); });
   function mostraCard() {
     card.innerHTML = `<small>🎯 MISSÃO DA NOITE</small><div class="mcTxt">${m.def.ic} ${texto()}</div>
-      <div class="mcPremio">Recompensa: <b>+${premio()} <i class="moedaIc"></i></b> <span>(se vencer a noite)</span></div>`;
+      <div class="mcPremio">Recompensa: <b>+${premio()} <i class="moedaIc"></i></b> <span>(se vencer a noite)</span></div><div class="mcToque">toque pra fechar</div>`;
     card.className = 'on';
     try { [660, 880].forEach((f, k) => setTimeout(() => bip(f, 0.09, 0.08, 'triangle'), k * 110)); } catch (e) {}
-    setTimeout(() => { card.className = 'sai'; desenha(); }, 4200);
+    const id = ++cardId;
+    setTimeout(() => { if (id === cardId) encolhe(); }, 3600);
   }
   function muda(st) {
     if (m.st === st) return;

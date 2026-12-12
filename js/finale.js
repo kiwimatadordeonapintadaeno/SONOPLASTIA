@@ -178,13 +178,14 @@
       } else if (minuto > 25 && minuto < 146) { tAnciao -= dt; if (tAnciao <= 0 && !modoAta) chegaAnciao(); }
     }
     // criança
-    if (criancaLiberada() && minuto >= proxCrianca && minuto < 140 && !fila.some(f => f.falso) && !tarefas.some(t => !t.feita && t.falso)) {
-      fila.push(pedidoCrianca());
+    // agora o Anthony não entra na fila: vem correndo do banco e fuça na mesa de som (crianca.js)
+    if (criancaLiberada() && minuto >= proxCrianca && minuto < 140 && window._crianca && !_crianca.ativo() && !window.reclamando && !(typeof halterAtivo !== 'undefined' && halterAtivo)) {
+      if (!_crianca.vem()) { proxCrianca = minuto + 3; return; }
       proxCrianca = minuto + (noite >= 7 ? 18 + Math.random() * 12 : 26 + Math.random() * 14) / (maldicao('criancas') ? 1.5 : 1);
     }
   });
 
-  window._finale = { blecaute: comecaBlecaute, anciao: chegaAnciao, crianca: () => fila.push(pedidoCrianca()), estado: () => ({ blec, piscando, olhando, emReta, ativas: ativas.slice() }) };   // pra testes
+  window._finale = { blecaute: comecaBlecaute, anciao: chegaAnciao, crianca: () => window._crianca && _crianca.vem(), estado: () => ({ blec, piscando, olhando, emReta, ativas: ativas.slice() }) };   // pra testes
   function limpa() {
     saiReta(); acende(); piscando = 0; document.body.classList.remove('piscaLuz');
     olhando = 0; anc.classList.remove('on');
