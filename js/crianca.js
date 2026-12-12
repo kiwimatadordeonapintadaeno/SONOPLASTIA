@@ -31,11 +31,11 @@
     // a foto sempre virada pra câmera; troca frente / lado / costas conforme pra onde ele corre
     const spr = new THREE.Group(); g.add(spr);
     const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-      new THREE.MeshBasicMaterial({ map: tex('antf'), transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
+      new THREE.MeshBasicMaterial({ map: tex('kidf'), transparent: true, alphaTest: 0.5, color: 0xe2e2e2, side: THREE.DoubleSide }));
     spr.add(foto);
     const fuca = montaFuca(); spr.add(fuca);
     k = { g, spr, foto, fuca, pose: null, fase: 'levanta', t: 0, rota: rota(x, z), i: 0, volta: [[Math.sign(x) * MEIO, FUNDO], [Math.sign(x) * MEIO, z], [x, z]], fala: null };
-    poe('antf', 1);
+    poe('kidf', 1);
     clicavel(g, 'crianca', k);
     try { bip(880, 0.06, 0.08, 'square'); setTimeout(() => bip(1175, 0.08, 0.08, 'square'), 90); } catch (e) {}
     aviso('😜 O Anthony saiu correndo pela igreja! Fica de olho na mesa de som!', true);
@@ -59,9 +59,9 @@
     k.spr.rotation.y = Math.atan2(cx, cz);
     const d = Math.hypot(dx, dz); if (!d) return;
     const vem = (dx * cx + dz * cz) / (d * cd);
-    if (vem > 0.55) poe('antf', 1);
-    else if (vem < -0.55) poe('antc', 1);
-    else poe('antl', (dx * -cz + dz * cx) / cd > 0 ? 1 : -1);   // a foto de lado corre pra esquerda; espelha pra direita
+    if (vem > 0.55) poe('kidf', 1);
+    else if (vem < -0.55) poe('kidc', 1);
+    else poe('kidl', (dx * -cz + dz * cx) / cd > 0 ? 1 : -1);   // a foto de lado corre pra esquerda; espelha pra direita
   }
   // as mãos em cima da mesa mexendo rápido, tudo embolado numa nuvem de briga de desenho animado
   const BRANCO = new THREE.MeshBasicMaterial({ color: 0xffffff }), CINZA = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
@@ -114,7 +114,7 @@
   function mostraFuca(sim) {
     if (!k) return;
     k.fuca.visible = sim;
-    if (sim) poe('antp', 1);
+    if (sim) poe('kidp', 1);
   }
   function tira() {
     if (!k) return;

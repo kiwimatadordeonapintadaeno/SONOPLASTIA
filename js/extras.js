@@ -36,6 +36,16 @@ function iniciaPausaOracao() {
   document.getElementById('pausaOracao').classList.add('visivel');
   document.getElementById('pausaOracaoTempo').textContent = duracao;
   aviso('🙏 Momento de oração! Todos foram orar nos bancos.');
+  letreiroOracao();
+}
+// letreiro gigante no meio da tela que aparece e some
+function letreiroOracao() {
+  let el = document.getElementById('oracaoGrande');
+  if (!el) { el = document.createElement('div'); el.id = 'oracaoGrande'; document.body.appendChild(el); }
+  el.innerHTML = '<span>🙏</span><b>PAUSA PARA ORAÇÃO</b>';
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  try { [392, 494, 587].forEach((f, k) => setTimeout(() => bip(f, 0.5, 0.06, 'sine'), k * 160)); } catch (e) {}
+  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => el.classList.remove('on'), 3200);
 }
 // o desafio do halter (o marombeiro atrás da mesa) fica em halter.js
 

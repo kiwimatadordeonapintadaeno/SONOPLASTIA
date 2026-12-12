@@ -9,7 +9,7 @@
   const flash = document.createElement('div'); flash.id = 'ult10Flash'; document.body.appendChild(flash);
   let avisou = false, t0 = 0, timers = [];
   const depois = (ms, f) => timers.push(setTimeout(f, ms));
-  const T_LIMPA = 1200, T_TEXTO = 2600, T_BUM = 3900;
+  const T_LIMPA = 500, T_TEXTO = 1450, T_BUM = 1700;   // o texto entra (~0,45s), fica 1 segundo e já vai
 
   function limpaTudo() {
     const tenta = f => { try { f(); } catch (e) {} };
@@ -125,7 +125,7 @@
     try { explosaoSom(); bip(98, 0.7, 0.22, 'sawtooth'); setTimeout(() => bip(73, 0.9, 0.22, 'sawtooth'), 380); } catch (e) {}
     depois(T_LIMPA, limpaTudo);
     depois(T_TEXTO, () => { tx.className = 'sai'; document.body.classList.remove('ult10Para'); });
-    depois(T_TEXTO + 600, () => { if (tx.className === 'sai') tx.className = ''; });
+    depois(T_TEXTO + 450, () => { if (tx.className === 'sai') tx.className = ''; });
     depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });
   }
   // batida de coração: o mesmo som, mais baixo, em loop, cada vez mais rápido até 22:30

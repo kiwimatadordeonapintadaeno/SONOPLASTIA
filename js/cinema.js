@@ -243,7 +243,7 @@
         }
       }
       if (!el.matches('button')) try { bip(620, 0.04, 0.06, 'triangle'); } catch (e) {}
-      { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu
+      if (!document.body.classList.contains('mobile')) { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu (no celular não: a pessoa rola sozinha)
         const d = Math.min(r.bottom - rc.bottom + 8, r.top - rc.top - 8);   // nunca deixa o topo do item sumir
         if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
       await esperaT(el.classList.contains('metrica') ? 260 : 420);

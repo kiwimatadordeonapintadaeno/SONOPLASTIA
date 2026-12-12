@@ -40,6 +40,19 @@ elPause.innerHTML = `
     <div class="menuPauseBody" id="corpoPause"></div>
   </div>`;
 
+// tela cheia (no iPhone o Safari não deixa: aí a opção nem aparece)
+const podeTelaCheia = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function alternaTelaCheia() {
+  try {
+    if (emTelaCheia()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const p = req.call(el, { navigationUI: 'hide' });
+    if (p && p.then) p.then(() => { if (typeof travaHorizontal === 'function' && document.body.classList.contains('mobile')) travaHorizontal(); }, () => {});
+  } catch (e) {}
+}
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if (subTelaPause === 'config') renderPauseConteudo(); }));
+
 function renderPauseConteudo() {
   const tituloBarra = document.getElementById('tituloPauseBarra');
   const corpo = document.getElementById('corpoPause');
@@ -76,6 +89,10 @@ function renderPauseConteudo() {
         <span>⬜ Contorno nos objetos</span>
         <button class="btnMute ${window.contornoObjetos && contornoObjetos() ? 'ativo' : 'mutado'}" id="cfgContornoBtn">${window.contornoObjetos && contornoObjetos() ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
+      ${podeTelaCheia() ? `<div class="cfgLinha">
+        <span>⛶ Tela cheia</span>
+        <button class="btnMute ${emTelaCheia() ? 'ativo' : 'mutado'}" id="cfgTelaCheiaBtn">${emTelaCheia() ? 'LIGADA' : 'DESLIGADA'}</button>
+      </div>` : ''}
       ${window.ehAndarilho && ehAndarilho() ? `
       <div class="cfgLinha">
         <span>↔️ Inverter eixo X <small>(olhar pros lados)</small></span>
@@ -162,6 +179,9 @@ elPause.addEventListener('click', e => {
     efeitoCliqueMouse = !efeitoCliqueMouse;
     bip(efeitoCliqueMouse ? 720 : 400, 0.05, 0.09, 'sine');
     renderPauseConteudo();
+  } else if (b.id === 'cfgTelaCheiaBtn') {
+    alternaTelaCheia();
+    bip(emTelaCheia() ? 400 : 720, 0.05, 0.09, 'sine');
   } else if (b.id === 'cfgContornoBtn' && window.contornoObjetos) {
     const v = contornoObjetos(!contornoObjetos());
     bip(v ? 720 : 400, 0.05, 0.09, 'sine');
