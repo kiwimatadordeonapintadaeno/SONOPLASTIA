@@ -16,6 +16,8 @@
   const F = {
     neu: img(FOTOS_HOMEM.neu), josi: img(FOTOS_HOMEM.sara), luiz: img(FOTOS_HOMEM.pose2),
     mCorpo: img(FOTO_RECL.corpo), mBE: img(FOTO_RECL.bracoE), mBD: img(FOTO_RECL.bracoD), mMax: img(FOTO_RECL.maxilar),
+    eli: img(FOTOS_HOMEM.eli), ant: img(FOTOS_HOMEM.ant), fil: img(FOTOS_HOMEM.fil), val: img(FOTOS_HOMEM.val),
+    sim: img(FOTOS_HOMEM.sim), bia: img(FOTOS_HOMEM.bia), kid: img(FOTOS_HOMEM.kidf), maromba: img(FOTO_MAROMBA),
   };
   // cada personagem vira duas versões: acesa e no escuro (Safari não tem ctx.filter)
   function prepara(camadas, tom) {
@@ -32,11 +34,19 @@
   // ordem de desenho: de trás pra frente. alt = altura da foto inteira na tela; topo = onde fica o alto da foto
   let P = null;
   function monta() {
+    const c = (id, camadas, cx, topo, alt, luz, tom) => ({ id, s: prepara(camadas, tom), cx, topo, alt, luz });
     P = [
-      { id: 'luiz', s: prepara([F.luiz], 'rgba(10,2,8,.8)'), cx: 1035, topo: 200, alt: 470, luz: 0.3 },
-      { id: 'manoel', s: prepara([F.mCorpo, F.mBE, F.mBD, F.mMax]), cx: 1195, topo: 190, alt: 800, luz: 0.72 },
-      { id: 'josi', s: prepara([F.josi]), cx: 830, topo: 125, alt: 1180, luz: 0.86 },
-      { id: 'neuber', s: prepara([F.neu]), cx: 480, topo: 62, alt: 1360, luz: 1 },
+      // lá no fundo, no escuro
+      c('luiz', [F.luiz], 1010, 196, 400, 0.3, 'rgba(10,2,8,.8)'),
+      c('fil', [F.fil], 1300, 200, 600, 0.38), c('val', [F.val], 560, 202, 590, 0.36), c('eli', [F.eli], 352, 190, 640, 0.4),
+      // fileira do meio
+      c('ant', [F.ant], 655, 180, 860, 0.55), c('sim', [F.sim], 1415, 192, 830, 0.52), c('bia', [F.bia], 1505, 300, 690, 0.5),
+      c('maromba', [F.maromba], 150, 190, 740, 0.5),
+      // na frente
+      c('manoel', [F.mCorpo, F.mBE, F.mBD, F.mMax], 1195, 190, 800, 0.72),
+      c('josi', [F.josi], 830, 125, 1180, 0.86),
+      c('neuber', [F.neu], 480, 62, 1360, 1),
+      c('kid', [F.kid], 1440, 395, 830, 0.8),
     ];
   }
 
@@ -70,12 +80,21 @@
   }
 
   // ---------- desenho ----------
+  // destaque: de tempos em tempos a luz pisca em cima de um personagem e ele fica aceso
+  let dest = -1, destT = 0, proxDest = 2;
   let t0 = performance.now(), ultimo = t0, saindo = -1, raf = 0;
   function quadro(agora) {
     raf = requestAnimationFrame(quadro);
     const t = (agora - t0) / 1000, dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
     if (!P) { if (Object.values(F).every(i => i.complete && i.naturalWidth)) monta(); else return; }
     atualizaLuz(t, dt);
+    if (t > proxDest && saindo < 0) {
+      let n; do n = Math.floor(Math.random() * P.length); while (n === dest && P.length > 1);
+      dest = n; destT = t; proxDest = t + 3 + Math.random() * 1.5;
+    }
+    const dt2 = t - destT, durDest = 2;
+    // 0 a 0.45s: pisca-pisca; depois fica aceso; no fim apaga suave
+    const forcaDest = dest < 0 || dt2 > durDest ? 0 : dt2 < 0.45 ? (Math.floor(dt2 * 16) % 2 ? 1 : 0.15) : dt2 > durDest - 0.4 ? (durDest - dt2) / 0.4 : 1;
     const s = saindo >= 0 ? (agora - saindo) / 1000 : -1;
     let L = apagado > 0 ? 0.04 : luz;
     if (s >= 0) L = s < 0.12 ? 2.2 : s < 0.5 ? (Math.random() < 0.5 ? 0 : 0.9) : 0;   // estouro e pisca-pisca ao entrar
@@ -103,7 +122,11 @@
       let a = Math.max(0, Math.min(1, p.luz * L));
       if (p.id === 'luiz') a = apagado > 0 ? 0.55 : Math.max(0, Math.min(1, p.luz * L + (1 - Math.min(1, L)) * 0.45));   // quando a luz cai, ele aparece mais
       if (s >= 0.12 && s < 0.6 && p.id === 'luiz') a = 0.9;
-      if (a > 0) { x.globalAlpha = a; x.drawImage(p.s.aceso, -w / 2, -h, w, h); }
+      if (forcaDest > 0 && s < 0 && apagado <= 0) { if (i === dest) a = a + (1 - a) * forcaDest; else a *= 1 - 0.35 * Math.min(1, forcaDest); }
+      if (a > 0) { x.globalAlpha = Math.min(1, a); x.drawImage(p.s.aceso, -w / 2, -h, w, h); }
+      if (i === dest && forcaDest > 0.5 && s < 0 && apagado <= 0) {   // contorno de luz em volta de quem está em destaque
+        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.18 * forcaDest; x.drawImage(p.s.aceso, -w / 2, -h, w, h); x.globalCompositeOperation = 'source-over';
+      }
       x.restore();
     });
     // cone do holofote
