@@ -110,6 +110,7 @@
   let fechado = 0;             // 0 = aberta, 1 = fechada
   let ativo = false, tHomem = 0, subida = 0, caindo = 0, tBate = 0, tReabre = 0;
   let proxHomem = 30 + Math.random() * 25;
+  (window._agenda = window._agenda || {}).janela = m => { proxHomem = m; };
   window.homemNaJanela = false;
   registraImprevisto('janela', () => window.homemNaJanela);
 

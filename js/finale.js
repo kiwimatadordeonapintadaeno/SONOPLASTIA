@@ -144,7 +144,10 @@
   }
 
   // =================== ANTHONY, A CRIANÇA DA BAGUNÇA (noite 4+) ===================
-  let proxCrianca = 45;
+  let proxCrianca = 45, forcaBlec = false, forcaAnc = false;
+  (window._agenda = window._agenda || {}).blecaute = () => { tBlec = 0.3; forcaBlec = true; };
+  (window._agenda = window._agenda || {}).anciao = () => { tAnciao = 0.3; forcaAnc = true; };
+  (window._agenda = window._agenda || {}).crianca = m => { proxCrianca = m; };
   const criancaLiberada = () => liberado('crianca') || maldicao('criancas');
   function pedidoCrianca() {
     if (Math.random() < 0.5) {
@@ -167,7 +170,7 @@
     if (blecLiberado()) {
       if (piscando > 0) { piscando -= dt; if (piscando <= 0) apaga(); }
       else if (blec > 0) { blec -= dt; if (blec <= 0) { acende(); tBlec = proxBlecaute(); } }
-      else if (minuto > 15 && minuto < 147) { tBlec -= dt; if (tBlec <= 0 && !window.reclamando && !modoAta) comecaBlecaute(); }
+      else if ((minuto > 15 || (forcaBlec && minuto > 3)) && minuto < 147) { tBlec -= dt; if (tBlec <= 0 && !window.reclamando && !modoAta) { forcaBlec = false; comecaBlecaute(); } }
     }
     // ancião
     if (liberado('anciao')) {
@@ -175,7 +178,7 @@
         olhando -= dt;
         anc.querySelector('u').style.width = Math.max(0, olhando / DUR_OLHO * 100) + '%';
         if (olhando <= 0) { saiAnciao(); tAnciao = proxAnciao(); }
-      } else if (minuto > 25 && minuto < 146) { tAnciao -= dt; if (tAnciao <= 0 && !modoAta) chegaAnciao(); }
+      } else if ((minuto > 25 || (forcaAnc && minuto > 3)) && minuto < 146) { tAnciao -= dt; if (tAnciao <= 0 && !modoAta) { forcaAnc = false; chegaAnciao(); } }
     }
     // criança
     // agora o Anthony não entra na fila: vem correndo do banco e fuça na mesa de som (crianca.js)

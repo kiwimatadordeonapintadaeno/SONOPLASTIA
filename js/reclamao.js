@@ -67,6 +67,7 @@
   const primeiraVisita = () => nd() >= 7 ? 28 + Math.random() * 12 : 42 + Math.random() * 25;
   const intervaloVisita = () => (nd() >= 7 ? 26 + Math.random() * 12 : 45 + Math.random() * 30) * (window.maldicao && maldicao('manoel') ? 0.6 : 1);
   let proxVisita = primeiraVisita(), antiUsado = false;
+  (window._agenda = window._agenda || {}).reclamao = m => { proxVisita = m; };
   let voo = null;   // anti-Manoel: dados do voo dele girando pra longe
   window.reclamando = false;
   registraImprevisto('reclamao', () => window.reclamando);

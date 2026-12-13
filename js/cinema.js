@@ -214,7 +214,7 @@
       if (c.classList.contains('metricasGrid')) itens.push(...c.children); else itens.push(c);
     });
     const soToque = typeof modoJogo !== 'undefined' && modoJogo === 'normal' && !window.modoCoop && typeof window._vaiProMapa === 'function';
-    tela.querySelectorAll('.fimToqueMapa').forEach(e => e.remove());
+    tela.querySelectorAll('.fimToqueMapa').forEach(e => e.remove());   // (o botão do mapa da noite anterior)
     if (!soToque) { if (bLoja) itens.push(bLoja); itens.push($('btnDeNovo'), $('btnFimMenu')); }
     itens.forEach(e => e && e.classList.remove('cineVis'));
     caixa.scrollTop = 0;
@@ -250,13 +250,12 @@
         if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
       await esperaT(el.classList.contains('metrica') ? 260 : 420);
     }
-    // Modo Normal: sem botões; mostrou tudo, o próximo toque volta pro mapa
+    // Modo Normal: mostrou tudo, aparece o botão de ir pro mapa
     if (soToque && id === cineId) {
-      const dica = document.createElement('div'); dica.className = 'fimToqueMapa cineVis'; dica.textContent = 'TOQUE PARA CONTINUAR';
-      caixa.appendChild(dica);
-      await new Promise(ok => acorda.push(ok));
-      if (id !== cineId || estado !== 'fim') return;
-      window._vaiProMapa();
+      const bt = document.createElement('button'); bt.className = 'fimToqueMapa fimBtnMapa cineVis'; bt.innerHTML = '🗺️ Ir para o mapa';
+      bt.addEventListener('click', () => { if (estado !== 'fim' || bt.disabled) return; bt.disabled = true; window._vaiProMapa(); });
+      caixa.appendChild(bt);
+      try { bip(880, 0.06, 0.07, 'triangle'); } catch (e) {}
     }
   }
   window._fimToca = () => toca();

@@ -22,6 +22,7 @@
   janelaPC.appendChild(camada);
 
   let proxAnuncio = 9, abertos = [];
+  (window._agenda = window._agenda || {}).anuncios = s => { proxAnuncio = s; };
   const sorteiaAd = () => ANUNCIOS[Math.floor(Math.random() * ANUNCIOS.length)];
 
   function abreAnuncio(perto) {

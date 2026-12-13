@@ -28,7 +28,8 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
   const anel = tela.querySelector('.taAnel'), btn = tela.querySelector('.taBotao');
 
   let carga = 0, segurando = false, reiniciando = 0;
-  let proxTelaAzul = 38 + Math.random() * 45;
+  let proxTelaAzul = 38 + Math.random() * 45, forcaAzul = false;
+  (window._agenda = window._agenda || {}).telaAzul = m => { proxTelaAzul = m; forcaAzul = true; };
 
   function travou() {
     if (telaAzulAtiva || modoTutorial || modoAta) return;
@@ -66,7 +67,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
   atualizacoes.push(dt => {
     if (!telaAzulAtiva) {
       if (!modoTutorial && minuto >= proxTelaAzul && minuto < 146 && liberado('telaAzul') && podeImprevisto('telaAzul')) {
-        if (Math.random() < 0.7 * (1 - 0.12 * nivel('antivirus'))) travou(); else proxTelaAzul = minuto + 25 + Math.random() * 30;
+        if (forcaAzul || Math.random() < 0.7 * (1 - 0.12 * nivel('antivirus'))) { forcaAzul = false; travou(); } else proxTelaAzul = minuto + 25 + Math.random() * 30;
       }
       return;
     }

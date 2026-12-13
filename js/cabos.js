@@ -239,5 +239,6 @@ let embaixoDaMesa = false;
   const fimOrig = fim;
   fim = (...a) => { const r = fimOrig(...a); caboProblema = null; sobe(true); btn.classList.remove('visivel'); return r; };
 
+  (window._agenda = window._agenda || {}).cabo = m => { proxCabo = m; };
   window._cabos = { forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
 })();

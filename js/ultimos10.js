@@ -1,6 +1,6 @@
 // ================= ÚLTIMOS 15 MINUTOS (era 10) =================
 // 1) aviso grande: o jogo PARA e fica tudo preto e branco
-// 2) por trás do aviso some tudo: problemas, pessoas, pedidos
+// 2) NADA some: os problemas e as pessoas continuam onde estavam
 // 3) o aviso sai, a igreja fica vazia e em silêncio por um instante
 // 4) BUM grave com eco, e começa o caos (tudo mais rápido, relógio vermelho até o fim)
 (() => {
@@ -118,12 +118,8 @@
     avisou = true; t0 = performance.now();
     tx.className = 'entra'; document.body.classList.add('ult10Para');   // nada junto: só o aviso
     estado = 'ult10';   // tudo para (nenhuma atualização do jogo roda, nada aparece de novo)
-    // a câmera vira pra frente, reto, na posição do meio
-    try { if (window._cabos && embaixoDaMesa) _cabos.sobe(true); } catch (e) {}
-    try { fechaTelas(); } catch (e) {}
-    try { passos = 0; alvo = 0; window.camX = 0; window.camY = 1.35; window.camZ = 0; camera.rotation.x = -0.12; } catch (e) {}
+    // nada some e nada é resolvido: o jogo congela só pelo aviso e continua de onde parou, mais difícil
     try { explosaoSom(); bip(98, 0.7, 0.22, 'sawtooth'); setTimeout(() => bip(73, 0.9, 0.22, 'sawtooth'), 380); } catch (e) {}
-    depois(T_LIMPA, limpaTudo);
     depois(T_TEXTO, () => { tx.className = 'sai'; document.body.classList.remove('ult10Para'); });
     depois(T_TEXTO + 450, () => { if (tx.className === 'sai') tx.className = ''; });
     depois(T_BUM, () => { timers = []; solta(); impacto(); comecaCaos(); });

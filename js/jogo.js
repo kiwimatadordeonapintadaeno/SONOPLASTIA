@@ -256,7 +256,8 @@ function categoriaCheia(f) {
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
-  if (liberado('duplo') && !window.modoCoop && Math.random() < 0.35) {
+  if (liberado('duplo') && !window.modoCoop && (window._forcaDuplo || Math.random() < 0.35)) {
+    window._forcaDuplo = false;
     // pedido duplo: duas coisas de uma vez (o hino E o microfone)
     const h = sorteia(HINOS.filter(x => x.id !== 'h8' && x.id !== tocando));
     const ch = `${h.titulo} + MIC 2`;

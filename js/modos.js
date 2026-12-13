@@ -17,7 +17,7 @@
     ['Projetor', 'O projetor perde o sinal. Reinicie o HDMI.', []],
     ['Música sozinha', 'O computador dispara música sem ninguém pedir.', []],
     ['A ata', 'A Bia pede a leitura da ata no computador.', ['bia']],
-    ['Anúncios', 'A Irmã Josi dá os anúncios e o culto para.', ['josi']],
+    ['Propagandas', 'Propagandas pulam na tela do computador. Feche todas!', []],
     ['Fila impaciente', 'Quem espera na fila perde a paciência. E chegam visitas inesperadas.', []],
     ['Anthony', 'Uma criança corre até a mesa e bagunça tudo.', ['kid']],
     ['Tela azul', 'O computador trava. Segure o botão pra religar.', []],

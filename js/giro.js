@@ -55,7 +55,8 @@ function loop() {
   camera.position.set((window.camX || 0) + dx, (window.camY || 1.35) + dy, window.camZ || 0);
   camera.rotation.y = atual;
   camera.updateMatrixWorld();
-  if (estado === 'jogando') atualizacoes.forEach(f => { if (!modoAta || f.naAta) f(dt); });
+  // congelado (ex.: copiando o pendrive): nada anda, nem o relógio
+  if (estado === 'jogando' && !(window.jogoCongelado && window.jogoCongelado())) atualizacoes.forEach(f => { if (!modoAta || f.naAta) f(dt); });
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }

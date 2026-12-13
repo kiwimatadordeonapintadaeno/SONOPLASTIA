@@ -5,6 +5,8 @@
 // Enquanto você está copiando, o tempo dele não corre. É fácil de propósito.
 (function () {
   let proxPendrive = 30 + Math.random() * 30;
+  let forcado = false;   // a estreia do pendrive (noite 4) passa na frente da fila
+  (window._agenda = window._agenda || {}).pendrive = m => { proxPendrive = m; forcado = true; };
   const pd = { tarefa: null, pct: 0, jogo: 'dino', feito: false, naMao: false, plugado: false };
   const JOGOS = {
     dino: { nome: '🦖 Dinossauro', dica: 'Toque / espaço pra pular os cactos' },
@@ -17,6 +19,7 @@
   tela.className = 'tela'; tela.id = 'telaPendrive';
   tela.innerHTML = `<div class="pdCaixa">
     <div class="pdTopo"><b>💾 Pendrive do Pastor Neuber</b><span id="pdJogoNome"></span></div>
+    <div style="font-size:12px;opacity:.75;margin:-2px 0 6px">⏸ O culto fica parado enquanto você copia o pendrive</div>
     <div class="pdBarra"><i id="pdEnche"></i><span id="pdPct">0%</span></div>
     <div class="pdArq" id="pdArq">Copiando fotos_batismo_2026…</div>
     <canvas id="pdCanvas" width="600" height="300"></canvas>
@@ -29,6 +32,8 @@
   const ARQS = ['fotos_batismo_2026', 'louvor_domingo.mp4', 'escala_da_limpeza.pdf', 'pregacao_final.pptx', 'hinos_novos.zip', 'video_missoes.mp4'];
 
   const pendente = () => pd.tarefa && !pd.tarefa.feita && pd.tarefa.npc && pd.tarefa.npc.chegou && !pd.tarefa.npc.saindo && naVez(pd.tarefa.npc);
+  // com o pendrive aberto o jogo PARA (inclusive o relógio); só o minijogo roda
+  window.jogoCongelado = () => telaAberta === 'telaPendrive' && !pd.feito && !window.modoCoop;
   window._pendrive = { pd, pendente, abre: () => abre(), ganha: v => soma(v), pede: () => pede() };   // (pra testes)
 
   // ---------- pedido ----------
@@ -37,7 +42,8 @@
     const it = { p: 'pastorPd', tipo: 'pendrive', chave: 'PENDRIVE', curto: 'PENDRIVE', prazo: 16,
       texto: 'Pega esse PENDRIVE e copia no computador pra mim? Tem umas coisas pro culto.',
       ok: () => pd.pct >= 100, segura: () => telaAberta === 'telaPendrive' };
-    if (categoriaCheia(it)) return false;
+    if (!forcado && categoriaCheia(it)) return false;
+    forcado = false;
     pd.pct = 0; pd.feito = false; pd.naMao = false; pd.plugado = false;
     pd.jogo = ['dino', 'flappy', 'fruta'][Math.floor(Math.random() * 3)];
     criaTarefa(it);
@@ -347,7 +353,9 @@
   function passo(agora) {
     if (telaAberta !== 'telaPendrive') { rodando = false; return; }
     if (!pendente() && !pd.feito) { rodando = false; fechaTelas(); return; }
-    const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora;
+    const dt = Math.min(0.05, (agora - ultimo) / 1000);
+    if (window.jogoCongelado() && estado === 'jogando') try { tarefas.forEach(t => { if (t.criadaEm) t.criadaEm += agora - ultimo; }); } catch (e) {}   // o tempo parado não conta
+    ultimo = agora;
     if (!pd.feito && estado === 'jogando') { atualiza(dt); soma(dt * 1.5); }   // o download anda sozinho devagarinho também
     desenha();
     tela.querySelector('#pdEnche').style.width = pd.pct + '%';
@@ -360,6 +368,6 @@
   setInterval(() => { volta.classList.toggle('on', telaAberta === 'pc' && !!pendente() && pd.plugado && !pd.feito && !modoAta); }, 250);
 
   const zera = resetarEstadoPartida;
-  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); pd.tarefa = null; pd.pct = 0; pd.feito = false; tiraPendrive(false); voando.forEach(v => scene.remove(v.p)); voando.length = 0; maoPd.visible = false; J = null; proxPendrive = 30 + Math.random() * 30; if (telaAberta === 'telaPendrive') fechaTelas(); return r; };
+  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); pd.tarefa = null; pd.pct = 0; pd.feito = false; tiraPendrive(false); voando.forEach(v => scene.remove(v.p)); voando.length = 0; maoPd.visible = false; J = null; proxPendrive = 30 + Math.random() * 30; forcado = false; if (telaAberta === 'telaPendrive') fechaTelas(); return r; };
   (window.limpezas = window.limpezas || []).push(() => { if (telaAberta === 'telaPendrive') fechaTelas(); tiraPendrive(false); pd.tarefa = null; proxPendrive = DURACAO + 99; });
 })();

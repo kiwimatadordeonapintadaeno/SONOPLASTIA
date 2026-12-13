@@ -32,6 +32,7 @@
     mod = sorteia(MODS); pontos = feitas = bate = maxCombo = 0; emSurto = false;
     partes = { nPed: 0, velocidade: 0, surtos: 0, nSurtos: 0 };   // de onde veio cada ponto (aparece no fim da noite)
     // noite 7 (e depois): três surtos, é o caos
+    (window._agenda = window._agenda || {}).caos = m => { if (surtos.length) surtos[0] = m; };
     surtos = nd() >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
     mics.forEach((m,i) => m.gasto = base[i] * (mod === MODS[0] ? 2 : 1));
     pressa = mod === MODS[2] ? 1.4 : 1;
@@ -54,7 +55,7 @@
     $('fimRelatorio').insertAdjacentHTML('afterbegin', `<div class="notaGeral ptsBloco"><b>${soma} pontos</b><span>${inf ? (novo ? '🏆 Novo recorde!' : `Faltaram ${recorde - soma} pro recorde`) : ''}</span></div>`);
     $('btnDeNovo').textContent += ' (Enter)';
   };
-  addEventListener('keydown', e => { if (estado === 'fim' && (e.key === 'Enter' || e.key === 'r')) { e.preventDefault(); if (modoJogo === 'normal' && !window.modoCoop && window._fimToca) window._fimToca(); else $('btnDeNovo').click(); } });
+  addEventListener('keydown', e => { if (estado === 'fim' && (e.key === 'Enter' || e.key === 'r')) { e.preventDefault(); if (modoJogo === 'normal' && !window.modoCoop && window._fimToca) { const bm = document.querySelector('#fim .fimBtnMapa'); if (bm) bm.click(); else window._fimToca(); } else $('btnDeNovo').click(); } });
   atualizacoes.push(dt => {
     while (stats.tarefasConcluidas > feitas) {
       const seg = stats.temposResposta[feitas] != null ? stats.temposResposta[feitas] : 30;
