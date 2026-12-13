@@ -82,6 +82,7 @@
   // ---------- desenho ----------
   // destaque: de tempos em tempos a luz pisca em cima de um personagem e ele fica aceso
   let dest = -1, destT = 0, proxDest = 2;
+  let fica = 0, gritou = false;
   let t0 = performance.now(), ultimo = t0, saindo = -1, raf = 0;
   function quadro(agora) {
     raf = requestAnimationFrame(quadro);
@@ -97,7 +98,10 @@
     const forcaDest = dest < 0 || dt2 > durDest ? 0 : dt2 < 0.45 ? (Math.floor(dt2 * 16) % 2 ? 1 : 0.15) : dt2 > durDest - 0.4 ? (durDest - dt2) / 0.4 : 1;
     const s = saindo >= 0 ? (agora - saindo) / 1000 : -1;
     let L = apagado > 0 ? 0.04 : luz;
-    if (s >= 0) L = s < 0.12 ? 2.2 : s < 0.5 ? (Math.random() < 0.5 ? 0 : 0.9) : 0;   // estouro e pisca-pisca ao entrar
+    // ao tocar: estoura a luz, todo mundo cai, sobra um; ele espera e vem correndo pra câmera
+    const T_CAI = 0.12, T_ESPERA = 1.0, T_CORRE = 1.5, T_SUSTO = 1.85;
+    if (s >= 0) L = s < T_CAI ? 2.2 : 0.3;
+    if (s >= T_SUSTO && !gritou) { gritou = true; grito(); }
 
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.fillStyle = '#030206'; x.fillRect(0, 0, W, H);
@@ -108,24 +112,40 @@
     fundo.addColorStop(0, `rgba(70,40,48,${0.55 * Math.min(1, L)})`); fundo.addColorStop(0.55, `rgba(22,12,20,${0.7 * Math.min(1, L)})`); fundo.addColorStop(1, 'rgba(0,0,0,1)');
     x.fillStyle = fundo; x.fillRect(-400, -200, LW + 800, LH + 400);
     // personagens (respirando de leve)
-    P.forEach((p, i) => {
+    const ordem = P.map((p, i) => i); if (s >= 0) { ordem.splice(ordem.indexOf(fica), 1); ordem.push(fica); }
+    ordem.forEach(i => {
+      const p = P[i];
       const k = p.alt / p.s.h, w = p.s.w * k, h = p.alt;
       let cx = p.cx, topo = p.topo, rot = 0, kk = 1;
+      const rosto = p.id === 'luiz' ? 0.22 : p.id === 'manoel' ? 0.12 : p.id === 'maromba' ? 0.12 : 0.08;   // onde fica a cara (fração da altura)
+      let fy = topo + rosto * h;
       const resp = 1 + Math.sin(t * 1.6 + i * 1.7) * 0.004;
       if (p.id === 'luiz') {
         cx += Math.sin(t * 0.7) * 10; rot = Math.sin(t * 0.9) * 0.025 + (Math.sin(t * 0.33) > 0.96 ? 0.12 : 0);   // de vez em quando inclina a cabeça
-        if (s >= 0.12 && s < 0.6) kk = 1 + (s - 0.12) * 1.4;   // na saída ele chega mais perto
+      }
+      if (s >= T_CAI) {
+        if (i !== fica) {                                   // cai pra baixo da tela
+          const q = Math.max(0, s - T_CAI - p.atraso);
+          fy += 2600 * q * q; rot += p.giro * q * 2.2;
+          if (fy - rosto * h > LH + 50) return;
+        } else if (s >= T_CORRE) {                          // vem correndo pra câmera
+          const r = Math.min(1, (s - T_CORRE) / (T_SUSTO - T_CORRE)), e = r * r;
+          cx += (800 - cx) * e; fy += (430 - fy) * e + Math.abs(Math.sin(r * 18)) * -22 * (1 - r);
+          kk = 1 + e * (5200 / h); rot = Math.sin(r * 18) * 0.05;
+          if (s >= T_SUSTO) { cx += (Math.random() - 0.5) * 40; fy += (Math.random() - 0.5) * 40; }
+        } else if (s >= T_ESPERA) { rot = Math.sin(s * 40) * 0.015; }   // parado, tremendo de leve
       }
       x.save();
-      x.translate(cx, topo + h); x.rotate(rot); x.translate(0, (kk - 1) * 0.7 * h); x.scale(kk, kk * resp);
-      x.drawImage(p.s.escuro, -w / 2, -h, w, h);
+      x.translate(cx, fy); x.rotate(rot); x.scale(kk, kk * resp);
+      const dy = -rosto * h;
+      x.drawImage(p.s.escuro, -w / 2, dy, w, h);
       let a = Math.max(0, Math.min(1, p.luz * L));
       if (p.id === 'luiz') a = apagado > 0 ? 0.55 : Math.max(0, Math.min(1, p.luz * L + (1 - Math.min(1, L)) * 0.45));   // quando a luz cai, ele aparece mais
-      if (s >= 0.12 && s < 0.6 && p.id === 'luiz') a = 0.9;
+      if (s >= T_CAI && i === fica) a = 1;
       if (forcaDest > 0 && s < 0 && apagado <= 0) { if (i === dest) a = a + (1 - a) * forcaDest; else a *= 1 - 0.35 * Math.min(1, forcaDest); }
-      if (a > 0) { x.globalAlpha = Math.min(1, a); x.drawImage(p.s.aceso, -w / 2, -h, w, h); }
+      if (a > 0) { x.globalAlpha = Math.min(1, a); x.drawImage(p.s.aceso, -w / 2, dy, w, h); }
       if (i === dest && forcaDest > 0.5 && s < 0 && apagado <= 0) {   // contorno de luz em volta de quem está em destaque
-        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.18 * forcaDest; x.drawImage(p.s.aceso, -w / 2, -h, w, h); x.globalCompositeOperation = 'source-over';
+        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.18 * forcaDest; x.drawImage(p.s.aceso, -w / 2, dy, w, h); x.globalCompositeOperation = 'source-over';
       }
       x.restore();
     });
@@ -143,13 +163,16 @@
       x.restore();
     }
     // vinheta + chão escuro embaixo pro título
+    const semMoldura = s >= T_CORRE ? Math.min(1, (s - T_CORRE) / 0.25) : 0;   // quando ele corre, tira a vinheta e o título da frente
+    x.globalAlpha = 1 - semMoldura;
     const vin = x.createRadialGradient(800, 420, 300, 800, 450, 1050);
     vin.addColorStop(0, 'rgba(0,0,0,0)'); vin.addColorStop(1, 'rgba(0,0,0,.85)');
     x.fillStyle = vin; x.fillRect(-400, -200, LW + 800, LH + 400);
     const chao = x.createLinearGradient(0, 560, 0, LH);
     chao.addColorStop(0, 'rgba(0,0,0,0)'); chao.addColorStop(0.55, 'rgba(0,0,0,.82)'); chao.addColorStop(1, '#000');
     x.fillStyle = chao; x.fillRect(-400, 560, LW + 800, LH);
-    // título
+    // título (some quando todo mundo cai)
+    x.globalAlpha = s < 0 ? 1 : Math.max(0, 1 - s * 4);
     const tremeT = Math.random() < 0.04 ? (Math.random() - 0.5) * 8 : 0;
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
     x.font = '900 132px Impact, "Arial Black", "Haettenschweiler", sans-serif';
@@ -164,7 +187,8 @@
     // linha de TV passando
     const ly = ((t * 120) % (H + 200)) - 100;
     x.fillStyle = 'rgba(255,255,255,.035)'; x.fillRect(0, ly, W, 60 * (H / 900));
-    if (s >= 0.5) { x.fillStyle = `rgba(0,0,0,${Math.min(1, (s - 0.5) * 3)})`; x.fillRect(0, 0, W, H); }
+    if (s >= T_SUSTO && s < T_SUSTO + 0.1) { x.fillStyle = 'rgba(255,0,0,.25)'; x.fillRect(0, 0, W, H); }
+    if (s >= T_SUSTO + 0.45) { x.fillStyle = `rgba(0,0,0,${Math.min(1, (s - T_SUSTO - 0.45) * 5)})`; x.fillRect(0, 0, W, H); }
   }
   raf = requestAnimationFrame(quadro);
 
@@ -185,6 +209,24 @@
       o.connect(go); go.connect(master); o.start(t); o.stop(t + 0.85);
     } catch (e) {}
   }
+  // o grito do jumpscare
+  function grito() {
+    try {
+      const c = ctxAudio; if (!c) return; const t = c.currentTime, dur = 0.85;
+      const sai = c.createGain(); sai.gain.setValueAtTime(0.55, t); sai.gain.exponentialRampToValueAtTime(0.001, t + dur); sai.connect(master);
+      [420, 590, 760, 1130].forEach((f, k) => {
+        const o = c.createOscillator(), vib = c.createOscillator(), gv = c.createGain();
+        o.type = k % 2 ? 'square' : 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.linearRampToValueAtTime(f * 0.82, t + dur);
+        vib.frequency.value = 23 + k * 7; gv.gain.value = f * 0.06; vib.connect(gv); gv.connect(o.frequency);
+        const g = c.createGain(); g.gain.value = 0.16; o.connect(g); g.connect(sai);
+        o.start(t); vib.start(t); o.stop(t + dur); vib.stop(t + dur);
+      });
+      const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const n = c.createBufferSource(), gn = c.createGain(); n.buffer = buf; gn.gain.value = 0.5; n.connect(gn); gn.connect(sai); n.start(t);
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(300); } catch (e) {}
+  }
   function telaCheia() {
     try {
       const d = document.documentElement, req = d.requestFullscreen || d.webkitRequestFullscreen;
@@ -198,10 +240,13 @@
     if (e) { e.preventDefault(); e.stopPropagation(); }
     telaCheia();
     estouro();
+    if (!P) return;
+    fica = Math.floor(Math.random() * P.length);
+    P.forEach(p => { p.atraso = Math.random() * 0.25; p.giro = (Math.random() - 0.5) * 2; });
     saindo = performance.now();
     el.classList.add('saindo');
-    setTimeout(() => { el.classList.add('some'); }, 700);
-    setTimeout(() => { cancelAnimationFrame(raf); el.remove(); removeEventListener('keydown', tecla, true); }, 1150);
+    setTimeout(() => { el.classList.add('some'); }, 2450);
+    setTimeout(() => { cancelAnimationFrame(raf); el.remove(); removeEventListener('keydown', tecla, true); }, 2900);
   }
   const tecla = e => { if (e.key === 'F5' || e.key === 'F12' || e.ctrlKey || e.metaKey) return; entra(e); };
   el.addEventListener('pointerdown', entra);
