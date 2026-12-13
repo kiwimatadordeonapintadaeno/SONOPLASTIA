@@ -54,7 +54,7 @@
   }
 
   // =================== RETA FINAL (noite 7+, 22:15 às 22:30) ===================
-  window.retaFinal = () => noite >= 7 && !modoTutorial && !window.modoCoop && estado === 'jogando' && minuto >= 135;
+  window.retaFinal = () => liberado('retaFinal') && !modoTutorial && !window.modoCoop && estado === 'jogando' && minuto >= 135;
   let emReta = false, tBatida = 0;
   const podeOrig = podeImprevisto;
   podeImprevisto = function (nome) {
@@ -90,8 +90,8 @@
   let tBlec = 40, blec = 0, piscando = 0, lx = innerWidth / 2, ly = innerHeight / 2;
   const moveLanterna = (x, y) => { lx = x; ly = y; escuro.style.setProperty('--lx', x + 'px'); escuro.style.setProperty('--ly', y + 'px'); };
   // a lanterna fica sempre no meio da tela (as bordas é que ficam no escuro)
-  const blecLiberado = () => noite >= 5 || maldicao('luz');
-  const proxBlecaute = () => (38 + Math.random() * 30) / (noite >= 7 ? 1.5 : 1) / (maldicao('luz') ? 1.6 : 1) / (retaFinal() ? 2.2 : 1);
+  const blecLiberado = () => liberado('blecaute') || maldicao('luz');
+  const proxBlecaute = () => (38 + Math.random() * 30) / (nd() >= 7 ? 1.5 : 1) / (maldicao('luz') ? 1.6 : 1) / (retaFinal() ? 2.2 : 1);
   function comecaBlecaute() {
     piscando = 0.9;
     document.body.classList.add('piscaLuz');
@@ -99,7 +99,7 @@
   }
   function apaga() {
     document.body.classList.remove('piscaLuz');
-    blec = noite >= 7 ? 10 : 8;
+    blec = nd() >= 7 ? 10 : 8;
     moveLanterna(innerWidth / 2, innerHeight * 0.5);
     escuro.classList.add('on');
     try { bip(70, 0.35, 0.3, 'square'); bip(45, 0.5, 0.25, 'sawtooth'); } catch (e) {}
@@ -116,7 +116,7 @@
   document.body.appendChild(anc);
   let tAnciao = 60, olhando = 0;
   const DUR_OLHO = 7;
-  const proxAnciao = () => (45 + Math.random() * 30) / (noite >= 7 ? 1.4 : 1) / (retaFinal() ? 2 : 1);
+  const proxAnciao = () => (45 + Math.random() * 30) / (nd() >= 7 ? 1.4 : 1) / (retaFinal() ? 2 : 1);
   const temBagunca = () => {
     const l = [];
     if (microfonia) l.push('microfonia');
@@ -145,7 +145,7 @@
 
   // =================== ANTHONY, A CRIANÇA DA BAGUNÇA (noite 4+) ===================
   let proxCrianca = 45;
-  const criancaLiberada = () => noite >= 4 || maldicao('criancas');
+  const criancaLiberada = () => liberado('crianca') || maldicao('criancas');
   function pedidoCrianca() {
     if (Math.random() < 0.5) {
       const v = sorteia(VIDEOS), nome = v.titulo.slice(7);
@@ -170,7 +170,7 @@
       else if (minuto > 15 && minuto < 147) { tBlec -= dt; if (tBlec <= 0 && !window.reclamando && !modoAta) comecaBlecaute(); }
     }
     // ancião
-    if (noite >= 6) {
+    if (liberado('anciao')) {
       if (olhando > 0) {
         olhando -= dt;
         anc.querySelector('u').style.width = Math.max(0, olhando / DUR_OLHO * 100) + '%';
@@ -181,7 +181,7 @@
     // agora o Anthony não entra na fila: vem correndo do banco e fuça na mesa de som (crianca.js)
     if (criancaLiberada() && minuto >= proxCrianca && minuto < 140 && window._crianca && !_crianca.ativo() && !window.reclamando && !(typeof halterAtivo !== 'undefined' && halterAtivo)) {
       if (!_crianca.vem()) { proxCrianca = minuto + 3; return; }
-      proxCrianca = minuto + (noite >= 7 ? 18 + Math.random() * 12 : 26 + Math.random() * 14) / (maldicao('criancas') ? 1.5 : 1);
+      proxCrianca = minuto + (nd() >= 7 ? 18 + Math.random() * 12 : 26 + Math.random() * 14) / (maldicao('criancas') ? 1.5 : 1);
     }
   });
 

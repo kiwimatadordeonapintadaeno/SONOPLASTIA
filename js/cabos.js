@@ -52,12 +52,12 @@ let embaixoDaMesa = false;
   const LX = 90, RX = 510;
   const yDe = i => 50 + i * (240 / (n - 1));
   function sorteiaFios() {
-    n = noite >= 4 ? 5 : 4;
+    n = nd() >= 4 ? 5 : 4;
     const idx = [...Array(n).keys()];
     esq = [...idx].sort(() => Math.random() - 0.5);
     dir = [...idx].sort(() => Math.random() - 0.5);
     liga = esq.map(c => dir.indexOf(c));           // começa tudo certo...
-    const quebrados = [...Array(n).keys()].sort(() => Math.random() - 0.5).slice(0, noite <= 2 ? 2 : 3);
+    const quebrados = [...Array(n).keys()].sort(() => Math.random() - 0.5).slice(0, nd() <= 2 ? 2 : 3);
     // ...e estraga alguns: dois trocados de lugar (o amarelo ligado no azul, por ex.) e o resto solto
     if (quebrados.length >= 2 && Math.random() < 0.6) {
       const [a, b] = quebrados; [liga[a], liga[b]] = [liga[b], liga[a]];

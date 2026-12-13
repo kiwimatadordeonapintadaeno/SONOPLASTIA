@@ -64,8 +64,8 @@
   // ---------- estado ----------
   let pos = 0, tVoz = 0, ativo = false, fase = 'fora', t = 0, tFala = 0, idx = 0, txt = '', tLetra = 0, boca = 0;
   // noite 7: ele vem mais cedo e volta de novo (o Anti-Manoel só salva uma vez)
-  const primeiraVisita = () => noite >= 7 ? 28 + Math.random() * 12 : 42 + Math.random() * 25;
-  const intervaloVisita = () => (noite >= 7 ? 26 + Math.random() * 12 : 45 + Math.random() * 30) * (window.maldicao && maldicao('manoel') ? 0.6 : 1);
+  const primeiraVisita = () => nd() >= 7 ? 28 + Math.random() * 12 : 42 + Math.random() * 25;
+  const intervaloVisita = () => (nd() >= 7 ? 26 + Math.random() * 12 : 45 + Math.random() * 30) * (window.maldicao && maldicao('manoel') ? 0.6 : 1);
   let proxVisita = primeiraVisita(), antiUsado = false;
   let voo = null;   // anti-Manoel: dados do voo dele girando pra longe
   window.reclamando = false;
@@ -77,8 +77,8 @@
   const convidado = () => window.modoCoop && window.souConvidado;
   const preso = () => !(window.ehAndarilho && ehAndarilho());   // quem anda pela igreja não fica preso nele
   function chega(antiRede) {
-    anti = antiRede != null ? !!antiRede : temItem('antiManoel') && !(noite >= 7 && antiUsado);
-    if (anti && noite >= 7) antiUsado = true;
+    anti = antiRede != null ? !!antiRede : temItem('antiManoel') && !(nd() >= 7 && antiUsado);
+    if (anti && nd() >= 7) antiUsado = true;
     ativo = true; window.reclamando = true; fase = 'entrando'; t = 0; tFala = 0; idx = Math.floor(Math.random() * 3); txt = ''; tLetra = 0; pos = 0;
     if (preso()) { try { fechaTelas(); } catch (e) {} passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {} }
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;

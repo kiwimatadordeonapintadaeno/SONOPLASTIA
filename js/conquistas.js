@@ -16,7 +16,7 @@
     { id: 'primeira', logo: '🙏', cor: '#16a34a', nome: 'Amém!', desc: 'Vença sua primeira noite.' },
     { id: 'perfeito', logo: '😇', cor: '#0ea5e9', nome: 'Ninguém Reclamou', desc: 'Vença uma noite com 95% de paciência ou mais.' },
     { id: 'porUmFio', logo: '😰', cor: '#dc2626', nome: 'Por Um Fio', desc: 'Vença uma noite com menos de 10% de paciência.' },
-    { id: 'zerou', logo: '🏁', cor: '#9333ea', nome: 'Culto Completo', desc: 'Vença a noite 7 do Modo Normal.' },
+    { id: 'zerou', logo: '🏁', cor: '#9333ea', nome: 'Culto Completo', desc: 'Vença a noite 20 do Modo Normal.' },
     { id: 'sobrevivente', logo: '♾️', cor: '#7c3aed', nome: 'Sobrevivente', desc: 'Vença a noite 7 do Modo Infinito.' },
     { id: 'noite10', logo: '🌙', cor: '#4338ca', nome: 'Vigília Sem Fim', desc: 'Chegue na noite 10 do Modo Infinito.' },
     { id: 'seq5', logo: '🔥', cor: '#ea580c', nome: 'Em Chamas', desc: 'Faça uma sequência de 5 vitórias no Infinito.' },
@@ -127,7 +127,7 @@
       conquista('primeira');
       if (pac >= 95) conquista('perfeito');
       if (pac < 10) conquista('porUmFio');
-      if (jogada >= 7 && !coop) conquista(modo === 'normal' ? 'zerou' : 'sobrevivente');
+      if (!coop && (modo === 'normal' ? jogada >= NOITES_NORMAL : jogada >= 7)) conquista(modo === 'normal' ? 'zerou' : 'sobrevivente');
     }
     return r;
   };

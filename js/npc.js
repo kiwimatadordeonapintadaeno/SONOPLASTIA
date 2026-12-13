@@ -8,8 +8,8 @@ function naVez(n) { return !!n && (!!n.pulpito || n.vaga === vagas[0]); }
 // quantos podem estar na fila ao mesmo tempo (cresce com as noites)
 const maxPessoasNaCabine = () => {
   if (typeof noite === 'undefined' || modoTutorial) return vagas.length;
-  if (noite <= 1) return typeof minuto !== 'undefined' && minuto >= 110 ? 2 : 1;   // só no finalzinho vêm dois
-  return noite <= 4 ? 2 : 3;
+  if (noite <= (ehNormal() ? 2 : 1)) return typeof minuto !== 'undefined' && minuto >= 110 ? 2 : 1;   // só no finalzinho vêm dois
+  return nd() <= 4 ? 2 : 3;
 };
 // ---- bancos: de onde cada um sai e pra onde volta ----
 const XS_BANCO = [-4.25, -3.55, -2.85, -2.15, -1.45, 1.45, 2.15, 2.85, 3.55, 4.25];

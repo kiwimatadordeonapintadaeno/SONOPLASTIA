@@ -23,7 +23,7 @@ scene.add(luz);
 //  • 'normal': 7 noites; perdeu, tenta de novo a mesma noite e as melhorias ficam (chaves sono_n_*)
 let modoJogo = 'infinito';
 const K = k => (modoJogo === 'normal' ? 'sono_n_' : 'sono_') + k;
-const NOITES_NORMAL = 7;
+const NOITES_NORMAL = 20;
 let moedas = 0, compras = {}, equipados = [], noiteMax = 1, sequencia = 0, recordeSequencia = 0;
 function carregaModo(m) {
   if (m) modoJogo = m;

@@ -5,7 +5,16 @@ const DURACAO = 150;       // até 22:30 (150 min)
 // as primeiras noites são mais curtas: o relógio anda mais rápido (noite 1 = metade do que era antes)
 // e cada noite fica um pouco mais longa (normal na noite 8, e ainda cresce um tiquinho depois)
 // infinito: a noite 1 dura 2/3 da noite 1 normal (~94s) e cada noite seguinte ganha 15 segundos (até 10 min)
+// MODO NORMAL (20 noites): a noite 1 dura 40 s + a parte final, e cada noite ganha 5 s
+const ehNormal = () => typeof modoJogo !== 'undefined' && modoJogo === 'normal' && !window.modoCoop && !modoTutorial;
+const SEG_FINAL_NORMAL = 30;   // os últimos 15 minutos do relógio duram ~30 s de verdade
+// dificuldade "equivalente": as 20 noites do normal se esticam na mesma escala de 1 a 7 de antes (bem mais gradual)
+const nd = () => ehNormal() ? 1 + (noite - 1) * 6 / (NOITES_NORMAL - 1) : noite;
 const fatorNoite = () => {
+  if (ehNormal()) {
+    if (typeof minuto !== 'undefined' && minuto >= DURACAO - MIN_FINAIS) return SEG_FINAL_NORMAL / (MIN_FINAIS * SEG_POR_MIN * 2.5);
+    return (40 + (noite - 1) * 5) / ((DURACAO - MIN_FINAIS) * SEG_POR_MIN);
+  }
   if (typeof modoJogo !== 'undefined' && modoJogo === 'infinito' && !window.modoCoop && !modoTutorial)
     return Math.min(600, DURACAO * SEG_POR_MIN * 0.375 * (2 / 3) + (noite - 1) * 15) / (DURACAO * SEG_POR_MIN);
   return Math.min(1.2, 0.375 + (noite - 1) * 0.09);
@@ -24,6 +33,13 @@ const DESBLOQUEIO = {
   telaAzul: 6,
   pendrive: 2,
   caos: 7,
+  impaciente: 4, crianca: 4, duplo: 5, blecaute: 5, anciao: 6, retaFinal: 7,
+};
+// MODO NORMAL: em que noite (de 20) cada coisa aparece. Uma novidade por noite.
+const DESBLOQUEIO_NORMAL = {
+  microfonia: 2, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
+  disparo: 11, ata: 12, anuncios: 13, impaciente: 14, npcRaro: 14, crianca: 15, telaAzul: 16, blecaute: 17,
+  anciao: 18, duplo: 19, caos: 20, retaFinal: 20,
 };
 // tabela de ritmo por noite (índice = noite, da 8 em diante fica igual à 7)
 const RITMO_NOITE = {
@@ -41,13 +57,18 @@ const MIN_FINAIS = 15;
 const ULTIMOS10 = { ritmo: v => v * 1.4, maxImp: v => v + 1, folga: v => v * 0.3, cdImp: v => v * 0.5, extra: v => v * 0.4, gap: v => v * 0.35, porTipo: v => v + 1 };
 // só começa a esquentar depois que o aviso "ÚLTIMOS 15 MINUTOS!" sai da tela (window._ult10On)
 const ultimosDez = () => !modoTutorial && !!window._ult10On && typeof minuto !== 'undefined' && estado === 'jogando' && minuto >= DURACAO - MIN_FINAIS;
-const rn = k => { const v = RITMO_NOITE[k][Math.max(1, Math.min(7, noite))]; return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
+const rn = k => {
+  const tab = RITMO_NOITE[k], d = Math.max(1, Math.min(7, nd())), a = Math.floor(d), b = Math.min(7, a + 1), f = d - a;
+  let v = tab[a] + (tab[b] - tab[a]) * f;
+  if (k === 'maxImp' || k === 'porTipo') v = Math.floor(v + 0.15);
+  return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
-const noite1Calma = () => noite <= 1 && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
+const noite1Calma = () => noite <= (ehNormal() ? 2 : 1) && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
 const COOP_DESLIGADO = ['pendrive', 'ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
 const liberado = k => {
   if (window.modoCoop && COOP_DESLIGADO.includes(k)) return false;
+  if (ehNormal()) return noite >= (DESBLOQUEIO_NORMAL[k] || 1);
   const d = DESBLOQUEIO[k] || 1, n = Array.isArray(d) ? d[0] : d, m = Array.isArray(d) ? d[1] : 0;
   if (noite > n) return true;
   return noite === n && (typeof minuto === 'undefined' || minuto >= m);
@@ -84,7 +105,7 @@ function apresenta(chave, texto) {
 }
 // nas primeiras noites o culto é mais enxuto: alguns itens do programa ficam de fora
 const PULA_PROGRAMA = { 1: [44, 68, 70, 106, 116, 126, 135], 2: [68, 70, 126], 3: [70] };
-const puladoNaNoite = it => (PULA_PROGRAMA[noite] || []).includes(it.base != null ? it.base : it.min);
+const puladoNaNoite = it => (PULA_PROGRAMA[ehNormal() ? (noite <= 2 ? 1 : noite <= 6 ? 2 : noite <= 9 ? 3 : 0) : noite] || []).includes(it.base != null ? it.base : it.min);
 
 let estado = 'inicio';     // 'inicio' | 'contagem' | 'jogando' | 'pausado' | 'fim'
 let minuto = 0, paciencia = 100, combo = 0;
@@ -235,7 +256,7 @@ function categoriaCheia(f) {
 }
 function pedidoExtra() {
   const v = sorteia(VIDEOS), s = sorteia([['leitura','LEITURA BÍBLICA'],['oracao','ORAÇÃO'],['avisos','AVISOS']]);
-  if (noite >= 5 && !window.modoCoop && Math.random() < 0.35) {
+  if (liberado('duplo') && !window.modoCoop && Math.random() < 0.35) {
     // pedido duplo: duas coisas de uma vez (o hino E o microfone)
     const h = sorteia(HINOS.filter(x => x.id !== 'h8' && x.id !== tocando));
     const ch = `${h.titulo} + MIC 2`;
@@ -813,10 +834,10 @@ atualizacoes.push(dt => {
     // noite 4+: quem espera na fila também vai perdendo a paciência
     // (só quem está logo atrás do primeiro, e não conta enquanto você está preso em outra coisa)
     const preso = window.reclamando || modoAta || pausaOracaoAtiva || (typeof halterAtivo !== 'undefined' && halterAtivo) || (vagas[0].npc && vagas[0].npc.tarefa && vagas[0].npc.tarefa.falso);
-    if (t.npc.chegou && t.npc.vaga === vagas[1] && noite >= 4 && !modoTutorial && !window.modoCoop && !preso) {
+    if (t.npc.chegou && t.npc.vaga === vagas[1] && liberado('impaciente') && !modoTutorial && !window.modoCoop && !preso) {
       t.espera = (t.espera || 0) + dt;
       if (t.espera > 25) {
-        perde((noite >= 7 ? 0.25 : 0.15) * dt);
+        perde((nd() >= 7 ? 0.25 : 0.15) * dt);
         if (tempoReal - (window._avisoFila || -99) > 25) { window._avisoFila = tempoReal; aviso('😤 A fila tá ficando impaciente! Atenda logo o da frente.', true); }
       }
     }

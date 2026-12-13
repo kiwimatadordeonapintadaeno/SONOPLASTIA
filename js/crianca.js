@@ -14,7 +14,7 @@
   const volta = s => [[s * MEIO, FRENTE], [s * LADO, FRENTE], [s * LADO, FUNDO], [s * MEIO, FUNDO]];
   function rota(x, z) {
     let s = Math.sign(x), r = [[s * MEIO, z]];
-    const n = (noite >= 7 ? 2 : 1) + Math.floor(Math.random() * 2);
+    const n = (nd() >= 7 ? 2 : 1) + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) {
       if (i > 0 && Math.random() < 0.5) { s = -s; r.push([s * MEIO, FUNDO]); }
       r.push(...volta(s));
@@ -201,7 +201,7 @@
       g.position.y = Math.abs(Math.sin(k.t * 14)) * 0.03;
       animaFuca(k.fuca, k.t);
       if (Math.random() < dt * 6) try { bip(600 + Math.random() * 900, 0.03, 0.04, 'square'); } catch (e) {}
-      if (k.t >= T_FUCA * (noite >= 7 ? 0.85 : 1)) { sabota(); foge(false); }
+      if (k.t >= T_FUCA * (nd() >= 7 ? 0.85 : 1)) { sabota(); foge(false); }
     }
   });
 

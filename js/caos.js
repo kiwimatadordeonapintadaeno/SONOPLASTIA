@@ -32,7 +32,7 @@
     mod = sorteia(MODS); pontos = feitas = bate = maxCombo = 0; emSurto = false;
     partes = { nPed: 0, velocidade: 0, surtos: 0, nSurtos: 0 };   // de onde veio cada ponto (aparece no fim da noite)
     // noite 7 (e depois): três surtos, é o caos
-    surtos = noite >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
+    surtos = nd() >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
     mics.forEach((m,i) => m.gasto = base[i] * (mod === MODS[0] ? 2 : 1));
     pressa = mod === MODS[2] ? 1.4 : 1;
     document.body.classList.remove('surto');
