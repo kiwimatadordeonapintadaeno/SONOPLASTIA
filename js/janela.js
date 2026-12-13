@@ -75,7 +75,8 @@
     { foto: 'pose2', alt: 1.24, esp: true, incl: 0.05 },
     { foto: 'pose2', alt: 1.2, esp: false, incl: -0.06 },
   ];
-  const texs = { pose1: texFoto(FOTOS_HOMEM.pose1), pose2: texFoto(FOTOS_HOMEM.pose2) };
+  const texs = { pose1: texFoto(FOTOS_HOMEM.pose1), pose2: texFoto(FOTOS_HOMEM.pose2), pose1roxo: texFoto(FOTOS_HOMEM.pose1roxo), pose2roxo: texFoto(FOTOS_HOMEM.pose2roxo) };
+  let roxo = false, fatorLuiz = 1, travado = false;   // depois de apanhar do Luiz Felipe: olho roxo e aparece metade das vezes
   const PROP = PROP_HOMEM;
   const matHomem = new THREE.MeshBasicMaterial({ map: texs.pose1, transparent: true, alphaTest: 0.5, color: 0xd4d8d4 });
   const foto = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), matHomem);
@@ -83,7 +84,7 @@
   let poseAtual = null, tPose = 0, pulo = 0;
   function poeNaPose(p) {
     poseAtual = p;
-    matHomem.map = texs[p.foto]; matHomem.needsUpdate = true;
+    matHomem.map = texs[p.foto + (roxo ? 'roxo' : '')]; matHomem.needsUpdate = true;
     foto.scale.set(p.alt * PROP[p.foto] * (p.esp ? -1 : 1), p.alt, 1);
     foto.position.y = p.alt / 2;
     mola.position.y = BASE[p.foto];
@@ -126,7 +127,7 @@
   function fechaNaCara() {
     window.conquista && window.conquista('janelaFecha');
     ativo = false; homemNaJanela = false; caindo = 0.001; fechado = 1; tReabre = 22 + Math.random() * 10;
-    proxHomem = minuto + (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1);
+    proxHomem = minuto + (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1) * fatorLuiz;
     explosaoSom(); shakeCamera(0.4);
     stats.problemasResolvidos++; combo++; ganha(3);
     disparaPopup(combo >= 2 ? `JANELA FECHADA! ×${combo}` : 'JANELA FECHADA NA CARA DELE!');
@@ -219,6 +220,14 @@
     puxa: f => { fechado = Math.max(fechado, f); desenhaJanela(); if (fechado >= 1 && ativo) fechaNaCara(); },
     fechado: () => fechado,
     // Totem: tira o homem da janela e dá um respiro antes dele voltar
+    // Luiz Felipe (ajudante): trava o homem enquanto apanha, e depois ele some de olho roxo
+    trava: v => { travado = !!v; },
+    apanhou: () => {
+      roxo = true; fatorLuiz = 2; travado = false; susto.classList.remove('ativo');
+      ativo = false; homemNaJanela = false; caindo = 0; homem.visible = false; corpo.position.y = 0;
+      proxHomem = minuto + (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1) * fatorLuiz;
+    },
+    ativo: () => ativo, jan, homem, roxo: () => roxo,
     some: (minDepois = 18) => { ativo = false; homemNaJanela = false; caindo = 0; homem.visible = false; corpo.position.y = 0; susto.classList.remove('ativo'); proxHomem = minuto + minDepois * (window.maldicao && maldicao('luiz') ? 0.5 : 1); },
   };
 
@@ -227,6 +236,7 @@
     zera();
     susto.classList.remove('ativo');
     fechado = 0; ativo = false; homemNaJanela = false; caindo = 0; tReabre = 0;
+    roxo = false; fatorLuiz = 1; travado = false;
     homem.visible = false; proxHomem = (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1);
     desenhaJanela();
   };
@@ -243,6 +253,7 @@
       if (caindo > 0.8) { homem.visible = false; caindo = 0; corpo.position.y = 0; }
     }
     if (!ativo) return;
+    if (travado) return;   // apanhando do Luiz Felipe: não faz mais nada
     tHomem += dt;
     subida = Math.min(1, subida + dt / 1.4);
     corpo.position.y = -0.95 * (1 - subida) * (1 - subida);

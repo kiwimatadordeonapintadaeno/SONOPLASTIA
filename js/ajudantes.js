@@ -1,0 +1,333 @@
+// ================= AJUDANTES =================
+// Comprados na loja ficam na conta pra sempre (nem perder no modo infinito tira).
+// Você leva 1 por noite: ele vira uma bolinha no canto da tela. Tocou, assobio, ele entra e faz a habilidade.
+// Por enquanto é tudo grátis, mas pra adquirir precisa da senha (só pra testes).
+(function () {
+  const LS = 'sono_ajudantes';
+  const AJUDANTES = [
+    { id: 'lucas', nome: 'Lucas', ic: '💪', cor: '#f97316', cd: 45, pronto: true,
+      desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
+    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', cor: '#ef4444', cd: 30, pronto: true,
+      desc: 'Chame quando o Luiz Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luiz Augusto volta de olho roxo e aparece metade das vezes na noite.' },
+    { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
+    { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
+    { id: 'nycoly', nome: 'Nycoly', ic: '🙋‍♀️', cor: '#ec4899', desc: 'Habilidade em breve.' },
+  ];
+  let salvo = { tem: [], eq: null };
+  try { salvo = Object.assign(salvo, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+  const grava = () => { try { localStorage.setItem(LS, JSON.stringify(salvo)); } catch (e) {} };
+  const tem = id => salvo.tem.includes(id);
+  const def = id => AJUDANTES.find(a => a.id === id);
+  // senha de testes (guardada só como hash)
+  const hash = s => { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
+  const SENHA = '4rm3s9';
+
+  // ---------- LOJA: seção de ajudantes ----------
+  const tela = document.getElementById('loja');
+  const sec = document.createElement('div'); sec.id = 'ajudLoja';
+  const grade = document.getElementById('lojaGrade');
+  if (grade) grade.parentNode.insertBefore(sec, grade);
+  function desenhaLoja() {
+    sec.innerHTML = `<div class="ajTit">👥 AJUDANTES <small>compre quantos quiser · leve 1 por noite · são seus pra sempre</small></div>
+      <div class="ajGrade">${AJUDANTES.map(a => {
+        const t = tem(a.id), eq = salvo.eq === a.id;
+        const bt = !a.pronto ? '<button disabled>EM BREVE</button>'
+          : !t ? `<button data-ajcompra="${a.id}">GRÁTIS 🔒</button>`
+          : eq ? `<button data-ajeq="${a.id}" class="ajEq">✔ EQUIPADO</button>` : `<button data-ajeq="${a.id}">EQUIPAR</button>`;
+        return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}">
+          <div class="ajCara" style="--c:${a.cor}">${a.ic}</div>
+          <div class="ajInfo"><b>${a.nome}</b>${a.cd ? `<em>⏱ ${a.cd}s</em>` : ''}<span>${a.desc}</span></div>${bt}</div>`;
+      }).join('')}</div>`;
+  }
+  if (tela) {
+    const abre = window.abreLoja;
+    window.abreLoja = function () { const r = abre.apply(this, arguments); desenhaLoja(); return r; };
+    tela.addEventListener('click', e => {
+      const c = e.target.closest('[data-ajcompra]'), q = e.target.closest('[data-ajeq]');
+      if (c) { pedeSenha(c.dataset.ajcompra); return; }
+      if (q) {
+        const id = q.dataset.ajeq;
+        salvo.eq = salvo.eq === id ? null : id; grava(); desenhaLoja();
+        try { bip(salvo.eq ? 880 : 440, 0.06, 0.09, 'triangle'); } catch (er) {}
+      }
+    });
+  }
+  // janelinha da senha
+  const caixaSenha = document.createElement('div'); caixaSenha.id = 'ajSenha';
+  caixaSenha.innerHTML = `<div class="ajsBox"><b>🔒 Senha pra adquirir</b><small id="ajsQuem"></small>
+    <input id="ajsInput" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="••••••">
+    <div class="ajsErro" id="ajsErro"></div>
+    <div class="ajsBotoes"><button id="ajsOk">Adquirir</button><button id="ajsCancela">Cancelar</button></div></div>`;
+  document.body.appendChild(caixaSenha);
+  let compraDe = null;
+  function pedeSenha(id) {
+    compraDe = id;
+    document.getElementById('ajsQuem').textContent = def(id).nome;
+    document.getElementById('ajsErro').textContent = '';
+    const inp = document.getElementById('ajsInput'); inp.value = '';
+    caixaSenha.className = 'on'; setTimeout(() => inp.focus(), 50);
+  }
+  function confirma() {
+    const inp = document.getElementById('ajsInput');
+    if (hash(inp.value.trim()) !== SENHA) {
+      document.getElementById('ajsErro').textContent = 'Senha errada.';
+      try { erroSom(); } catch (e) {}
+      inp.value = ''; return;
+    }
+    if (!tem(compraDe)) salvo.tem.push(compraDe);
+    if (!salvo.eq) salvo.eq = compraDe;
+    grava(); caixaSenha.className = ''; desenhaLoja();
+    try { okSom(); [880, 1175, 1480].forEach((f, k) => setTimeout(() => bip(f, 0.07, 0.1, 'triangle'), k * 90)); } catch (e) {}
+  }
+  document.getElementById('ajsOk').onclick = confirma;
+  document.getElementById('ajsCancela').onclick = () => { caixaSenha.className = ''; };
+  document.getElementById('ajsInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); confirma(); } if (e.key === 'Escape') caixaSenha.className = ''; });
+
+  // ---------- NO JOGO: a bolinha ----------
+  const bola = document.createElement('button'); bola.id = 'ajBola';
+  bola.innerHTML = '<span class="ajbCara"></span><i class="ajbAnel"></i><b class="ajbTempo"></b><small class="ajbNome"></small>';
+  document.body.appendChild(bola);
+  let espera = 0, emCena = null;     // cooldown que falta; o ajudante que está agindo
+  const atual = () => (salvo.eq && tem(salvo.eq) && def(salvo.eq).pronto) ? def(salvo.eq) : null;
+  const ativo = () => atual() && !modoTutorial && !window.modoCoop;
+  function assobio() {
+    try {
+      const c = ctxAudio, t = c.currentTime;
+      [[0, 1400, 2300, 0.16], [0.24, 1300, 2600, 0.3]].forEach(([d, f1, f2, dur]) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(f1, t + d); o.frequency.exponentialRampToValueAtTime(f2, t + d + dur * 0.7);
+        if (d) o.frequency.exponentialRampToValueAtTime(f1 * 0.9, t + d + dur);
+        g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.13, t + d + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d + dur);
+        o.connect(g); g.connect(master); o.start(t + d); o.stop(t + d + dur + 0.02);
+      });
+    } catch (e) {}
+  }
+  function podeAgora(a) {
+    if (a.id === 'lucas') {
+      const n = alvoLucas();
+      if (!n) return 'Só dá pra chamar o Lucas quando tiver alguém te pedindo algo na mesa.';
+      if (n === 'protegido') return 'O Lucas não mexe com esse aí 😅';
+      return null;
+    }
+    if (a.id === 'luizf') {
+      const J = window._janelaRede;
+      if (!J || !J.ativo()) return 'Só dá pra chamar o Luiz Felipe quando o Luiz Augusto estiver na janela.';
+      return null;
+    }
+    return 'Esse ajudante ainda não tem habilidade.';
+  }
+  bola.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    const a = atual();
+    if (!a || estado !== 'jogando') return;
+    if (emCena) return;
+    if (espera > 0) { aviso(`⏱ ${a.nome} ainda tá descansando: ${Math.ceil(espera)}s`); try { bip(300, 0.06, 0.06, 'square'); } catch (er) {} return; }
+    const motivo = podeAgora(a);
+    if (motivo) { aviso(motivo); try { erroSom(); } catch (er) {} bola.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
+    assobio();
+    espera = a.cd;
+    bola.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
+    if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF();
+  });
+  function desenhaBola() {
+    const a = ativo() ? atual() : null;
+    const mostra = a && ['jogando', 'pausado', 'ult10'].includes(estado);
+    bola.className = mostra ? 'on' + (espera > 0 || emCena ? ' espera' : '') + (mostra && !emCena && espera <= 0 && !podeAgora(a) ? ' pronto' : '') : '';
+    if (!a) return;
+    const cara = bola.querySelector('.ajbCara');
+    if (cara.textContent !== a.ic) { cara.textContent = a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
+    const fr = espera > 0 ? espera / a.cd : 0;
+    bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
+    bola.querySelector('.ajbTempo').textContent = espera > 0 ? Math.ceil(espera) : '';
+  }
+  setInterval(desenhaBola, 150);
+  atualizacoes.push(dt => {
+    if (espera > 0) espera = Math.max(0, espera - dt);
+    if (emCena) emCena.passo(dt);
+  });
+
+  // ---------- bonecos: braços com pivô no ombro (pra levantar, socar, fazer joinha) ----------
+  function boneco(p) {
+    const g = modeloPessoa(p);
+    g.children.filter(c => Math.abs(Math.abs(c.position.x) - 0.27) < 0.01).forEach(c => { c.visible = false; });
+    const camisa = mat(p.camisa), pele = mat(p.pele);
+    const bracos = [-1, 1].map(l => {
+      const b = new THREE.Group(); b.position.set(l * 0.27, 1.37, 0); g.add(b);
+      box(0.1, 0.55, 0.12, camisa, 0, -0.27, 0, b);
+      const mao = box(0.08, 0.1, 0.1, pele, 0, -0.6, 0, b);
+      b.userData.mao = mao;
+      return b;
+    });
+    g.userData.bracos = bracos;   // [esquerdo, direito]
+    return g;
+  }
+  const andaPara = (g, x, z, vel, dt) => {
+    const dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz), p = vel * dt;
+    if (d <= p) { g.position.x = x; g.position.z = z; return true; }
+    g.position.x += dx / d * p; g.position.z += dz / d * p; g.rotation.y = Math.atan2(dx, dz);
+    return false;
+  };
+  const passinho = (g, t) => { g.position.y = Math.abs(Math.sin(t * 12)) * 0.06; g.userData.bracos.forEach((b, i) => { b.rotation.x = Math.sin(t * 12 + i * Math.PI) * 0.6; }); };
+
+  // ---------- LUCAS: agarra quem está na mesa e arremessa longe ----------
+  function alvoLucas() {
+    const n = vagas[0] && vagas[0].npc;
+    if (!n || !n.chegou || n.saindo || n.tSair > 0 || !n.tarefa || n.tarefa.feita) return null;
+    const t = n.tarefa;
+    if (['ata', 'recados', 'pendrive', 'caneta', 'pregacao'].includes(t.tipo) || n === pedidoCanetaNPC || n.pulpito) return 'protegido';
+    return n;
+  }
+  function chamaLucas() {
+    const n = alvoLucas(); if (!n || n === 'protegido') return;
+    const g = boneco({ camisa: 0xea580c, pele: 0xc68a5e, cabelo: 0x1f1309 });
+    const alvoX = n.grupo.position.x, alvoZ = n.grupo.position.z;
+    g.position.set(2.6, 0, -2.25); scene.add(g);
+    aviso('💪 Lucas tá chegando!', false, true);
+    let fase = 'vem', t = 0, voo = null;
+    const ini = { x: 0, y: 0, z: 0 };
+    emCena = { passo(dt) {
+      t += dt;
+      if (fase === 'vem') {
+        passinho(g, t);
+        if (andaPara(g, alvoX + 0.5, alvoZ, 4.2, dt)) { fase = 'pega'; t = 0; g.position.y = 0; g.rotation.y = -Math.PI / 2; agarra(); }
+        return;
+      }
+      if (fase === 'pega') {          // levanta com os dois braços
+        const k = Math.min(1, t / 0.55);
+        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * 0.95 * k; b.rotation.z = 0; });
+        // a pessoa vai deitando e sobe atravessada em cima das mãos dele (que nem levantar um tronco)
+        n.grupo.position.set(alvoX + (0.5 - 0.85 - alvoX + alvoX) * k, k * 2.0, alvoZ + 0.08 * k);
+        n.grupo.rotation.z = -k * Math.PI / 2;
+        n.grupo.position.y += Math.sin(t * 30) * 0.03 * k;   // esperneando
+        if (t > 0.9) { fase = 'gira'; t = 0; try { bip(140, 0.18, 0.18, 'sawtooth'); } catch (e) {} }
+        return;
+      }
+      if (fase === 'gira') {          // vira pra igreja e pega impulso
+        const k = Math.min(1, t / 0.35);
+        g.rotation.y = -Math.PI / 2 - Math.PI / 2 * k;      // vira de costas pra mesa, de frente pra igreja
+        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * (0.95 + 0.2 * k); });
+        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 2.0 + 0.15 * k, g.position.z + 0.08 - 0.3 * k);
+        n.grupo.rotation.set(0, 0, -Math.PI / 2);
+        if (t >= 0.4) {
+          fase = 'joga'; t = 0;
+          ini.x = n.grupo.position.x; ini.y = n.grupo.position.y; ini.z = n.grupo.position.z;
+          voo = { x: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5), z: -8.5 - Math.random() * 2 };
+          whoosh();
+          disparaPopup('ARREMESSADO! 💪');
+        }
+        return;
+      }
+      if (fase === 'joga') {          // braços pra frente, a pessoa voa girando
+        const k = Math.min(1, t / 1.25);
+        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * (1.15 - 0.6 * Math.min(1, t / 0.2)); });
+        n.grupo.position.set(ini.x + (voo.x - ini.x) * k, ini.y + Math.sin(k * Math.PI) * 1.4 - k * 0.6, ini.z + (voo.z - ini.z) * k);
+        n.grupo.rotation.z = -Math.PI / 2 + k * 9;   // sai rodopiando
+        if (k >= 1) { scene.remove(n.grupo); fase = 'sai'; t = 0; try { bip(70, 0.3, 0.2, 'sine'); shakeCamera(0.15); } catch (e) {} }
+        return;
+      }
+      if (fase === 'sai') {
+        passinho(g, t);
+        if (andaPara(g, 2.6, -2.25, 4.2, dt)) { scene.remove(g); emCena = null; }
+      }
+    }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
+    function agarra() {
+      // tira a pessoa do jogo (o pedido some sem perder paciência), mas o boneco fica com o Lucas
+      const tf = n.tarefa;
+      tf.feita = true;
+      if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false;
+      tiraNPC(n); scene.add(n.grupo);
+      n.grupo.rotation.set(0, 0, 0);
+      try { atualizaSetas(); } catch (e) {}
+      try { bip(220, 0.08, 0.15, 'square'); setTimeout(() => bip(330, 0.08, 0.12, 'square'), 90); } catch (e) {}
+      aviso(`💪 O Lucas levantou ${n.pessoa.nome}!`, false, true);
+    }
+  }
+  function whoosh() {
+    try {
+      const c = ctxAudio, t = c.currentTime, dur = 0.7;
+      const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length);
+      const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      s.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(2200, t + dur); f.Q.value = 2;
+      g.gain.value = 0.5; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+    } catch (e) {}
+  }
+
+  // ---------- LUIZ FELIPE: aparece atrás do Luiz Augusto na janela e dá uma surra ----------
+  const BRANCO = new THREE.MeshBasicMaterial({ color: 0xffffff }), CINZA = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
+  const CONTORNO = new THREE.MeshBasicMaterial({ color: 0x1f2937, side: THREE.BackSide }), ESTRELA = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  function nuvem() {
+    const f = new THREE.Group(), bolas = [], estrelas = [];
+    for (let i = 0; i < 13; i++) {
+      const r = 0.13 + Math.random() * 0.1, m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), i % 3 ? BRANCO : CINZA);
+      const borda = new THREE.Mesh(m.geometry, CONTORNO); borda.scale.setScalar(1.12); m.add(borda);
+      const a = i / 13 * Math.PI * 2;
+      m.userData.base = [Math.cos(a) * 0.36, Math.sin(a) * 0.3, (Math.random() - 0.5) * 0.2]; m.userData.fase = Math.random() * 6;
+      f.add(m); bolas.push(m);
+    }
+    for (let i = 0; i < 4; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.06, 0), ESTRELA); f.add(e); estrelas.push(e); }
+    f.userData.anima = t => {
+      bolas.forEach(m => { const [x, y, z] = m.userData.base, ph = m.userData.fase; m.position.set(x + Math.sin(t * 9 + ph) * 0.06, y + Math.sin(t * 13 + ph) * 0.05, z + Math.cos(t * 11 + ph) * 0.05); m.scale.setScalar(0.8 + Math.abs(Math.sin(t * 12 + ph)) * 0.5); });
+      estrelas.forEach((e, i) => { const a = t * 7 + i * 1.6; e.position.set(Math.cos(a) * 0.5, 0.3 + Math.sin(t * 15 + i) * 0.08, 0.1 + Math.sin(a) * 0.15); e.rotation.set(t * 6, t * 8 + i, 0); });
+    };
+    return f;
+  }
+  function chamaLuizF() {
+    const J = window._janelaRede;
+    if (!J || !J.ativo()) return;
+    J.trava(true);
+    const g = boneco({ camisa: 0xdc2626, pele: 0xb9825c, cabelo: 0x2a1d14 });
+    g.position.set(0.3, -2.6, -0.42); g.rotation.y = -0.35;     // fora da janela, atrás do Luiz Augusto
+    J.jan.add(g);
+    const fumaca = nuvem(); fumaca.position.set(0.08, 0.05, -0.28); fumaca.visible = false; J.jan.add(fumaca);
+    aviso('🥊 Luiz Felipe chegou por trás do Luiz Augusto!', false, true);
+    let fase = 'sobe', t = 0;
+    const [bE, bD] = g.userData.bracos;
+    emCena = { passo(dt) {
+      t += dt;
+      if (fase === 'sobe') {
+        g.position.y = -2.6 + Math.min(1, t / 0.5) * 1.3; g.visible = g.position.y > -2.15;
+        if (t > 0.55) { fase = 'ameaca'; t = 0; }
+        return;
+      }
+      if (fase === 'ameaca') {        // puxa o braço pra trás e ameaça o soco
+        bD.rotation.x = -2.5 - Math.sin(t * 9) * 0.35; bD.rotation.z = -0.3; bE.rotation.x = -1.1;
+        if (t > 0.9) { fase = 'briga'; t = 0; fumaca.visible = true; J.homem.visible = true; shakeCamera(0.25); }
+        return;
+      }
+      if (fase === 'briga') {         // 3 segundos de fumaça de desenho
+        fumaca.userData.anima(t);
+        g.visible = false; J.homem.visible = false;
+        if (Math.random() < dt * 9) try { bip(120 + Math.random() * 300, 0.05, 0.12, Math.random() < 0.5 ? 'square' : 'sawtooth'); } catch (e) {}
+        if (Math.random() < dt * 2) shakeCamera(0.12);
+        if (t > 3) { fase = 'joinha'; t = 0; fumaca.visible = false; g.visible = true; J.apanhou(); bE.rotation.x = 0; bD.rotation.x = -1.4; bD.rotation.z = 0; g.rotation.y = 0;
+          stats.problemasResolvidos++; combo++; ganha(3); disparaPopup('LUIZ AUGUSTO APANHOU! 🥊');
+          try { okSom(); } catch (e) {}
+          aviso('👍 Luiz Felipe deu um jeito nele. Agora ele vai aparecer bem menos...', false, true);
+          J.jan.remove(fumaca);
+          // joinha: um dedão pra cima na mão
+          const dedo = box(0.05, 0.05, 0.13, mat(0xb9825c), 0, -0.6, 0.1, bD); g.userData.dedo = dedo;
+        }
+        return;
+      }
+      if (fase === 'joinha') {
+        bD.rotation.x = -1.4 + Math.sin(t * 8) * 0.1;
+        if (t > 1.2) { fase = 'desce'; t = 0; }
+        return;
+      }
+      if (fase === 'desce') {
+        g.position.y = -1.3 - Math.min(1, t / 0.5) * 1.3; g.visible = g.position.y > -2.15;
+        if (t > 0.55) { J.jan.remove(g); emCena = null; }
+      }
+    }, limpa() { J.jan.remove(g); J.jan.remove(fumaca); J.trava(false); } };
+  }
+
+  // ---------- limpeza ----------
+  function limpa() { if (emCena && emCena.limpa) try { emCena.limpa(); } catch (e) {} emCena = null; espera = 0; }
+  const zera = resetarEstadoPartida;
+  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); limpa(); return r; };
+  (window.limpezas = window.limpezas || []).push(limpa);
+
+  window._ajudantes = { AJUDANTES, salvo, atual, espera: () => espera, emCena: () => !!emCena, zeraEspera: () => { espera = 0; }, desenhaLoja,
+    daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: id => { salvo.eq = id; grava(); } };
+})();
