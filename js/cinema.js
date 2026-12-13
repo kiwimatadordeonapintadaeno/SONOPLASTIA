@@ -254,7 +254,13 @@
     if (soToque && id === cineId) {
       const bt = document.createElement('button'); bt.className = 'fimToqueMapa fimBtnMapa cineVis'; bt.innerHTML = '🗺️ Ir para o mapa';
       bt.addEventListener('click', () => { if (estado !== 'fim' || bt.disabled) return; bt.disabled = true; window._vaiProMapa(); });
-      caixa.appendChild(bt);
+      if (!venceu && typeof window._tentaDeNovo === 'function') {
+        // perdeu: dá pra jogar a mesma noite de novo direto (as ofertas ganhas já entraram)
+        const linha = document.createElement('div'); linha.className = 'fimToqueMapa fimBtnsPerdeu cineVis';
+        const de = document.createElement('button'); de.className = 'fimBtnDeNovo'; de.innerHTML = '↺ Tentar de novo';
+        de.addEventListener('click', () => { if (estado !== 'fim' || de.disabled) return; de.disabled = bt.disabled = true; window._tentaDeNovo(); });
+        linha.append(de, bt); caixa.appendChild(linha);
+      } else caixa.appendChild(bt);
       try { bip(880, 0.06, 0.07, 'triangle'); } catch (e) {}
     }
   }

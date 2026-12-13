@@ -155,13 +155,17 @@
     const mis = window._missao ? window._missao.resultado() : null;
     // missão aceita: cumpriu ganha o valor dela, não cumpriu perde o mesmo valor (vencendo ou perdendo a noite)
     const peloMis = mis ? (mis.ok ? mis.premio : -mis.premio) : 0;
-    const ganho = pelosPts + peloCulto;
+    // a paciência da igreja no fim do culto vira a porcentagem da oferta que entra
+    const pac = Math.max(0, Math.min(100, Math.round(paciencia))), bruto = pelosPts + peloCulto;
+    const ganho = Math.round(bruto * pac / 100);
     const antes = moedas, soma = antes + ganho;
+    window._ultimoGanho = { antes, depois: Math.max(0, soma + peloMis), ganho };
     moedas = Math.max(0, soma + peloMis); salvaLoja(); atualizaSaldoMenu();
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}</small></div>
+      <div class="fmGanho">+<span id="fmGanhoN">0</span> <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}</small></div>
+      <div class="fmPac">⛪ Paciência da igreja: <b>${pac}%</b> <small>→ fica ${pac}% da oferta</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${mis ? `<div class="fmMissao ${mis.ok ? 'ok' : 'nao'}">${mis.ok ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt} <b>${mis.ok ? '+' : '−'}${mis.premio} <i class="moedaIc"></i></b></div>` : ''}
       ${normal ? '' : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
@@ -177,21 +181,32 @@
     // o número vai subindo: primeiro a soma da noite; depois aparece a missão e soma (ou desconta) o valor dela
     const linhaMis = bloco.querySelector('.fmMissao');
     let animId = 0;
-    const conta1 = (de, ate, sobe) => new Promise(ok => {
+    const ganhoN = bloco.querySelector('#fmGanhoN'), linhaPac = bloco.querySelector('.fmPac');
+    const conta1 = (de, ate, sobe, alvo = conta) => new Promise(ok => {
       const id = animId, dif = ate - de, dur = Math.min(1800, 500 + Math.abs(dif) * 6), t0 = performance.now();
       let ultimo = de;
       const passo = agora => {
         if (id !== animId) return ok();
         const k = Math.min(1, (agora - t0) / dur), v = Math.round(de + dif * (1 - Math.pow(1 - k, 3)));
-        if (v !== ultimo) { conta.textContent = v; ultimo = v; if (v % 3 === 0) bip(sobe ? 900 + k * 600 : 700 - k * 300, 0.025, 0.05, 'square'); }
-        if (k < 1) requestAnimationFrame(passo); else { conta.textContent = ate; ok(); }
+        if (v !== ultimo) { alvo.textContent = v; ultimo = v; if (v % 3 === 0) bip(sobe ? 900 + k * 600 : 700 - k * 300, 0.025, 0.05, 'square'); }
+        if (k < 1) requestAnimationFrame(passo); else { alvo.textContent = ate; ok(); }
       };
       requestAnimationFrame(passo);
     });
     bloco._anima = async (espera = ms => new Promise(r => setTimeout(r, ms))) => {
       const id = ++animId;
-      conta.textContent = antes; if (linhaMis) linhaMis.classList.remove('mostra');
-      await espera(450); if (id !== animId) return;
+      conta.textContent = antes; ganhoN.textContent = 0; linhaPac.classList.remove('mostra'); if (linhaMis) linhaMis.classList.remove('mostra');
+      // 1) a oferta vai somando até o valor cheio
+      await espera(400); if (id !== animId) return;
+      await conta1(0, bruto, true, ganhoN); if (id !== animId) return;
+      // 2) aparece a paciência e a oferta cai pra essa porcentagem
+      await espera(350); if (id !== animId) return;
+      linhaPac.classList.add('mostra');
+      try { bip(pac >= 100 ? 1047 : 494, 0.12, 0.09, 'triangle'); } catch (e) {}
+      await espera(650); if (id !== animId) return;
+      if (ganho !== bruto) { await conta1(bruto, ganho, false, ganhoN); if (id !== animId) return; ganhoN.parentNode.classList.add('corta'); }
+      await espera(350); if (id !== animId) return;
+      // 3) entra no total
       await conta1(antes, soma, true); if (id !== animId) return;
       if (linhaMis) {
         await espera(500); if (id !== animId) return;
@@ -200,7 +215,7 @@
         await espera(650); if (id !== animId) return;
         await conta1(soma, moedas, mis.ok); if (id !== animId) return;
       }
-      conta.textContent = moedas; bloco.classList.add('pronto'); bip(1320, 0.12, 0.1, 'triangle');
+      conta.textContent = moedas; ganhoN.textContent = ganho; linhaPac.classList.add('mostra'); bloco.classList.add('pronto'); bip(1320, 0.12, 0.1, 'triangle');
     };
     bloco._anima();
   };

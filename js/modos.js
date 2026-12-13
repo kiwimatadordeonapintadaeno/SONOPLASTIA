@@ -264,6 +264,44 @@
     }
   }
   const espera = ms => new Promise(r => setTimeout(r, ms));
+  // ---------- as ofertas ganhas saem da bolinha da noite e voam até a loja, e o número vai subindo ----------
+  async function animaOfertas(n) {
+    const g = window._ultimoGanho; window._ultimoGanho = null;
+    const mm = $n('mpMoedas'), loja = $n('noitesLoja');
+    if (!g || !mm || !loja) return;
+    mm.textContent = g.antes;
+    const bola = mapa.querySelector(`.mpBola[data-n="${n}"]`);
+    if (!bola || g.depois === g.antes) { mm.textContent = moedas; return; }
+    await espera(250);
+    const rb = bola.getBoundingClientRect(), rl = loja.getBoundingClientRect();
+    const x0 = rb.left + rb.width / 2, y0 = rb.top + rb.height / 2, x1 = rl.left + rl.width / 2, y1 = rl.top + rl.height / 2;
+    const qtd = Math.max(4, Math.min(18, Math.round(Math.abs(g.depois - g.antes) / 6)));
+    let chegaram = 0;
+    const mostra = v => { mm.textContent = v; };
+    await new Promise(ok => {
+      for (let k = 0; k < qtd; k++) setTimeout(() => {
+        const c = document.createElement('div'); c.className = 'mpOferta'; c.innerHTML = '<i class="moedaIc"></i>';
+        c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; document.body.appendChild(c);
+        // espalha um pouco ao sair, depois faz uma curva até a loja
+        const ox = (Math.random() - 0.5) * 120, oy = -40 - Math.random() * 70, dur = 650 + Math.random() * 200;
+        const anim = c.animate([
+          { transform: 'translate(-50%,-50%) scale(.4)', opacity: 0 },
+          { transform: `translate(calc(-50% + ${ox}px),calc(-50% + ${oy}px)) scale(1.15)`, opacity: 1, offset: 0.3 },
+          { transform: `translate(calc(-50% + ${x1 - x0}px),calc(-50% + ${y1 - y0}px)) scale(.6)`, opacity: 1 }
+        ], { duration: dur, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
+        anim.onfinish = () => {
+          c.remove(); chegaram++;
+          mostra(Math.round(g.antes + (g.depois - g.antes) * chegaram / qtd));
+          try { bip(900 + chegaram * 40, 0.03, 0.06, 'square'); } catch (e) {}
+          loja.classList.remove('pulsa'); void loja.offsetWidth; loja.classList.add('pulsa');
+          if (chegaram === qtd) ok();
+        };
+      }, k * 70);
+    });
+    mostra(g.depois);
+    try { bip(1320, 0.12, 0.1, 'triangle'); } catch (e) {}
+    await espera(350);
+  }
   // ---------- venceu uma noite: confere na bolinha, a estrada fica dourada e o cadeado da próxima explode ----------
   async function animaVitoria(n) {
     animando = true;
@@ -271,6 +309,7 @@
     desenha(ultima ? NOITES_NORMAL : n, n);   // ainda sem o confere e com a próxima trancada
     const bola = mapa.querySelector(`.mpBola[data-n="${n}"]`);
     if (bola) { bola.classList.remove('atual'); bola.classList.add('semOk'); }
+    const mm0 = $n('mpMoedas'); if (mm0 && window._ultimoGanho) mm0.textContent = window._ultimoGanho.antes;
     centra(n);
     await espera(450);
     // confere
@@ -284,7 +323,8 @@
       particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#4ade80', '#bbf7d0', '#fff'], 16);
       try { okSom(); bip(988, 0.1, 0.12, 'triangle'); setTimeout(() => bip(1319, 0.16, 0.12, 'triangle'), 110); } catch (e) {}
     }
-    await espera(800);
+    await espera(700);
+    await animaOfertas(n);
     if (ultima) { particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#facc15', '#f472b6', '#60a5fa', '#4ade80'], 60); animando = false; return; }
     // a estrada até a próxima fica dourada
     const seg = mapa.querySelector(`.mpPont path[data-seg="${n}"]`);
@@ -320,12 +360,17 @@
     animando = false;
   }
   // ---------- perdeu: o anel azul enche até o melhor que você já fez ----------
-  function animaDerrota(n) {
+  async function animaDerrota(n) {
     centra(n);
+    const mm0 = $n('mpMoedas'); if (mm0 && window._ultimoGanho) mm0.textContent = window._ultimoGanho.antes;
     const c = mapa.querySelector(`.mpBola[data-n="${n}"] .mpAnel .cheio`);
-    if (!c) return;
-    const alvo = c.style.strokeDasharray; c.style.transition = 'none'; c.style.strokeDasharray = '0 400';
-    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'stroke-dasharray 1.1s ease-out'; c.style.strokeDasharray = alvo; }));
+    if (c) {
+      const alvo = c.style.strokeDasharray; c.style.transition = 'none'; c.style.strokeDasharray = '0 400';
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'stroke-dasharray 1.1s ease-out'; c.style.strokeDasharray = alvo; }));
+    }
+    animando = true;
+    await espera(1100);
+    try { await animaOfertas(n); } finally { animando = false; }
   }
   // sempre que a tela abre, redesenha
   let anima = null;
@@ -334,7 +379,7 @@
     const a = anima; anima = null;
     if (a && a.venceu) { animaVitoria(a.n); return; }
     desenha(); centraAtual();
-    if (a && a.perdeu) animaDerrota(a.n);
+    if (a && a.perdeu) animaDerrota(a.n); else window._ultimoGanho = null;
   }).observe(tela, { attributes: true, attributeFilter: ['class'] });
 
   window.abreNoites = (comAnimacao) => {
@@ -395,6 +440,20 @@
       const a = window._fimNormal; window._fimNormal = null;
       document.getElementById('fim').classList.remove('aberta', 'cine', 'sobe', 'tudo');
       abreNoites(a);
+      t.classList.remove('fecha'); t.classList.add('abre');
+      setTimeout(() => t.remove(), 650);
+    }, 550);
+  };
+  // perdeu e quer jogar a mesma noite de novo, sem passar pelo mapa
+  window._tentaDeNovo = () => {
+    const a = window._fimNormal; window._fimNormal = null; window._ultimoGanho = null;
+    const n = a && a.n ? a.n : noite;
+    const t = document.createElement('div'); t.className = 'mpTransicao'; document.body.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('fecha'));
+    try { bip(523, 0.1, 0.08, 'triangle'); } catch (e) {}
+    setTimeout(() => {
+      document.getElementById('fim').classList.remove('aberta', 'cine', 'sobe', 'tudo');
+      jogaNoite(n);
       t.classList.remove('fecha'); t.classList.add('abre');
       setTimeout(() => t.remove(), 650);
     }, 550);

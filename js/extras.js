@@ -45,7 +45,14 @@ function letreiroOracao() {
   el.innerHTML = '<span>🙏</span><b>PAUSA PARA ORAÇÃO</b>';
   el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   try { [392, 494, 587].forEach((f, k) => setTimeout(() => bip(f, 0.5, 0.06, 'sine'), k * 160)); } catch (e) {}
-  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => el.classList.remove('on'), 1600);
+  // o jogo congela de verdade enquanto o aviso está na tela (o tempo parado não conta pras tarefas)
+  if (!window.modoCoop) { letreiroOracao.congela = performance.now(); el.classList.add('trava'); }
+  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => { el.classList.remove('on', 'trava'); soltaOracao(); }, 1600);
+}
+function soltaOracao() {
+  if (!letreiroOracao.congela) return;
+  const parado = performance.now() - letreiroOracao.congela; letreiroOracao.congela = 0;
+  try { tarefas.forEach(t => { if (t.criadaEm) t.criadaEm += parado; }); } catch (e) {}
 }
 // o desafio do halter (o marombeiro atrás da mesa) fica em halter.js
 
@@ -58,6 +65,7 @@ function pedeCaneta() {
 }
 function resetaEventosExtras() {
   pausaOracaoAtiva = false; pausaOracaoRestante = 0;
+  if (letreiroOracao.congela) { letreiroOracao.congela = 0; clearTimeout(letreiroOracao.t); const og = document.getElementById('oracaoGrande'); if (og) og.classList.remove('on', 'trava'); }
   if (typeof resetaHalter === 'function') resetaHalter();
   pedidoCanetaNPC = null;
   proxPausaOracao = 24 + Math.random() * 22;

@@ -33,5 +33,8 @@
     const a = window._agenda || {};
     novidades(noite).forEach(k => { try { FORCA[k] && FORCA[k](a); } catch (e) {} });
   });
+  // o aviso gigante da pausa pra oração congela o jogo
+  const congAntes = window.jogoCongelado;
+  window.jogoCongelado = () => !!letreiroOracao.congela || !!(congAntes && congAntes());
   window._novidade = { novidades, M };   // pra testes
 })();
