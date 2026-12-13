@@ -54,7 +54,7 @@
     $('fimRelatorio').insertAdjacentHTML('afterbegin', `<div class="notaGeral ptsBloco"><b>${soma} pontos</b><span>${inf ? (novo ? '🏆 Novo recorde!' : `Faltaram ${recorde - soma} pro recorde`) : ''}</span></div>`);
     $('btnDeNovo').textContent += ' (Enter)';
   };
-  addEventListener('keydown', e => { if (estado === 'fim' && (e.key === 'Enter' || e.key === 'r')) { e.preventDefault(); $('btnDeNovo').click(); } });
+  addEventListener('keydown', e => { if (estado === 'fim' && (e.key === 'Enter' || e.key === 'r')) { e.preventDefault(); if (modoJogo === 'normal' && !window.modoCoop && window._fimToca) window._fimToca(); else $('btnDeNovo').click(); } });
   atualizacoes.push(dt => {
     while (stats.tarefasConcluidas > feitas) {
       const seg = stats.temposResposta[feitas] != null ? stats.temposResposta[feitas] : 30;

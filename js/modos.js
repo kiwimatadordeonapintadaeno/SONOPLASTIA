@@ -43,58 +43,162 @@
     return Array.isArray(f) ? `<span class="mpBon larga">${f.map(u => `<img src="${u}" alt="">`).join('')}</span>` : `<span class="mpBon"><img src="${f}" alt=""></span>`;
   };
 
+  // descrições misteriosas (aparecem ao tocar numa noite trancada; não contam o que vai acontecer)
+  const MISTERIO = [
+    'O primeiro culto. Tudo parece calmo... por enquanto.',
+    'Um apito agudo ecoa pelas caixas de som.',
+    'A programação do culto vai ficar mais cheia.',
+    'Alguém importante traz algo no bolso.',
+    'Tem alguém lá fora. Observando.',
+    'Algo se solta onde ninguém está olhando.',
+    'Um chiado estranho no ar...',
+    'Alguém muito forte vem pedir sua ajuda.',
+    'Um irmão com MUITA coisa pra contar.',
+    'A tela pode te deixar na mão.',
+    'O computador parece ter vontade própria.',
+    'Papelada. Muita papelada.',
+    'Atenção, irmãos, um comunicado importante...',
+    'Nem todo mundo tem paciência pra esperar.',
+    'Passos pequenos e rápidos pelo corredor.',
+    'Azul. Tudo azul.',
+    'E se as luzes se apagarem?',
+    'Alguém está de olho em você.',
+    'Duas coisas ao mesmo tempo.',
+    'Um encontro de outra época...',
+  ];
+  // progresso (%) da noite em que você perdeu: guarda o melhor de cada noite
+  const lePct = () => { try { return JSON.parse(localStorage.getItem('sono_n_prog') || '{}') || {}; } catch (e) { return {}; } };
+  const gravaPct = o => { try { localStorage.setItem('sono_n_prog', JSON.stringify(o)); } catch (e) {} };
+  // quanto da noite (tempo de verdade) já tinha passado
+  function fracNoite(n, min) {
+    const main = segNoite(n), fin = 30, tot = main + fin, corte = DURACAO - MIN_FINAIS;
+    const seg = min < corte ? min / corte * main : main + Math.min(1, (min - corte) / MIN_FINAIS) * fin;
+    return { frac: Math.max(0, Math.min(1, seg / tot)), seg, tot };
+  }
+
   const tela = document.createElement('div');
   tela.className = 'tela capa'; tela.id = 'noites';
-  tela.innerHTML = `<div class="mpTopo">
-      <div class="mpTit"><b>🌙 MODO NORMAL</b><small>20 noites · perdeu? tenta de novo, as melhorias ficam</small></div>
-      <span class="noitesSaldo"><i class="moedaIc"></i> <b id="noitesMoedas">0</b></span>
-      <button id="noitesLoja" class="btnSecundario">🛒 Loja</button>
+  tela.innerHTML = `<div class="mpScroll" id="mpScroll"><div class="mapa" id="mapaNoites"></div></div>
+    <div class="mpTopo">
+      <div class="mpTit"><b>MODO NORMAL</b><small>20 noites · perdeu? tenta de novo</small></div>
       <button id="noitesVoltar" class="btnSecundario">← Menu</button>
     </div>
-    <div class="mpScroll" id="mpScroll"><div class="mapa" id="mapaNoites"></div></div>
     <div class="mpDica">arraste pra cima ↑</div>`;
   document.body.appendChild(tela);
-  const scroll = tela.querySelector('#mpScroll'), mapa = tela.querySelector("#mapaNoites");
+  const scroll = tela.querySelector('#mpScroll'), mapa = tela.querySelector('#mapaNoites');
+
+  // ---------- cenário: cada 5 noites é uma paisagem diferente ----------
+  const BIOMAS = [
+    { chao: '#5fd068', chao2: '#3fb950', arv: ['pinheiro', 'redonda', 'redonda', 'flor', 'flor', 'pedra'], folha: ['#22c55e', '#16a34a'], folha2: ['#4ade80', '#15803d'] },
+    { chao: '#f2b05e', chao2: '#e08f3c', arv: ['redonda', 'redonda', 'pinheiro', 'pedra', 'cogumelo'], folha: ['#f97316', '#c2410c'], folha2: ['#facc15', '#ca8a04'] },
+    { chao: '#fbe29a', chao2: '#f4cd6c', arv: ['cacto', 'cacto', 'palmeira', 'pedra', 'pedra'], folha: ['#16a34a', '#166534'], folha2: ['#22c55e', '#15803d'] },
+    { chao: '#e8f4fd', chao2: '#cfe6f7', arv: ['pinheiroNeve', 'pinheiroNeve', 'pedraNeve', 'boneco'], folha: ['#0f766e', '#115e59'], folha2: ['#14b8a6', '#0f766e'] },
+    { chao: '#5b1a2a', chao2: '#3b0d18', arv: ['seca', 'seca', 'pedraEsc', 'cruz'], folha: ['#1c1917', '#0c0a09'], folha2: ['#292524', '#1c1917'] },
+  ];
+  const biomaDe = n => BIOMAS[Math.min(4, Math.floor((n - 1) / 5))];
+  // números "aleatórios" que são sempre os mesmos (o cenário não muda toda vez que abre)
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function enfeite(tipo, x, y, s, b, r) {
+    const [c1, c2] = r() < 0.5 ? b.folha : b.folha2;
+    const sombra = `<ellipse cx="${x}" cy="${y}" rx="${16 * s}" ry="${5 * s}" fill="#0003"/>`;
+    const tronco = `<rect x="${x - 3 * s}" y="${y - 14 * s}" width="${6 * s}" height="${14 * s}" fill="#7c4a1e"/><rect x="${x}" y="${y - 14 * s}" width="${3 * s}" height="${14 * s}" fill="#5c3410"/>`;
+    const pin = (cor1, cor2, neve) => {
+      let g = '';
+      for (let k = 0; k < 3; k++) {
+        const yy = y - 12 * s - k * 13 * s, w = (17 - k * 4) * s, h = 22 * s;
+        g += `<polygon points="${x - w},${yy} ${x},${yy - h} ${x},${yy}" fill="${cor1}"/><polygon points="${x},${yy} ${x},${yy - h} ${x + w},${yy}" fill="${cor2}"/>`;
+        if (neve) g += `<polygon points="${x - w * 0.45},${yy - h * 0.55} ${x},${yy - h} ${x + w * 0.45},${yy - h * 0.55} ${x},${yy - h * 0.62}" fill="#fff"/>`;
+      }
+      return sombra + tronco + g;
+    };
+    switch (tipo) {
+      case 'pinheiro': return pin(c1, c2);
+      case 'pinheiroNeve': return pin(c1, c2, true);
+      case 'redonda': return sombra + tronco + `<circle cx="${x}" cy="${y - 28 * s}" r="${17 * s}" fill="${c2}"/><path d="M${x} ${y - 45 * s} a${17 * s} ${17 * s} 0 0 0 0 ${34 * s} z" fill="${c1}"/><circle cx="${x - 7 * s}" cy="${y - 35 * s}" r="${5 * s}" fill="#fff3"/>`;
+      case 'flor': { const cs = ['#f472b6', '#facc15', '#fff', '#a78bfa', '#fb7185']; let g = ''; for (let k = 0; k < 4; k++) { const fx = x + (r() - 0.5) * 30 * s, fy = y - r() * 10 * s; g += `<line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy - 8 * s}" stroke="#15803d" stroke-width="${1.6 * s}"/><circle cx="${fx}" cy="${fy - 9 * s}" r="${3.2 * s}" fill="${cs[Math.floor(r() * cs.length)]}"/>`; } return g; }
+      case 'pedra': case 'pedraNeve': case 'pedraEsc': {
+        const [a, bb] = tipo === 'pedraEsc' ? ['#57534e', '#292524'] : ['#cbd5e1', '#94a3b8'];
+        return sombra + `<polygon points="${x - 14 * s},${y} ${x - 8 * s},${y - 13 * s} ${x + 2 * s},${y - 16 * s} ${x + 2 * s},${y}" fill="${a}"/><polygon points="${x + 2 * s},${y} ${x + 2 * s},${y - 16 * s} ${x + 12 * s},${y - 9 * s} ${x + 15 * s},${y}" fill="${bb}"/>` + (tipo === 'pedraNeve' ? `<polygon points="${x - 8 * s},${y - 13 * s} ${x + 2 * s},${y - 16 * s} ${x + 12 * s},${y - 9 * s} ${x + 2 * s},${y - 11 * s}" fill="#fff"/>` : '');
+      }
+      case 'cogumelo': return sombra + `<rect x="${x - 3 * s}" y="${y - 10 * s}" width="${6 * s}" height="${10 * s}" fill="#fef3c7"/><path d="M${x - 11 * s} ${y - 9 * s} q${11 * s} ${-16 * s} ${22 * s} 0 z" fill="#dc2626"/><circle cx="${x - 4 * s}" cy="${y - 13 * s}" r="${2 * s}" fill="#fff"/><circle cx="${x + 4 * s}" cy="${y - 12 * s}" r="${1.6 * s}" fill="#fff"/>`;
+      case 'cacto': return sombra + `<rect x="${x - 5 * s}" y="${y - 38 * s}" width="${10 * s}" height="${38 * s}" rx="${5 * s}" fill="${c1}"/><rect x="${x}" y="${y - 38 * s}" width="${5 * s}" height="${38 * s}" rx="${3 * s}" fill="${c2}"/><path d="M${x - 5 * s} ${y - 20 * s} h${-8 * s} v${-10 * s}" stroke="${c1}" stroke-width="${6 * s}" fill="none" stroke-linecap="round"/><path d="M${x + 5 * s} ${y - 26 * s} h${8 * s} v${-9 * s}" stroke="${c2}" stroke-width="${6 * s}" fill="none" stroke-linecap="round"/>`;
+      case 'palmeira': return sombra + `<path d="M${x} ${y} q${4 * s} ${-22 * s} ${-2 * s} ${-44 * s}" stroke="#a16207" stroke-width="${5 * s}" fill="none"/>` + [[-1, -0.2], [1, -0.1], [-0.7, 0.5], [0.8, 0.5], [0, -0.8]].map(([dx, dy]) => `<path d="M${x - 2 * s} ${y - 44 * s} q${dx * 14 * s} ${(dy * 14 - 10) * s} ${dx * 26 * s} ${(dy * 20 + 6) * s}" stroke="${dx < 0 ? c1 : c2}" stroke-width="${6 * s}" fill="none" stroke-linecap="round"/>`).join('');
+      case 'boneco': return sombra + `<circle cx="${x}" cy="${y - 9 * s}" r="${9 * s}" fill="#fff"/><circle cx="${x}" cy="${y - 24 * s}" r="${6.5 * s}" fill="#fff"/><polygon points="${x},${y - 25 * s} ${x + 9 * s},${y - 23 * s} ${x},${y - 22 * s}" fill="#f97316"/><circle cx="${x - 2 * s}" cy="${y - 27 * s}" r="${1.2 * s}" fill="#111"/>`;
+      case 'seca': return sombra + `<path d="M${x} ${y} l0 ${-30 * s} m0 ${10 * s} l${-10 * s} ${-12 * s} m${10 * s} ${4 * s} l${9 * s} ${-14 * s} m${-9 * s} ${-2 * s} l${-5 * s} ${-9 * s}" stroke="#1c1917" stroke-width="${3.5 * s}" fill="none" stroke-linecap="round"/>`;
+      case 'cruz': return sombra + `<rect x="${x - 2.5 * s}" y="${y - 26 * s}" width="${5 * s}" height="${26 * s}" fill="#44403c"/><rect x="${x - 9 * s}" y="${y - 20 * s}" width="${18 * s}" height="${5 * s}" fill="#57534e"/>`;
+    }
+    return '';
+  }
+  // distância de um ponto até o caminho (pra não pôr árvore em cima da estrada)
+  function pertoDoCaminho(px, py, amostras, lim) { for (const [x, y] of amostras) if (Math.abs(x - px) < lim && Math.abs(y - py) < lim) return true; return false; }
 
   const SP = 150, PAD_TOPO = 120, PAD_BAIXO = 110, XS = [0.5, 0.72, 0.5, 0.28];
-  let posicoes = [];
-  function desenha() {
+  let posicoes = [], W = 0, H = 0;
+  // maxVis: até que noite mostrar liberada (pra animação de desbloqueio começar "antes")
+  function desenha(maxVis, feitaAte) {
     if (modoJogo !== 'normal') carregaModo('normal');
-    const max = Math.min(NOITES_NORMAL, noiteMax), z = zerou();
-    $n('noitesMoedas').textContent = moedas;
-    const W = mapa.clientWidth || 500, H = PAD_TOPO + PAD_BAIXO + (NOITES.length - 1) * SP;
+    const max = maxVis || Math.min(NOITES_NORMAL, noiteMax), z = zerou() && !maxVis;
+    const prog = lePct();
+    W = mapa.clientWidth || 500; H = PAD_TOPO + PAD_BAIXO + (NOITES.length - 1) * SP;
+    const colW = Math.min(600, W), x0 = (W - colW) / 2;
     mapa.style.height = H + 'px';
-    posicoes = NOITES.map((_, i) => ({ x: XS[i % 4] * W, y: PAD_TOPO + (NOITES.length - 1 - i) * SP }));
-    // linhas curvas entre as bolinhas
-    let caminho = '';
+    posicoes = NOITES.map((_, i) => ({ x: x0 + XS[i % 4] * colW, y: PAD_TOPO + (NOITES.length - 1 - i) * SP }));
+    // chão: uma faixa de cor por paisagem, misturando de leve
+    const yDe = n => PAD_TOPO + (NOITES.length - n) * SP;
+    mapa.style.background = `linear-gradient(to bottom, ${BIOMAS.map((b, k) => k).reverse().map(k => { const b = BIOMAS[k], ini = yDe(k * 5 + 5.5), fim = yDe(k * 5 + 0.5); return `${b.chao} ${Math.max(0, ini + 50)}px, ${b.chao2} ${(ini + fim) / 2}px, ${b.chao} ${Math.min(H, fim - 50)}px`; }).join(', ')})`;
+    // o caminho (estrada com borda, parece em relevo)
+    const amostras = [];
+    let estrada = '', ouro = '', pont = '';
     for (let i = 0; i < NOITES.length - 1; i++) {
-      const a = posicoes[i], b = posicoes[i + 1], feito = i + 1 < max;
-      caminho += `<path d="M${a.x},${a.y} C${a.x},${a.y - SP * 0.55} ${b.x},${b.y + SP * 0.55} ${b.x},${b.y}" class="${feito ? 'feito' : 'falta'}"/>`;
+      const a = posicoes[i], b = posicoes[i + 1];
+      const d = `M${a.x},${a.y} C${a.x},${a.y - SP * 0.55} ${b.x},${b.y + SP * 0.55} ${b.x},${b.y}`;
+      for (let k = 0; k <= 10; k++) { const t = k / 10, mt = 1 - t; amostras.push([mt * mt * mt * a.x + 3 * mt * mt * t * a.x + 3 * mt * t * t * b.x + t * t * t * b.x, mt * mt * mt * a.y + 3 * mt * mt * t * (a.y - SP * 0.55) + 3 * mt * t * t * (b.y + SP * 0.55) + t * t * t * b.y]); }
+      estrada += `<path d="${d}"/>`;
+      if (i + 1 < (feitaAte || max)) ouro += `<path d="${d}" data-seg="${i + 1}"/>`; else pont += `<path d="${d}" data-seg="${i + 1}"/>`;
     }
-    const lw = Math.min(250, W * 0.4);
-    mapa.innerHTML = `<svg class="mpLinhas" width="${W}" height="${H}">${caminho}</svg>` + NOITES.map(([titulo, desc, quem], i) => {
-      const n = i + 1, aberta = n <= max, feita = n < max || (n === NOITES_NORMAL && z), atual = n === max && !feita;
+    // enfeites espalhados (sempre os mesmos)
+    const r = rng(77);
+    let deco = '';
+    const lista = [];
+    for (let y = 30; y < H - 10; y += 34) {
+      const n = Math.max(1, Math.min(20, Math.round(NOITES.length - (y - PAD_TOPO) / SP))), b = biomaDe(n);
+      for (let k = 0; k < Math.max(3, Math.round(W / 170)); k++) {
+        const x = r() * W, yy = y + r() * 30;
+        if (pertoDoCaminho(x, yy, amostras, 34)) continue;
+        if (posicoes.some(p => Math.abs(p.x - x) < 70 && Math.abs(p.y - yy) < 55)) continue;
+        lista.push([yy, enfeite(b.arv[Math.floor(r() * b.arv.length)], x, yy, 0.75 + r() * 0.6, b, r)]);
+      }
+    }
+    lista.sort((a, c) => a[0] - c[0]).forEach(e => { deco += e[1]; });
+    const lw = Math.min(250, colW * 0.4);
+    mapa.innerHTML = `<svg class="mpCenario" width="${W}" height="${H}">${deco}</svg>
+      <svg class="mpLinhas" width="${W}" height="${H}"><g class="mpEstrSombra">${estrada}</g><g class="mpEstrBorda">${estrada}</g><g class="mpEstr">${estrada}</g><g class="mpOuro">${ouro}</g><g class="mpPont">${pont}</g></svg>
+      <div class="mpNevoa" style="height:${Math.max(0, (posicoes[Math.min(max, NOITES.length - 1)] || posicoes[NOITES.length - 1]).y + (max >= NOITES.length ? -9999 : SP * 0.5))}px"></div>` + NOITES.map(([titulo, desc, quem], i) => {
+      const n = i + 1, aberta = n <= max, feita = n < (feitaAte || max) || (n === NOITES_NORMAL && z), atual = n === max && !feita;
       const { x, y } = posicoes[i], ladoTxt = XS[i % 4] > 0.5 ? 'esq' : 'dir';
       const txtX = ladoTxt === 'dir' ? x + 48 : x - 48 - lw;
       const bonX = ladoTxt === 'dir' ? x - 40 : x + 40;
-      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" ${aberta ? '' : 'disabled'} style="left:${x}px;top:${y}px">
-          <span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
+      const pct = atual && prog[n] ? prog[n] : 0;
+      const anel = pct ? `<svg class="mpAnel" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/></svg>` : '';
+      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
+          ${anel}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
-        <div class="mpTxt ${ladoTxt}${aberta ? '' : ' tranc'}${atual ? ' atual' : ''}" style="left:${txtX}px;top:${y}px;width:${lw}px">
+        <div class="mpTxt ${ladoTxt}${aberta ? '' : ' tranc'}${atual ? ' atual' : ''}" data-n="${n}" style="left:${txtX}px;top:${y}px;width:${lw}px">
           <b>Noite ${n} · ${aberta ? titulo : '???'}</b>
-          <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Vença a noite ${n - 1} pra liberar`}</span>
+          <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque pra ver uma pista 🔍`}</span>
           <small>⏱ ${segNoite(n)}s + final</small>
         </div>
         ${quem.length ? `<div class="mpBons ${ladoTxt === 'dir' ? 'esq' : 'dir'}${aberta && !quem.includes('ellen') ? '' : ' sombra'}" style="left:${bonX}px;top:${y}px">${quem.map(boneco).join('')}</div>` : ''}`;
-    }).join('');
+    }).join('') + '<div class="mpPista" id="mpPista"></div>';
   }
-  function centraAtual() {
-    const max = Math.min(NOITES_NORMAL, noiteMax), p = posicoes[max - 1];
-    if (p) scroll.scrollTop = p.y - scroll.clientHeight / 2;
+  function centra(n, suave) {
+    const p = posicoes[(n || Math.min(NOITES_NORMAL, noiteMax)) - 1];
+    if (p) scroll.scrollTo({ top: p.y - scroll.clientHeight / 2, behavior: suave ? 'smooth' : 'auto' });
   }
-  addEventListener('resize', () => { if (tela.classList.contains('aberta')) desenha(); });
+  const centraAtual = () => centra();
+  addEventListener('resize', () => { if (tela.classList.contains('aberta') && !animando) { desenha(); } });
   // arrastar com o mouse (no dedo a rolagem já é nativa)
-  let arr = null, arrastou = false;
+  let arr = null, arrastou = false, animando = false;
   scroll.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; arr = { y: e.clientY, top: scroll.scrollTop }; arrastou = false; });
   addEventListener('pointermove', e => {
     if (!arr) return;
@@ -103,16 +207,195 @@
     if (arrastou) { scroll.scrollTop = arr.top - d; scroll.classList.add('arrastando'); }
   });
   addEventListener('pointerup', () => { arr = null; scroll.classList.remove('arrastando'); setTimeout(() => { arrastou = false; }, 0); });
-  // sempre que a tela abre (inclusive voltando da loja) redesenha
-  new MutationObserver(() => { if (tela.classList.contains('aberta')) { desenha(); centraAtual(); } }).observe(tela, { attributes: true, attributeFilter: ['class'] });
 
-  window.abreNoites = () => {
+  // ---------- pista de uma noite trancada ----------
+  let tPista = 0;
+  function mostraPista(n) {
+    const p = posicoes[n - 1], el = $n('mpPista'); if (!p || !el) return;
+    el.innerHTML = `<b>🔒 Noite ${n}</b><span>${MISTERIO[n - 1]}</span><small>Vença a noite ${n - 1} pra liberar</small>`;
+    const w = Math.min(260, W - 20);
+    el.style.width = w + 'px';
+    el.style.left = Math.max(10, Math.min(W - w - 10, p.x - w / 2)) + 'px';
+    el.style.top = (p.y - 48) + 'px';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    const b = mapa.querySelector(`.mpBola[data-n="${n}"]`);
+    if (b) { b.classList.remove('treme'); void b.offsetWidth; b.classList.add('treme'); }
+    try { bip(220, 0.06, 0.08, 'square'); setTimeout(() => bip(180, 0.08, 0.06, 'square'), 70); } catch (e) {}
+    clearTimeout(tPista); tPista = setTimeout(() => el.classList.remove('on'), 4200);
+  }
+
+  // ---------- sons: riser (vai crescendo) e a explosão ----------
+  function riser(dur) {
+    try {
+      iniciaAudio(); const c = ctxAudio; if (!c) return; const t = c.currentTime;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + dur); g.connect(master);
+      [0, 7, 12].forEach((sem, k) => {
+        const o = c.createOscillator(); o.type = k ? 'sawtooth' : 'square';
+        o.frequency.setValueAtTime(110 * Math.pow(2, sem / 12), t); o.frequency.exponentialRampToValueAtTime(880 * Math.pow(2, sem / 12), t + dur);
+        const gg = c.createGain(); gg.gain.value = 0.12; o.connect(gg); gg.connect(g); o.start(t); o.stop(t + dur + 0.02);
+      });
+      const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const n = c.createBufferSource(), f = c.createBiquadFilter(); n.buffer = buf; f.type = 'bandpass'; f.Q.value = 3;
+      f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(6000, t + dur);
+      const gn = c.createGain(); gn.gain.value = 0.5; n.connect(f); f.connect(gn); gn.connect(g); n.start(t);
+    } catch (e) {}
+  }
+  function estoura() {
+    try {
+      const c = ctxAudio; if (!c) return; const t = c.currentTime, dur = 0.9;
+      const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+      const n = c.createBufferSource(), gn = c.createGain(); n.buffer = buf; gn.gain.value = 0.7; n.connect(gn); gn.connect(master); n.start(t);
+      const o = c.createOscillator(), go = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.6);
+      go.gain.setValueAtTime(0.6, t); go.gain.exponentialRampToValueAtTime(0.001, t + 0.7); o.connect(go); go.connect(master); o.start(t); o.stop(t + 0.75);
+      [784, 1047, 1319, 1568].forEach((f, k) => setTimeout(() => bip(f, 0.14, 0.1, 'triangle'), 250 + k * 90));
+    } catch (e) {}
+  }
+  function particulas(x, y, cores, qtd) {
+    for (let k = 0; k < qtd; k++) {
+      const p = document.createElement('i'); p.className = 'mpFaisca';
+      const a = Math.random() * Math.PI * 2, v = 60 + Math.random() * 140;
+      p.style.left = x + 'px'; p.style.top = y + 'px'; p.style.background = cores[k % cores.length];
+      p.style.setProperty('--dx', Math.cos(a) * v + 'px'); p.style.setProperty('--dy', Math.sin(a) * v + 'px');
+      mapa.appendChild(p); setTimeout(() => p.remove(), 1000);
+    }
+  }
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  // ---------- venceu uma noite: confere na bolinha, a estrada fica dourada e o cadeado da próxima explode ----------
+  async function animaVitoria(n) {
+    animando = true;
+    const prox = n + 1, ultima = n >= NOITES_NORMAL;
+    desenha(ultima ? NOITES_NORMAL : n, n);   // ainda sem o confere e com a próxima trancada
+    const bola = mapa.querySelector(`.mpBola[data-n="${n}"]`);
+    if (bola) { bola.classList.remove('atual'); bola.classList.add('semOk'); }
+    centra(n);
+    await espera(450);
+    // confere
+    if (bola) {
+      bola.classList.add('feita', 'confere');
+      const ok = document.createElement('i'); ok.className = 'mpOk grande'; ok.textContent = '✓'; bola.appendChild(ok);
+      particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#4ade80', '#bbf7d0', '#fff'], 16);
+      try { okSom(); bip(988, 0.1, 0.12, 'triangle'); setTimeout(() => bip(1319, 0.16, 0.12, 'triangle'), 110); } catch (e) {}
+    }
+    await espera(800);
+    if (ultima) { particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#facc15', '#f472b6', '#60a5fa', '#4ade80'], 60); animando = false; return; }
+    // a estrada até a próxima fica dourada
+    const seg = mapa.querySelector(`.mpPont path[data-seg="${n}"]`);
+    if (seg) {
+      const L = seg.getTotalLength(); const g = mapa.querySelector('.mpOuro');
+      const novo = seg.cloneNode(); novo.style.strokeDasharray = L; novo.style.strokeDashoffset = L; g.appendChild(novo);
+      seg.remove();
+      requestAnimationFrame(() => { novo.style.transition = 'stroke-dashoffset .7s ease-in-out'; novo.style.strokeDashoffset = 0; });
+    }
+    centra(prox, true);
+    await espera(900);
+    // cadeado: cresce, treme e explode
+    const alvo = mapa.querySelector(`.mpBola[data-n="${prox}"]`), p = posicoes[prox - 1];
+    const cad = document.createElement('div'); cad.className = 'mpCadeado'; cad.innerHTML = '<span class="arco"></span><span class="corpo"></span>';
+    cad.style.left = p.x + 'px'; cad.style.top = p.y + 'px'; mapa.appendChild(cad);
+    if (alvo) alvo.classList.add('carregando');
+    riser(1.7);
+    requestAnimationFrame(() => cad.classList.add('cresce'));
+    await espera(1700);
+    cad.classList.add('quebra');
+    estoura();
+    particulas(p.x, p.y, ['#facc15', '#fde047', '#fff', '#f97316'], 34);
+    const flash = document.createElement('div'); flash.className = 'mpFlash'; tela.appendChild(flash); setTimeout(() => flash.remove(), 700);
+    if (typeof shakeCamera === 'function') try { tela.animate([{ transform: 'translate(4px,-3px)' }, { transform: 'translate(-4px,3px)' }, { transform: 'none' }], 260); } catch (e) {}
+    await espera(160);
+    const topo = scroll.scrollTop;
+    desenha();
+    scroll.scrollTop = topo;
+    const nova = mapa.querySelector(`.mpBola[data-n="${prox}"]`); if (nova) nova.classList.add('nasce');
+    const txt = mapa.querySelector(`.mpTxt[data-n="${prox}"]`); if (txt) txt.classList.add('nasce');
+    mapa.appendChild(cad);
+    setTimeout(() => cad.remove(), 900);
+    animando = false;
+  }
+  // ---------- perdeu: o anel azul enche até o melhor que você já fez ----------
+  function animaDerrota(n) {
+    centra(n);
+    const c = mapa.querySelector(`.mpBola[data-n="${n}"] .mpAnel .cheio`);
+    if (!c) return;
+    const alvo = c.style.strokeDasharray; c.style.transition = 'none'; c.style.strokeDasharray = '0 400';
+    requestAnimationFrame(() => requestAnimationFrame(() => { c.style.transition = 'stroke-dasharray 1.1s ease-out'; c.style.strokeDasharray = alvo; }));
+  }
+  // sempre que a tela abre, redesenha
+  let anima = null;
+  new MutationObserver(() => {
+    if (!tela.classList.contains('aberta')) return;
+    const a = anima; anima = null;
+    if (a && a.venceu) { animaVitoria(a.n); return; }
+    desenha(); centraAtual();
+    if (a && a.perdeu) animaDerrota(a.n);
+  }).observe(tela, { attributes: true, attributeFilter: ['class'] });
+
+  window.abreNoites = (comAnimacao) => {
     carregaModo('normal');
     estado = 'inicio';
+    anima = comAnimacao || null;
     ['inicio', 'fim', 'loja'].forEach(id => { const e = $n(id); if (e) e.classList.remove('aberta'); });
     tela.classList.add('aberta');
     if (typeof atualizaSetas === 'function') atualizaSetas();
   };
+  // ---------- fim de noite no Modo Normal: sem botões; toca pra ver tudo e volta pro mapa ----------
+  const ehNormalFim = () => modoJogo === 'normal' && !modoTutorial && !window.modoCoop;
+  const fimAntes = fim;
+  fim = function (venceu) {
+    const jogada = noite, min = minuto;
+    const r = fimAntes.apply(this, arguments);
+    if (!ehNormalFim()) return r;
+    $n('btnDeNovo').style.display = 'none'; $n('btnFimMenu').style.display = 'none';
+    const rel = $n('fimRelatorio');
+    rel.querySelectorAll('.fimMoedas').forEach(e => e.remove());
+    const prog = lePct();
+    if (venceu) {
+      delete prog[jogada]; gravaPct(prog);
+      if (jogada >= NOITES_NORMAL) rel.insertAdjacentHTML('afterbegin', '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 20 noites.</small></div>');
+      window._fimNormal = { venceu: true, n: jogada };
+    } else {
+      const { frac, seg, tot } = fracNoite(jogada, min);
+      const melhor = Math.max(prog[jogada] || 0, frac), recorde = frac > (prog[jogada] || 0) + 0.001;
+      prog[jogada] = +melhor.toFixed(3); gravaPct(prog);
+      const pc = Math.floor(frac * 100);
+      const bloco = document.createElement('div'); bloco.className = 'fimProg';
+      bloco.innerHTML = `<div class="fpAnel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="fundo"/><circle cx="50" cy="50" r="44" class="cheio"/></svg><b>0%</b></div>
+        <div class="fpTxt"><b>da noite concluída</b><span>⏱ Sobreviveu <b>${Math.round(seg)}s</b> · faltaram <b>${Math.max(1, Math.round(tot - seg))}s</b></span>
+        ${recorde && prog[jogada] ? `<em>🏅 Seu melhor nessa noite!</em>` : `<em class="cinza">Seu melhor: ${Math.floor(melhor * 100)}%</em>`}</div>`;
+      bloco._anima = async () => {
+        const c = bloco.querySelector('.cheio'), t = bloco.querySelector('.fpAnel b'), t0 = performance.now(), dur = 1300;
+        await new Promise(ok => {
+          const passo = agora => {
+            const k = Math.min(1, (agora - t0) / dur), v = frac * (1 - Math.pow(1 - k, 3));
+            c.style.strokeDasharray = `${(v * 276.5).toFixed(1)} 400`; t.textContent = Math.floor(v * 100) + '%';
+            if (Math.random() < 0.25) try { bip(400 + v * 700, 0.02, 0.04, 'square'); } catch (e) {}
+            if (k < 1) requestAnimationFrame(passo); else ok();
+          };
+          requestAnimationFrame(passo);
+        });
+        t.textContent = pc + '%';
+      };
+      rel.insertAdjacentElement('afterbegin', bloco);
+      window._fimNormal = { perdeu: true, n: jogada };
+    }
+    return r;
+  };
+  // transição pro mapa (chamada pela tela de fim quando acabou de mostrar tudo)
+  window._vaiProMapa = () => {
+    const t = document.createElement('div'); t.className = 'mpTransicao'; document.body.appendChild(t);
+    requestAnimationFrame(() => t.classList.add('fecha'));
+    try { bip(330, 0.12, 0.08, 'sine'); } catch (e) {}
+    setTimeout(() => {
+      const a = window._fimNormal; window._fimNormal = null;
+      document.getElementById('fim').classList.remove('aberta', 'cine', 'sobe', 'tudo');
+      abreNoites(a);
+      t.classList.remove('fecha'); t.classList.add('abre');
+      setTimeout(() => t.remove(), 650);
+    }, 550);
+  };
+  window._mapa = { desenha, animaVitoria, mostraPista, fracNoite, lePct };   // pra testes
+
   function jogaNoite(n) {
     carregaModo('normal');
     noite = n; salvaNoite();
@@ -122,14 +405,20 @@
     iniciaContagemRegressiva(false);
   }
   tela.addEventListener('click', e => {
-    const item = e.target.closest('.noiteItem');
-    if (item && !item.disabled) { if (arrastou) return; jogaNoite(+item.dataset.n); return; }
-    if (e.target.id === 'noitesLoja') { abreLoja('noites'); return; }
+    if (animando) return;
+    const item = e.target.closest('.noiteItem') || (e.target.closest('.mpTxt') && mapa.querySelector(`.mpBola[data-n="${e.target.closest('.mpTxt').dataset.n}"]`));
+    if (item) {
+      if (arrastou) return;
+      if (item.classList.contains('trancada')) { mostraPista(+item.dataset.n); return; }
+      jogaNoite(+item.dataset.n); return;
+    }
     if (e.target.id === 'noitesVoltar') {
       tela.classList.remove('aberta');
       atualizaMenu();
       $n('inicio').classList.add('aberta');
+      return;
     }
+    const pista = $n('mpPista'); if (pista) pista.classList.remove('on');
   });
 
   // botão do Modo Normal no menu

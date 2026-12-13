@@ -131,6 +131,7 @@
     document.getElementById('btnFimMenu').textContent = normal ? '🌙 Lista de noites' : 'Menu inicial';
     document.getElementById('pausaOracao').classList.remove('visivel');   // não fica por cima do resultado
     if (modoTutorial) return;
+    if (normal) return;   // Modo Normal: sem ofertas nem loja (isso é do infinito)
     // ---------- MODO INFINITO: perdeu, perde TUDO (melhorias, ofertas, slots) e volta pra noite 1 ----------
     if (!venceu && !normal) {
       const tinha = sequencia;

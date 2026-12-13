@@ -1,7 +1,7 @@
 // ================= Missão da noite: no começo o jogo congela e oferece uma missão (aceitar ou rejeitar) =================
 // aceitou e cumpriu: ganha o valor dela; aceitou e não cumpriu: perde o mesmo valor (vencendo ou perdendo a noite)
 (function () {
-  const ativo = () => !modoTutorial && !window.modoCoop;
+  const ativo = () => !modoTutorial && !window.modoCoop && !(typeof modoJogo !== 'undefined' && modoJogo === 'normal');
   const inf = () => typeof modoJogo !== 'undefined' && modoJogo === 'infinito';
   // tipo 'manter': começa cumprida e falha se algo acontecer; 'chegar': cumpre quando bate a meta
   const MISSOES = [

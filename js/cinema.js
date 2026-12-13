@@ -206,15 +206,16 @@
     const bLoja = $('fmLoja'); if (bLoja) caixa.insertBefore(bLoja, $('btnDeNovo'));
     // ordem: pontos, ofertas, nota, métricas, desvantagem nova
     const rel = $('fimRelatorio');
-    ['.fimMaldicao', '.metricasGrid', '.notaGeral:not(.ptsBloco)', '.fimMoedas', '.ptsBloco'].forEach(sel => { const e = rel.querySelector(':scope > ' + sel); if (e) rel.prepend(e); });
+    ['.fimMaldicao', '.metricasGrid', '.notaGeral:not(.ptsBloco)', '.fimMoedas', '.ptsBloco', '.fimProg', '.fmZerou'].forEach(sel => { const e = rel.querySelector(':scope > ' + sel); if (e) rel.prepend(e); });
     const pts = rel.querySelector('.ptsBloco'); if (pts) montaPontos(pts);
     // o que vai aparecendo, em ordem
     const itens = [$('fimTexto'), $('fimRelatorio')];
     [...$('fimRelatorio').children].forEach(c => {
       if (c.classList.contains('metricasGrid')) itens.push(...c.children); else itens.push(c);
     });
-    if (bLoja) itens.push(bLoja);
-    itens.push($('btnDeNovo'), $('btnFimMenu'));
+    const soToque = typeof modoJogo !== 'undefined' && modoJogo === 'normal' && !window.modoCoop && typeof window._vaiProMapa === 'function';
+    tela.querySelectorAll('.fimToqueMapa').forEach(e => e.remove());
+    if (!soToque) { if (bLoja) itens.push(bLoja); itens.push($('btnDeNovo'), $('btnFimMenu')); }
     itens.forEach(e => e && e.classList.remove('cineVis'));
     caixa.scrollTop = 0;
     if (venceu) { try { okSom(); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.16, 0.12, 'triangle'), 120 + k * 110)); } catch (e) {} }
@@ -242,13 +243,23 @@
           if (c) { c.textContent = moedas; sobeNumero(c, moedas - ganho); }
         }
       }
+      else if (el._anima) await el._anima(esperaT);
       if (!el.matches('button')) try { bip(620, 0.04, 0.06, 'triangle'); } catch (e) {}
       if (!document.body.classList.contains('mobile')) { const r = el.getBoundingClientRect(), rc = caixa.getBoundingClientRect();   // rola a caixa pra mostrar o que apareceu (no celular não: a pessoa rola sozinha)
         const d = Math.min(r.bottom - rc.bottom + 8, r.top - rc.top - 8);   // nunca deixa o topo do item sumir
         if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
       await esperaT(el.classList.contains('metrica') ? 260 : 420);
     }
+    // Modo Normal: sem botões; mostrou tudo, o próximo toque volta pro mapa
+    if (soToque && id === cineId) {
+      const dica = document.createElement('div'); dica.className = 'fimToqueMapa cineVis'; dica.textContent = 'TOQUE PARA CONTINUAR';
+      caixa.appendChild(dica);
+      await new Promise(ok => acorda.push(ok));
+      if (id !== cineId || estado !== 'fim') return;
+      window._vaiProMapa();
+    }
   }
+  window._fimToca = () => toca();
   // ---------- pontos: o recorde já aparece, a pontuação começa do zero e vai subindo ----------
   const fmt = n => Math.round(n).toLocaleString('pt-BR');
   // infinito: a barra começa na soma das noites anteriores e vai até o recorde (bandeira)
