@@ -131,7 +131,6 @@
     document.getElementById('btnFimMenu').textContent = normal ? '🌙 Lista de noites' : 'Menu inicial';
     document.getElementById('pausaOracao').classList.remove('visivel');   // não fica por cima do resultado
     if (modoTutorial) return;
-    if (normal) return;   // Modo Normal: sem ofertas nem loja (isso é do infinito)
     // ---------- MODO INFINITO: perdeu, perde TUDO (melhorias, ofertas, slots) e volta pra noite 1 ----------
     if (!venceu && !normal) {
       const tinha = sequencia;
@@ -152,7 +151,7 @@
     if (!normal) { sequencia++; recordeSequencia = Math.max(recordeSequencia, sequencia); salvaSequencia(); }
     const pts = Math.round(window.ultimosPontos || 0);
     // modo infinito: oferta rende 40% a mais
-    const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 3.5)), peloCulto = venceu ? (normal ? 40 : 140) : 0;   // infinito: 2,5x o que era (+40%)
+    const pelosPts = Math.floor(pts / 40 * (normal ? 1 : 3.5)) * 2, peloCulto = (venceu ? (normal ? 40 : 140) : 0) * 2;   // ×2 em tudo   // infinito: 2,5x o que era (+40%)
     const mis = window._missao ? window._missao.resultado() : null;
     // missão aceita: cumpriu ganha o valor dela, não cumpriu perde o mesmo valor (vencendo ou perdendo a noite)
     const peloMis = mis ? (mis.ok ? mis.premio : -mis.premio) : 0;
@@ -162,12 +161,11 @@
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? '' : ' · ×3,5 no infinito'}</small></div>
+      <div class="fmGanho">+${ganho} <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${mis ? `<div class="fmMissao ${mis.ok ? 'ok' : 'nao'}">${mis.ok ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt} <b>${mis.ok ? '+' : '−'}${mis.premio} <i class="moedaIc"></i></b></div>` : ''}
-      ${zerouAgora ? '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 7 noites. Agora encara o ♾️ Modo Infinito?</small></div>' : ''}
-      ${normal ? (venceu ? '' : `<div class="fmSeq">💪 Suas melhorias continuam. Tente a noite ${noite} de novo!</div>`) : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
-      <button id="fmLoja" class="fmLoja">🛒 Ir pra loja</button>`;
+      ${normal ? '' : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
+      ${normal ? '' : '<button id="fmLoja" class="fmLoja">🛒 Ir pra loja</button>'}`;
     document.getElementById('fimRelatorio').insertAdjacentElement('afterbegin', bloco);
     // não dá pra pular a loja: o único caminho é ir pra ela (no modo normal, perdendo dá pra tentar de novo direto)
     if (venceu || !normal) {
@@ -175,7 +173,7 @@
       document.getElementById('btnFimMenu').style.display = 'none';
     }
     const conta = bloco.querySelector('#fmConta'), btn = bloco.querySelector('#fmLoja');
-    btn.addEventListener('click', () => abreLoja('fim'));
+    if (btn) btn.addEventListener('click', () => abreLoja('fim'));
     // o número vai subindo: primeiro a soma da noite; depois aparece a missão e soma (ou desconta) o valor dela
     const linhaMis = bloco.querySelector('.fmMissao');
     let animId = 0;

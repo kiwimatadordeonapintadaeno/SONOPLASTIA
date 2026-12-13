@@ -81,6 +81,7 @@
   tela.innerHTML = `<div class="mpScroll" id="mpScroll"><div class="mapa" id="mapaNoites"></div></div>
     <div class="mpTopo">
       <div class="mpTit"><b>MODO NORMAL</b><small>20 noites · perdeu? tenta de novo</small></div>
+      <button id="noitesLoja" class="mpLojaBtn">🛒 Loja<small><i class="moedaIc"></i> <b id="mpMoedas">0</b></small></button>
       <button id="noitesVoltar" class="btnSecundario">← Menu</button>
     </div>
     <div class="mpDica">arraste pra cima ↑</div>`;
@@ -90,10 +91,10 @@
   // ---------- cenário: cada 5 noites é uma paisagem diferente ----------
   const BIOMAS = [
     { chao: '#5fd068', chao2: '#3fb950', arv: ['pinheiro', 'redonda', 'redonda', 'flor', 'flor', 'pedra'], folha: ['#22c55e', '#16a34a'], folha2: ['#4ade80', '#15803d'] },
-    { chao: '#f2b05e', chao2: '#e08f3c', arv: ['redonda', 'redonda', 'pinheiro', 'pedra', 'cogumelo'], folha: ['#f97316', '#c2410c'], folha2: ['#facc15', '#ca8a04'] },
-    { chao: '#fbe29a', chao2: '#f4cd6c', arv: ['cacto', 'cacto', 'palmeira', 'pedra', 'pedra'], folha: ['#16a34a', '#166534'], folha2: ['#22c55e', '#15803d'] },
-    { chao: '#e8f4fd', chao2: '#cfe6f7', arv: ['pinheiroNeve', 'pinheiroNeve', 'pedraNeve', 'boneco'], folha: ['#0f766e', '#115e59'], folha2: ['#14b8a6', '#0f766e'] },
-    { chao: '#5b1a2a', chao2: '#3b0d18', arv: ['seca', 'seca', 'pedraEsc', 'cruz'], folha: ['#1c1917', '#0c0a09'], folha2: ['#292524', '#1c1917'] },
+    { chao: '#e8a05a', chao2: '#d4843f', arv: ['redonda', 'redonda', 'pinheiro', 'pedra', 'cogumelo'], folha: ['#f97316', '#c2410c'], folha2: ['#facc15', '#ca8a04'] },
+    { chao: '#e7b26a', chao2: '#d49a52', arv: ['cacto', 'cacto', 'palmeira', 'pedra', 'pedra'], folha: ['#16a34a', '#166534'], folha2: ['#22c55e', '#15803d'] },
+    { chao: '#9ec5e8', chao2: '#86b1db', arv: ['pinheiroNeve', 'pinheiroNeve', 'pedraNeve', 'boneco'], folha: ['#0f766e', '#115e59'], folha2: ['#14b8a6', '#0f766e'] },
+    { chao: '#7c3a5c', chao2: '#5b2747', arv: ['seca', 'seca', 'pedraEsc', 'cruz'], folha: ['#1c1917', '#0c0a09'], folha2: ['#292524', '#1c1917'] },
   ];
   const biomaDe = n => BIOMAS[Math.min(4, Math.floor((n - 1) / 5))];
   // números "aleatórios" que são sempre os mesmos (o cenário não muda toda vez que abre)
@@ -117,7 +118,7 @@
       case 'redonda': return sombra + tronco + `<circle cx="${x}" cy="${y - 28 * s}" r="${17 * s}" fill="${c2}"/><path d="M${x} ${y - 45 * s} a${17 * s} ${17 * s} 0 0 0 0 ${34 * s} z" fill="${c1}"/><circle cx="${x - 7 * s}" cy="${y - 35 * s}" r="${5 * s}" fill="#fff3"/>`;
       case 'flor': { const cs = ['#f472b6', '#facc15', '#fff', '#a78bfa', '#fb7185']; let g = ''; for (let k = 0; k < 4; k++) { const fx = x + (r() - 0.5) * 30 * s, fy = y - r() * 10 * s; g += `<line x1="${fx}" y1="${fy}" x2="${fx}" y2="${fy - 8 * s}" stroke="#15803d" stroke-width="${1.6 * s}"/><circle cx="${fx}" cy="${fy - 9 * s}" r="${3.2 * s}" fill="${cs[Math.floor(r() * cs.length)]}"/>`; } return g; }
       case 'pedra': case 'pedraNeve': case 'pedraEsc': {
-        const [a, bb] = tipo === 'pedraEsc' ? ['#57534e', '#292524'] : ['#cbd5e1', '#94a3b8'];
+        const [a, bb] = tipo === 'pedraEsc' ? ['#57534e', '#292524'] : tipo === 'pedraNeve' ? ['#94a3b8', '#64748b'] : ['#cbd5e1', '#94a3b8'];
         return sombra + `<polygon points="${x - 14 * s},${y} ${x - 8 * s},${y - 13 * s} ${x + 2 * s},${y - 16 * s} ${x + 2 * s},${y}" fill="${a}"/><polygon points="${x + 2 * s},${y} ${x + 2 * s},${y - 16 * s} ${x + 12 * s},${y - 9 * s} ${x + 15 * s},${y}" fill="${bb}"/>` + (tipo === 'pedraNeve' ? `<polygon points="${x - 8 * s},${y - 13 * s} ${x + 2 * s},${y - 16 * s} ${x + 12 * s},${y - 9 * s} ${x + 2 * s},${y - 11 * s}" fill="#fff"/>` : '');
       }
       case 'cogumelo': return sombra + `<rect x="${x - 3 * s}" y="${y - 10 * s}" width="${6 * s}" height="${10 * s}" fill="#fef3c7"/><path d="M${x - 11 * s} ${y - 9 * s} q${11 * s} ${-16 * s} ${22 * s} 0 z" fill="#dc2626"/><circle cx="${x - 4 * s}" cy="${y - 13 * s}" r="${2 * s}" fill="#fff"/><circle cx="${x + 4 * s}" cy="${y - 12 * s}" r="${1.6 * s}" fill="#fff"/>`;
@@ -139,6 +140,7 @@
     if (modoJogo !== 'normal') carregaModo('normal');
     const max = maxVis || Math.min(NOITES_NORMAL, noiteMax), z = zerou() && !maxVis;
     const prog = lePct();
+    const mm = $n('mpMoedas'); if (mm) mm.textContent = moedas;
     W = mapa.clientWidth || 500; H = PAD_TOPO + PAD_BAIXO + (NOITES.length - 1) * SP;
     const colW = Math.min(600, W), x0 = (W - colW) / 2;
     mapa.style.height = H + 'px';
@@ -178,8 +180,8 @@
       const { x, y } = posicoes[i], ladoTxt = XS[i % 4] > 0.5 ? 'esq' : 'dir';
       const txtX = ladoTxt === 'dir' ? x + 48 : x - 48 - lw;
       const bonX = ladoTxt === 'dir' ? x - 40 : x + 40;
-      const pct = atual && prog[n] ? prog[n] : 0;
-      const anel = pct ? `<svg class="mpAnel" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/></svg>` : '';
+      const pct = feita ? 1 : atual && prog[n] ? prog[n] : 0;   // concluída: anel cheio (verde)
+      const anel = pct ? `<svg class="mpAnel${feita ? ' verde' : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/></svg>` : '';
       return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
           ${anel}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
@@ -275,6 +277,10 @@
     if (bola) {
       bola.classList.add('feita', 'confere');
       const ok = document.createElement('i'); ok.className = 'mpOk grande'; ok.textContent = '✓'; bola.appendChild(ok);
+      bola.querySelectorAll('.mpAnel').forEach(a => a.remove());
+      bola.insertAdjacentHTML('afterbegin', '<svg class="mpAnel verde" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:0 400"/></svg>');
+      const cc = bola.querySelector('.mpAnel .cheio');
+      requestAnimationFrame(() => requestAnimationFrame(() => { cc.style.transition = 'stroke-dasharray .6s ease-out'; cc.style.strokeDasharray = '282.7 400'; }));
       particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#4ade80', '#bbf7d0', '#fff'], 16);
       try { okSom(); bip(988, 0.1, 0.12, 'triangle'); setTimeout(() => bip(1319, 0.16, 0.12, 'triangle'), 110); } catch (e) {}
     }
@@ -348,7 +354,6 @@
     if (!ehNormalFim()) return r;
     $n('btnDeNovo').style.display = 'none'; $n('btnFimMenu').style.display = 'none';
     const rel = $n('fimRelatorio');
-    rel.querySelectorAll('.fimMoedas').forEach(e => e.remove());
     const prog = lePct();
     if (venceu) {
       delete prog[jogada]; gravaPct(prog);
@@ -412,6 +417,7 @@
       if (item.classList.contains('trancada')) { mostraPista(+item.dataset.n); return; }
       jogaNoite(+item.dataset.n); return;
     }
+    if (e.target.closest('#noitesLoja')) { carregaModo('normal'); abreLoja('noites'); return; }
     if (e.target.id === 'noitesVoltar') {
       tela.classList.remove('aberta');
       atualizaMenu();

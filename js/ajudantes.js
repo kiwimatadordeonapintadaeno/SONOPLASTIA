@@ -1,20 +1,23 @@
 // ================= AJUDANTES =================
 // Comprados na loja ficam na conta pra sempre (nem perder no modo infinito tira).
-// Você leva 1 por noite: ele vira uma bolinha no canto da tela. Tocou, assobio, ele entra e faz a habilidade.
+// Você leva até 3 por noite: cada um vira uma bolinha no canto da tela. Tocou, assobio, ele entra e faz a habilidade.
 // Por enquanto é tudo grátis, mas pra adquirir precisa da senha (só pra testes).
 (function () {
   const LS = 'sono_ajudantes';
   const AJUDANTES = [
-    { id: 'lucas', nome: 'Lucas', ic: '💪', cor: '#f97316', cd: 45, pronto: true,
+    { id: 'lucas', nome: 'Lucas', ic: '💪', cor: '#f97316', cd: 15, pronto: true,
       desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
-    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', cor: '#ef4444', cd: 30, pronto: true,
+    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', cor: '#ef4444', cd: 15, pronto: true,
       desc: 'Chame quando o Luiz Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luiz Augusto volta de olho roxo e aparece metade das vezes na noite.' },
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
     { id: 'nycoly', nome: 'Nycoly', ic: '🙋‍♀️', cor: '#ec4899', desc: 'Habilidade em breve.' },
   ];
-  let salvo = { tem: [], eq: null };
+  const MAX_EQ = 3;
+  let salvo = { tem: [], eq: [] };
   try { salvo = Object.assign(salvo, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
+  if (!Array.isArray(salvo.eq)) salvo.eq = salvo.eq ? [salvo.eq] : [];   // antes era só 1
+  const equipado = id => salvo.eq.includes(id);
   const grava = () => { try { localStorage.setItem(LS, JSON.stringify(salvo)); } catch (e) {} };
   const tem = id => salvo.tem.includes(id);
   const def = id => AJUDANTES.find(a => a.id === id);
@@ -27,10 +30,21 @@
   const sec = document.createElement('div'); sec.id = 'ajudLoja';
   const grade = document.getElementById('lojaGrade');
   if (grade) grade.parentNode.insertBefore(sec, grade);
+  // a loja tem duas seções: MELHORIAS e PERSONAGENS (setinha no canto pra trocar)
+  const nav = document.createElement('div'); nav.className = 'lojaPags';
+  nav.innerHTML = `<button class="lojaSeta" data-pag="0" aria-label="Melhorias">◀<small>MELHORIAS</small></button><span class="lojaPagTit"></span><button class="lojaSeta" data-pag="1" aria-label="Personagens">▶<small>PERSONAGENS</small></button>`;
+  const topo = tela && tela.querySelector('.lojaTopo'); if (topo) topo.insertAdjacentElement('afterend', nav);
+  function pagina(k, som) {
+    if (!tela) return;
+    tela.classList.toggle('pagPers', k === 1);
+    nav.querySelector('.lojaPagTit').innerHTML = k === 1 ? '👥 PERSONAGENS <i>2/2</i>' : '⬆️ MELHORIAS <i>1/2</i>';
+    if (som) { try { bip(k ? 760 : 560, 0.05, 0.08, 'sine'); } catch (e) {} const c = tela.querySelector('.lojaCaixa'); if (c) { c.scrollTop = 0; (k ? sec : grade).animate([{ opacity: 0, transform: `translateX(${k ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], 260); } }
+  }
+  nav.addEventListener('click', e => { const b = e.target.closest('[data-pag]'); if (b) pagina(+b.dataset.pag, true); });
   function desenhaLoja() {
-    sec.innerHTML = `<div class="ajTit">👥 AJUDANTES <small>compre quantos quiser · leve 1 por noite · são seus pra sempre</small></div>
+    sec.innerHTML = `<div class="ajTit">👥 PERSONAGENS QUE TE AJUDAM <small>leve até ${MAX_EQ} por noite (${salvo.eq.length}/${MAX_EQ} equipados) · são seus pra sempre</small></div>
       <div class="ajGrade">${AJUDANTES.map(a => {
-        const t = tem(a.id), eq = salvo.eq === a.id;
+        const t = tem(a.id), eq = equipado(a.id);
         const bt = !a.pronto ? '<button disabled>EM BREVE</button>'
           : !t ? `<button data-ajcompra="${a.id}">GRÁTIS 🔒</button>`
           : eq ? `<button data-ajeq="${a.id}" class="ajEq">✔ EQUIPADO</button>` : `<button data-ajeq="${a.id}">EQUIPAR</button>`;
@@ -41,14 +55,17 @@
   }
   if (tela) {
     const abre = window.abreLoja;
-    window.abreLoja = function () { const r = abre.apply(this, arguments); desenhaLoja(); return r; };
+    window.abreLoja = function () { const r = abre.apply(this, arguments); desenhaLoja(); pagina(0); return r; };
     tela.addEventListener('click', e => {
       const c = e.target.closest('[data-ajcompra]'), q = e.target.closest('[data-ajeq]');
       if (c) { pedeSenha(c.dataset.ajcompra); return; }
       if (q) {
         const id = q.dataset.ajeq;
-        salvo.eq = salvo.eq === id ? null : id; grava(); desenhaLoja();
-        try { bip(salvo.eq ? 880 : 440, 0.06, 0.09, 'triangle'); } catch (er) {}
+        if (equipado(id)) salvo.eq = salvo.eq.filter(x => x !== id);
+        else if (salvo.eq.length >= MAX_EQ) { try { erroSom(); } catch (er) {} q.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 200); aviso(`Só dá pra levar ${MAX_EQ} ajudantes. Desequipe um primeiro.`); return; }
+        else salvo.eq.push(id);
+        grava(); desenhaLoja();
+        try { bip(equipado(id) ? 880 : 440, 0.06, 0.09, 'triangle'); } catch (er) {}
       }
     });
   }
@@ -75,7 +92,7 @@
       inp.value = ''; return;
     }
     if (!tem(compraDe)) salvo.tem.push(compraDe);
-    if (!salvo.eq) salvo.eq = compraDe;
+    if (salvo.eq.length < MAX_EQ && !equipado(compraDe)) salvo.eq.push(compraDe);
     grava(); caixaSenha.className = ''; desenhaLoja();
     try { okSom(); [880, 1175, 1480].forEach((f, k) => setTimeout(() => bip(f, 0.07, 0.1, 'triangle'), k * 90)); } catch (e) {}
   }
@@ -84,12 +101,16 @@
   document.getElementById('ajsInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); confirma(); } if (e.key === 'Escape') caixaSenha.className = ''; });
 
   // ---------- NO JOGO: a bolinha ----------
-  const bola = document.createElement('button'); bola.id = 'ajBola';
-  bola.innerHTML = '<span class="ajbCara"></span><i class="ajbAnel"></i><b class="ajbTempo"></b><small class="ajbNome"></small>';
-  document.body.appendChild(bola);
-  let espera = 0, emCena = null;     // cooldown que falta; o ajudante que está agindo
-  const atual = () => (salvo.eq && tem(salvo.eq) && def(salvo.eq).pronto) ? def(salvo.eq) : null;
-  const ativo = () => atual() && !modoTutorial && !window.modoCoop;
+  // uma bolinha pra cada ajudante equipado (até 3); você escolhe qual chamar e quando
+  const bolas = Array.from({ length: MAX_EQ }, (_, i) => {
+    const b = document.createElement('button'); b.className = 'ajBola'; b.id = i ? 'ajBola' + i : 'ajBola'; b.style.setProperty('--i', i);
+    b.innerHTML = '<span class="ajbCara"></span><i class="ajbAnel"></i><b class="ajbTempo"></b><small class="ajbNome"></small>';
+    document.body.appendChild(b); return b;
+  });
+  const esperas = {}; let emCena = null;     // cooldown de cada um; o ajudante que está agindo
+  const equipe = () => salvo.eq.filter(id => tem(id) && def(id) && def(id).pronto).map(def);
+  const atual = () => equipe()[0] || null;
+  const jogavel = () => !modoTutorial && !window.modoCoop;
   function assobio() {
     try {
       const c = ctxAudio, t = c.currentTime;
@@ -116,33 +137,36 @@
     }
     return 'Esse ajudante ainda não tem habilidade.';
   }
-  bola.addEventListener('pointerdown', e => {
+  bolas.forEach(bola => bola.addEventListener('pointerdown', e => {
     e.stopPropagation(); e.preventDefault();
-    const a = atual();
-    if (!a || estado !== 'jogando') return;
-    if (emCena) return;
+    const a = def(bola.dataset.aj || '');
+    if (!a || !jogavel() || estado !== 'jogando') return;
+    const espera = esperas[a.id] || 0;
+    if (emCena) { aviso('Espera: tem um ajudante agindo agora.'); return; }
     if (espera > 0) { aviso(`⏱ ${a.nome} ainda tá descansando: ${Math.ceil(espera)}s`); try { bip(300, 0.06, 0.06, 'square'); } catch (er) {} return; }
     const motivo = podeAgora(a);
     if (motivo) { aviso(motivo); try { erroSom(); } catch (er) {} bola.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
     assobio();
-    espera = a.cd;
+    esperas[a.id] = a.cd;
     bola.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
     if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF();
-  });
+  }));
   function desenhaBola() {
-    const a = ativo() ? atual() : null;
-    const mostra = a && ['jogando', 'pausado', 'ult10'].includes(estado);
-    bola.className = mostra ? 'on' + (espera > 0 || emCena ? ' espera' : '') + (mostra && !emCena && espera <= 0 && !podeAgora(a) ? ' pronto' : '') : '';
-    if (!a) return;
-    const cara = bola.querySelector('.ajbCara');
-    if (cara.textContent !== a.ic) { cara.textContent = a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
-    const fr = espera > 0 ? espera / a.cd : 0;
-    bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
-    bola.querySelector('.ajbTempo').textContent = espera > 0 ? Math.ceil(espera) : '';
+    const eq = jogavel() && ['jogando', 'pausado', 'ult10'].includes(estado) ? equipe() : [];
+    bolas.forEach((bola, i) => {
+      const a = eq[i];
+      if (!a) { bola.className = 'ajBola'; bola.dataset.aj = ''; return; }
+      const espera = esperas[a.id] || 0;
+      bola.className = 'ajBola on' + (espera > 0 || emCena ? ' espera' : '') + (!emCena && espera <= 0 && !podeAgora(a) ? ' pronto' : '');
+      if (bola.dataset.aj !== a.id) { bola.dataset.aj = a.id; bola.querySelector('.ajbCara').textContent = a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
+      const fr = espera > 0 ? espera / a.cd : 0;
+      bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
+      bola.querySelector('.ajbTempo').textContent = espera > 0 ? Math.ceil(espera) : '';
+    });
   }
   setInterval(desenhaBola, 150);
   atualizacoes.push(dt => {
-    if (espera > 0) espera = Math.max(0, espera - dt);
+    for (const k in esperas) if (esperas[k] > 0) esperas[k] = Math.max(0, esperas[k] - dt);
     if (emCena) emCena.passo(dt);
   });
 
@@ -323,11 +347,11 @@
   }
 
   // ---------- limpeza ----------
-  function limpa() { if (emCena && emCena.limpa) try { emCena.limpa(); } catch (e) {} emCena = null; espera = 0; }
+  function limpa() { if (emCena && emCena.limpa) try { emCena.limpa(); } catch (e) {} emCena = null; for (const k in esperas) esperas[k] = 0; }
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = function () { const r = zera.apply(this, arguments); limpa(); return r; };
   (window.limpezas = window.limpezas || []).push(limpa);
 
-  window._ajudantes = { AJUDANTES, salvo, atual, espera: () => espera, emCena: () => !!emCena, zeraEspera: () => { espera = 0; }, desenhaLoja,
-    daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: id => { salvo.eq = id; grava(); } };
+  window._ajudantes = { AJUDANTES, salvo, atual, equipe, espera: id => esperas[id || (atual() || {}).id] || 0, emCena: () => !!emCena, zeraEspera: () => { for (const k in esperas) esperas[k] = 0; }, desenhaLoja,
+    daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: (...ids) => { salvo.eq = ids.slice(0, MAX_EQ); grava(); } };
 })();

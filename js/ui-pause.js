@@ -77,7 +77,7 @@ function renderPauseConteudo() {
       <button class="menuBtn primario" data-continuar>▶ Continuar</button>
       <button class="menuBtn" data-reiniciar>🔄 Reiniciar${perdeTudoAoSair() ? ' <small>(conta como derrota)</small>' : ''}</button>
       <button class="menuBtn" data-config>⚙️ Configurações</button>
-      <button class="menuBtn perigoBtn" data-sair>🚪 Sair${perdeTudoAoSair() ? ' <small>(conta como derrota)</small>' : ''}</button>
+      <button class="menuBtn perigoBtn" data-sair>${(typeof modoJogo !== 'undefined' && modoJogo === 'normal' && !modoTutorial && !window.modoCoop) ? '🗺️ Voltar pro mapa' : '🚪 Sair'}${perdeTudoAoSair() ? ' <small>(conta como derrota)</small>' : ''}</button>
       ${perdeTudoAoSair() ? '<p class="avisoSairPause">♾️ Modo infinito: sair ou reiniciar no meio da noite conta como derrota: você perde as melhorias e a sequência.</p>' : ''}
     `;
   } else {
@@ -168,6 +168,7 @@ elPause.addEventListener('click', e => {
     bip(520, 0.04, 0.08, 'sine');
     renderPauseConteudo();
   } else if ('sair' in b.dataset) {
+    const proMapa = typeof modoJogo !== 'undefined' && modoJogo === 'normal' && !modoTutorial && !window.modoCoop && typeof abreNoites === 'function';
     if (perdeTudoAoSair()) desisteDaSequencia();
     bip(320, 0.08, 0.1, 'sine');
     paraPlayback();
@@ -180,6 +181,7 @@ elPause.addEventListener('click', e => {
     document.getElementById('inicio').classList.add('aberta');
     if (typeof saiTutorial === 'function') saiTutorial();
     if (typeof atualizaMenu === 'function') atualizaMenu();
+    if (proMapa) abreNoites();   // Modo Normal: volta pro mapa
     atualizaSetas();
   } else if (b.id === 'cfgInvX' || b.id === 'cfgInvY') {
     if (b.id === 'cfgInvX') inverteX = !inverteX; else inverteY = !inverteY;
