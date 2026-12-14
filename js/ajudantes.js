@@ -5,9 +5,9 @@
 (function () {
   const LS = 'sono_ajudantes';
   const AJUDANTES = [
-    { id: 'lucas', nome: 'Lucas', ic: '💪', cor: '#f97316', cd: 15, pronto: true,
+    { id: 'lucas', nome: 'Lucas', ic: '💪', logo: LOGOS_AJUD.lucas, cor: '#f97316', cd: 15, pronto: true,
       desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
-    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', cor: '#ef4444', cd: 15, pronto: true,
+    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', logo: LOGOS_AJUD.luizf, cor: '#ef4444', cd: 15, pronto: true,
       desc: 'Chame quando o Luis Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luis Augusto volta de olho roxo e aparece metade das vezes na noite.' },
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
@@ -50,7 +50,7 @@
           : eq ? `<button data-ajeq="${a.id}" class="ajEq">✔ EQUIPADO</button>` : `<button data-ajeq="${a.id}">EQUIPAR</button>`;
         return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}" data-aj="${a.id}">
           <button class="ajVerDesc" data-ajdesc="${a.id}" aria-label="Ver descrição">ℹ️</button>
-          <div class="ajCara" style="--c:${a.cor}">${a.ic}</div>
+          <div class="ajCara${a.logo ? ' foto' : ''}" style="--c:${a.cor}">${a.logo ? `<img src="${a.logo}" alt="">` : a.ic}</div>
           <b class="ajNome">${a.nome}</b>
           ${bt}
           <div class="ajBalao">${a.desc}</div></div>`;
@@ -165,7 +165,7 @@
       if (!a) { bola.className = 'ajBola'; bola.dataset.aj = ''; return; }
       const espera = esperas[a.id] || 0;
       bola.className = 'ajBola on' + (espera > 0 || emCena ? ' espera' : '') + (!emCena && espera <= 0 && !podeAgora(a) ? ' pronto' : '');
-      if (bola.dataset.aj !== a.id) { bola.dataset.aj = a.id; bola.querySelector('.ajbCara').textContent = a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
+      if (bola.dataset.aj !== a.id) { bola.dataset.aj = a.id; bola.querySelector('.ajbCara').innerHTML = a.logo ? `<img src="${a.logo}" alt="">` : a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
       const fr = espera > 0 ? espera / a.cd : 0;
       bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
       bola.querySelector('.ajbTempo').textContent = espera > 0 ? Math.ceil(espera) : '';
@@ -192,6 +192,38 @@
     g.userData.bracos = bracos;   // [esquerdo, direito]
     return g;
   }
+  // ---------- ajudante de foto: painel recortado que sempre olha pra cabine, com troca de pose ----------
+  const _tex = {};
+  const texDe = id => { let t = _tex[id]; if (!t) { t = _tex[id] = new THREE.TextureLoader().load(FOTOS_HOMEM[id]); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; } return t; };
+  // contorno na cor tema (personagem usável): cópias só da silhueta, um tiquinho deslocadas, atrás da foto
+  const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+  const FRAG = 'uniform sampler2D map; uniform vec3 cor; varying vec2 vUv; void main(){ if (texture2D(map, vUv).a < 0.5) discard; gl_FragColor = vec4(cor, 1.0); }';
+  function contorno(m, cor) {
+    const mat = new THREE.ShaderMaterial({ uniforms: { map: { value: m.material.map }, cor: { value: new THREE.Color(cor) } }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide });
+    const d = 0.02;
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2, c = new THREE.Mesh(m.geometry, mat);
+      c.position.set(Math.cos(a) * d, Math.sin(a) * d, -0.006); m.add(c);
+    }
+    return mat;
+  }
+  function fotoAjud(id, alt, cor) {
+    const g = modeloPessoa({ foto: id, altFoto: alt });
+    const borda = cor ? contorno(g.userData.foto, cor) : null;
+    g.userData.pose = (idp, espelha) => {
+      const m = g.userData.foto, t = texDe(idp);
+      if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; if (borda) borda.uniforms.map.value = t; }
+      m.scale.x = PROP_HOMEM[idp] / PROP_HOMEM[id] * (espelha ? -1 : 1);
+    };
+    return g;
+  }
+  const _cam = new THREE.Vector3();
+  function olhaCabine(g) {   // vira o painel pra câmera (só no eixo vertical)
+    const mola = g.userData.mola; if (!mola) return;
+    g.updateMatrixWorld(true); camera.getWorldPosition(_cam); mola.worldToLocal(_cam);
+    mola.rotation.y += Math.atan2(_cam.x, _cam.z);
+  }
+  const pulinho = (g, t) => { g.userData.mola.position.y = Math.abs(Math.sin(t * 12)) * 0.06; };
   const andaPara = (g, x, z, vel, dt) => {
     const dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz), p = vel * dt;
     if (d <= p) { g.position.x = x; g.position.z = z; return true; }
@@ -210,7 +242,8 @@
   }
   function chamaLucas() {
     const n = alvoLucas(); if (!n || n === 'protegido') return;
-    const g = boneco({ camisa: 0xea580c, pele: 0xc68a5e, cabelo: 0x1f1309 });
+    const g = fotoAjud('lucas', 1.78, '#f97316');
+    g.userData.pose('lucas', true);   // chega andando pra esquerda: virado pra esquerda
     const alvoX = n.grupo.position.x, alvoZ = n.grupo.position.z;
     g.position.set(2.6, 0, -2.25); scene.add(g);
     aviso('💪 Lucas tá chegando!', false, true);
@@ -218,14 +251,15 @@
     const ini = { x: 0, y: 0, z: 0 };
     emCena = { passo(dt) {
       t += dt;
+      olhaCabine(g);
       if (fase === 'vem') {
-        passinho(g, t);
-        if (andaPara(g, alvoX + 0.5, alvoZ, 4.2, dt)) { fase = 'pega'; t = 0; g.position.y = 0; g.rotation.y = -Math.PI / 2; agarra(); }
+        pulinho(g, t);
+        if (andaPara(g, alvoX + 0.5, alvoZ, 4.2, dt)) { fase = 'pega'; t = 0; g.userData.mola.position.y = 0; g.rotation.y = -Math.PI / 2; g.userData.pose('lucasb'); agarra(); }
         return;
       }
       if (fase === 'pega') {          // levanta com os dois braços
         const k = Math.min(1, t / 0.55);
-        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * 0.95 * k; b.rotation.z = 0; });
+        g.userData.mola.scale.y = 1 - Math.sin(Math.min(1, t / 0.3) * Math.PI) * 0.06;   // agacha um pouco e levanta
         // a pessoa vai deitando e sobe atravessada em cima das mãos dele (que nem levantar um tronco)
         n.grupo.position.set(alvoX + (0.5 - 0.85 - alvoX + alvoX) * k, k * 2.0, alvoZ + 0.08 * k);
         n.grupo.rotation.z = -k * Math.PI / 2;
@@ -236,7 +270,6 @@
       if (fase === 'gira') {          // vira pra igreja e pega impulso
         const k = Math.min(1, t / 0.35);
         g.rotation.y = -Math.PI / 2 - Math.PI / 2 * k;      // vira de costas pra mesa, de frente pra igreja
-        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * (0.95 + 0.2 * k); });
         n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 2.0 + 0.15 * k, g.position.z + 0.08 - 0.3 * k);
         n.grupo.rotation.set(0, 0, -Math.PI / 2);
         if (t >= 0.4) {
@@ -250,14 +283,15 @@
       }
       if (fase === 'joga') {          // braços pra frente, a pessoa voa girando
         const k = Math.min(1, t / 1.25);
-        g.userData.bracos.forEach(b => { b.rotation.x = -Math.PI * (1.15 - 0.6 * Math.min(1, t / 0.2)); });
+        g.userData.mola.position.y = Math.sin(Math.min(1, t / 0.25) * Math.PI) * 0.12;   // impulso
         n.grupo.position.set(ini.x + (voo.x - ini.x) * k, ini.y + Math.sin(k * Math.PI) * 1.4 - k * 0.6, ini.z + (voo.z - ini.z) * k);
         n.grupo.rotation.z = -Math.PI / 2 + k * 9;   // sai rodopiando
         if (k >= 1) { scene.remove(n.grupo); fase = 'sai'; t = 0; try { bip(70, 0.3, 0.2, 'sine'); shakeCamera(0.15); } catch (e) {} }
         return;
       }
       if (fase === 'sai') {
-        passinho(g, t);
+        g.userData.pose('lucas');
+        pulinho(g, t);
         if (andaPara(g, 2.6, -2.25, 4.2, dt)) { scene.remove(g); emCena = null; }
       }
     }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
@@ -307,22 +341,27 @@
     const J = window._janelaRede;
     if (!J || !J.ativo()) return;
     J.trava(true);
-    const g = boneco({ camisa: 0xdc2626, pele: 0xb9825c, cabelo: 0x2a1d14 });
-    g.position.set(0.3, -2.6, -0.42); g.rotation.y = -0.35;     // fora da janela, atrás do Luis Augusto
+    const g = fotoAjud('luizf', 1.2, '#ef4444');
+    const Y0 = -2.05, Y1 = -0.8, VISIVEL = -1.6;
+    g.position.set(0.3, Y0, -0.42); g.rotation.y = -0.35;     // fora da janela, atrás do Luis Augusto
     J.jan.add(g);
     const fumaca = nuvem(); fumaca.position.set(0.08, 0.05, -0.28); fumaca.visible = false; J.jan.add(fumaca);
     aviso('🥊 Luiz Felipe chegou por trás do Luis Augusto!', false, true);
     let fase = 'sobe', t = 0;
-    const [bE, bD] = g.userData.bracos;
+    const joinha = (() => {   // 👍 que aparece do lado dele no fim
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '52px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👍', 32, 36);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.scale.setScalar(0.35); sp.position.set(0.45, 0.95, 0.1); sp.visible = false; g.userData.mola.add(sp); return sp;
+    })();
     emCena = { passo(dt) {
       t += dt;
+      olhaCabine(g);
       if (fase === 'sobe') {
-        g.position.y = -2.6 + Math.min(1, t / 0.5) * 1.3; g.visible = g.position.y > -2.15;
+        g.position.y = Y0 + Math.min(1, t / 0.5) * (Y1 - Y0); g.visible = g.position.y > VISIVEL;
         if (t > 0.55) { fase = 'ameaca'; t = 0; }
         return;
       }
       if (fase === 'ameaca') {        // puxa o braço pra trás e ameaça o soco
-        bD.rotation.x = -2.5 - Math.sin(t * 9) * 0.35; bD.rotation.z = -0.3; bE.rotation.x = -1.1;
+        const m = g.userData.mola; m.rotation.z = Math.sin(t * 22) * 0.05; m.scale.setScalar(1 + Math.abs(Math.sin(t * 9)) * 0.06);   // treme de raiva
         if (t > 0.9) { fase = 'briga'; t = 0; fumaca.visible = true; J.homem.visible = true; shakeCamera(0.25); }
         return;
       }
@@ -331,23 +370,21 @@
         g.visible = false; J.homem.visible = false;
         if (Math.random() < dt * 9) try { bip(120 + Math.random() * 300, 0.05, 0.12, Math.random() < 0.5 ? 'square' : 'sawtooth'); } catch (e) {}
         if (Math.random() < dt * 2) shakeCamera(0.12);
-        if (t > 3) { fase = 'joinha'; t = 0; fumaca.visible = false; g.visible = true; J.apanhou(); bE.rotation.x = 0; bD.rotation.x = -1.4; bD.rotation.z = 0; g.rotation.y = 0;
-          stats.problemasResolvidos++; combo++; ganha(3); disparaPopup('LUIZ AUGUSTO APANHOU! 🥊');
+        if (t > 3) { fase = 'joinha'; t = 0; fumaca.visible = false; g.visible = true; J.apanhou(); g.userData.mola.rotation.z = 0; g.userData.mola.scale.setScalar(1); joinha.visible = true;
+          stats.problemasResolvidos++; combo++; ganha(3); disparaPopup('LUIS AUGUSTO APANHOU! 🥊');
           try { okSom(); } catch (e) {}
           aviso('👍 Luiz Felipe deu um jeito nele. Agora ele vai aparecer bem menos...', false, true);
           J.jan.remove(fumaca);
-          // joinha: um dedão pra cima na mão
-          const dedo = box(0.05, 0.05, 0.13, mat(0xb9825c), 0, -0.6, 0.1, bD); g.userData.dedo = dedo;
         }
         return;
       }
       if (fase === 'joinha') {
-        bD.rotation.x = -1.4 + Math.sin(t * 8) * 0.1;
+        joinha.position.y = 0.95 + Math.sin(t * 8) * 0.04;
         if (t > 1.2) { fase = 'desce'; t = 0; }
         return;
       }
       if (fase === 'desce') {
-        g.position.y = -1.3 - Math.min(1, t / 0.5) * 1.3; g.visible = g.position.y > -2.15;
+        g.position.y = Y1 - Math.min(1, t / 0.5) * (Y1 - Y0); g.visible = g.position.y > VISIVEL;
         if (t > 0.55) { J.jan.remove(g); emCena = null; }
       }
     }, limpa() { J.jan.remove(g); J.jan.remove(fumaca); J.trava(false); } };
