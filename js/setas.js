@@ -6,6 +6,7 @@
   const LUGAR = {
     mixer: { lado: 0, pos: V(0.45, 1.05, -1.0) },
     receptor: { lado: 0, pos: V(-0.5, 1.12, -0.95) },
+    frequencia: { lado: 0, pos: V(-0.5, 1.2, -0.95) },
     monitor: { lado: 1, pos: V(-1.5, 1.42, 0.2) },
     estojo: { lado: 1, pos: V(-1.28, 0.98, 0.62) },
     janela: { lado: -1, pos: V(1.76, 2.2, -0.6) },
@@ -28,6 +29,7 @@
     if (window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa())) l.push(['janela', '🪟']);
     if (typeof halterAtivo !== 'undefined' && halterAtivo) l.push(['marombeiro', '💪']);
     if (mics.some((m, i) => (m.bateria <= 8 || m.temPilha === false) && !mutados['mic' + (i + 1)])) l.push(['receptor', '🔋']);
+    if (window._freqAtiva && _freqAtiva()) l.push(['frequencia', '📶']);
     if (window._crianca) { const sc = _crianca.seta(); if (sc) l.push(sc); }
     // caneta: primeiro o estojo; com a caneta na mão, a pessoa que pediu
     if (typeof pedidoCanetaNPC !== 'undefined' && pedidoCanetaNPC && pedidoCanetaNPC.chegou && !pedidoCanetaNPC.saindo) l.push([canetaNaMao ? 'pessoaCaneta' : 'estojo', '✏️']);
@@ -51,6 +53,7 @@
       girar(+lado > 0 ? 1 : -1);
     });
   });
+  window._setaInfo = { LUGAR, borda };
   const pulos = [];
   const pulo = i => { while (pulos.length <= i) { const d = document.createElement('div'); d.className = 'setaAqui'; document.body.appendChild(d); pulos.push(d); } return pulos[i]; };
 

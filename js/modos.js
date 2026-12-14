@@ -7,7 +7,7 @@
   const NOITES = [
     ['Primeira noite', 'Um irmão de cada vez pedindo músicas, avisos e microfone.', ['josi', 'ant', 'eli']],
     ['Microfonia', 'O som começa a apitar. Abaixe o volume rapidinho!', []],
-    ['Vídeos e adoração', 'Mais coisas no culto: vídeos do Ancião Filipe e a Adoração Infantil da Irmã Simone.', ['fil', 'sim']],
+    ['Frequência', 'O aparelho de frequência dispara: arraste até ficar no verde. E chegam vídeos do Ancião Filipe e a Adoração Infantil da Irmã Simone.', ['fil', 'sim']],
     ['O pendrive', 'O Pastor Neuber chega com um pendrive pra passar no telão.', ['neu']],
     ['Tem alguém na janela', 'O Luiz Augusto aparece na janela. Feche antes que ele entre!', ['luiz']],
     ['Cabos', 'Um cabo se solta debaixo da mesa. Ligue as cores certas.', []],
@@ -133,6 +133,15 @@
   // distância de um ponto até o caminho (pra não pôr árvore em cima da estrada)
   function pertoDoCaminho(px, py, amostras, lim) { for (const [x, y] of amostras) if (Math.abs(x - px) < lim && Math.abs(y - py) < lim) return true; return false; }
 
+  // bandeira de "fulano está aqui" na noite atual (dá pra desligar nas configurações)
+  const bandeiraOn = () => { try { return localStorage.getItem('sono_bandeira') !== '0'; } catch (e) { return true; } };
+  window.bandeiraMapa = v => { if (v != null) { try { localStorage.setItem('sono_bandeira', v ? '1' : '0'); } catch (e) {} } return bandeiraOn(); };
+  const escapa = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function bandeira(x, y) {
+    let nick = ''; try { nick = (localStorage.getItem('sono_nick') || '').trim(); } catch (e) {}
+    const ini = nick ? escapa([...nick][0].toUpperCase()) : '★';
+    return `<div class="mpBandeira" style="left:${x}px;top:${y}px"><span class="mbTxt">${nick ? `<b>${escapa(nick)}</b> está aqui` : 'Você está aqui'}</span><i class="mbMastro"></i><i class="mbPano">${ini}</i></div>`;
+  }
   const SP = 150, PAD_TOPO = 120, PAD_BAIXO = 110, XS = [0.5, 0.72, 0.5, 0.28];
   let posicoes = [], W = 0, H = 0;
   // maxVis: até que noite mostrar liberada (pra animação de desbloqueio começar "antes")
@@ -190,6 +199,7 @@
           <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque pra ver uma pista 🔍`}</span>
           <small>⏱ ${segNoite(n)}s + final</small>
         </div>
+        ${atual && bandeiraOn() ? bandeira(x, y) : ''}
         ${quem.length ? `<div class="mpBons ${ladoTxt === 'dir' ? 'esq' : 'dir'}${aberta && !quem.includes('ellen') ? '' : ' sombra'}" style="left:${bonX}px;top:${y}px">${quem.map(boneco).join('')}</div>` : ''}`;
     }).join('') + '<div class="mpPista" id="mpPista"></div>';
   }
@@ -402,6 +412,29 @@
     const prog = lePct();
     if (venceu) {
       delete prog[jogada]; gravaPct(prog);
+      // venceu: o anel enche até 100% e vira "NOITE CONCLUÍDA" com o confere
+      const tot = fracNoite(jogada, 0).tot;
+      const bv = document.createElement('div'); bv.className = 'fimProg venceu';
+      bv.innerHTML = `<div class="fpAnel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="fundo"/><circle cx="50" cy="50" r="44" class="cheio"/></svg><b>0%</b><i class="fpOk">✓</i></div>
+        <div class="fpTxt"><b class="fpTit">da noite concluída</b><span>⏱ Sobreviveu os <b>${Math.round(tot)}s</b> inteiros</span></div>`;
+      bv._anima = async () => {
+        const c = bv.querySelector('.cheio'), t = bv.querySelector('.fpAnel b'), t0 = performance.now(), dur = 1300;
+        bv.classList.remove('pronto');
+        await new Promise(ok => {
+          const passo = agora => {
+            const k = Math.min(1, (agora - t0) / dur), v = 1 - Math.pow(1 - k, 3);
+            c.style.strokeDasharray = `${(v * 276.5).toFixed(1)} 400`; t.textContent = Math.floor(v * 100) + '%';
+            if (Math.random() < 0.25) try { bip(400 + v * 700, 0.02, 0.04, 'square'); } catch (e) {}
+            if (k < 1) requestAnimationFrame(passo); else ok();
+          };
+          requestAnimationFrame(passo);
+        });
+        t.textContent = '';
+        bv.querySelector('.fpTit').textContent = '✅ NOITE CONCLUÍDA!';
+        bv.classList.add('pronto');
+        try { okSom(); bip(988, 0.1, 0.12, 'triangle'); setTimeout(() => bip(1319, 0.16, 0.12, 'triangle'), 110); } catch (e) {}
+      };
+      rel.insertAdjacentElement('afterbegin', bv);
       if (jogada >= NOITES_NORMAL) rel.insertAdjacentHTML('afterbegin', '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 20 noites.</small></div>');
       window._fimNormal = { venceu: true, n: jogada };
     } else {

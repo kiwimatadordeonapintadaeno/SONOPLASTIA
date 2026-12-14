@@ -220,13 +220,13 @@ let embaixoDaMesa = false;
       caboProblema = { canal };
       rodadas = window.maldicao && maldicao('cabos2') ? 2 : 1; feitas = 0;
       sorteiaFios();
-      proxCabo = minuto + 38 + Math.random() * 30;
+      proxCabo = minuto + (38 + Math.random() * 30) * (1 + 0.2 * nivel('fita'));   // loja: Fita nos Cabos
       erroSom();
       aviso(`🔌 Deu problema nos cabos embaixo da mesa! ${NOME_CANAL[canal]} sem som. Aperte o ❗⬇`, true);
       apresenta('cabo', 'Problema nos CABOS: aperte o botão ❗⬇' + (modoMobile() ? '' : ' (ou Q)') + ' pra descer embaixo da mesa e ligue cada cabo na entrada da MESMA COR.');
     }
     if (caboProblema) {
-      perde(1.4 * dt);
+      perde(1.4 * dt, null, embaixoDaMesa ? null : btn);
       tAlarme -= dt;
       if (tAlarme <= 0 && !embaixoDaMesa) { tAlarme = 2.2; bip(980, 0.06, 0.07, 'square'); setTimeout(() => bip(740, 0.08, 0.07, 'square'), 110); }
     }

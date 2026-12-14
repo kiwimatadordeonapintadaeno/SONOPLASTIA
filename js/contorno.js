@@ -25,7 +25,7 @@
     const maior = Math.max(0, ...pecas.map(p => p[1]));
     pecas.filter(p => p[1] >= maior * 0.15).forEach(p => casca(p[0]));
   }
-  const QUAIS = ['pc', 'estojo', 'mixer', 'receptor', 'caixa'];
+  const QUAIS = ['pc', 'estojo', 'mixer', 'receptor', 'frequencia', 'caixa'];
   clicaveis.slice().forEach(o => {
     const a = o.userData.acao;
     if (!QUAIS.includes(a)) return;

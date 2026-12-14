@@ -14,6 +14,7 @@
     pendrive: a => a.pendrive && a.pendrive(M),
     janela: a => a.janela && a.janela(M),
     cabo: a => a.cabo && a.cabo(M),
+    frequencia: a => a.frequencia && a.frequencia(M),
     reclamao: a => a.reclamao && a.reclamao(M),
     crianca: a => a.crianca && a.crianca(M),
     telaAzul: a => a.telaAzul && a.telaAzul(M),

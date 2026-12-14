@@ -102,6 +102,10 @@ function renderPauseConteudo() {
         <span>⬜ Contorno nos objetos</span>
         <button class="btnMute ${window.contornoObjetos && contornoObjetos() ? 'ativo' : 'mutado'}" id="cfgContornoBtn">${window.contornoObjetos && contornoObjetos() ? 'LIGADO' : 'DESLIGADO'}</button>
       </div>
+      <div class="cfgLinha">
+        <span>🚩 Bandeira com seu nick no mapa</span>
+        <button class="btnMute ${window.bandeiraMapa && bandeiraMapa() ? 'ativo' : 'mutado'}" id="cfgBandeiraBtn">${window.bandeiraMapa && bandeiraMapa() ? 'LIGADA' : 'DESLIGADA'}</button>
+      </div>
       ${podeTelaCheia() ? `<div class="cfgLinha">
         <span>⛶ Tela cheia</span>
         <button class="btnMute ${emTelaCheia() ? 'ativo' : 'mutado'}" id="cfgTelaCheiaBtn">${emTelaCheia() ? 'LIGADA' : 'DESLIGADA'}</button>
@@ -199,6 +203,10 @@ elPause.addEventListener('click', e => {
   } else if (b.id === 'cfgTelaCheiaBtn') {
     alternaTelaCheia();
     bip(emTelaCheia() ? 400 : 720, 0.05, 0.09, 'sine');
+  } else if (b.id === 'cfgBandeiraBtn' && window.bandeiraMapa) {
+    const v = bandeiraMapa(!bandeiraMapa());
+    bip(v ? 720 : 400, 0.05, 0.09, 'sine');
+    renderPauseConteudo();
   } else if (b.id === 'cfgContornoBtn' && window.contornoObjetos) {
     const v = contornoObjetos(!contornoObjetos());
     bip(v ? 720 : 400, 0.05, 0.09, 'sine');

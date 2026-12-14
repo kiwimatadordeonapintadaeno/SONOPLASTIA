@@ -11,20 +11,24 @@
     + '<path d="M14 28c0 10 8 17 18 17s18-7 18-17" fill="none" stroke="url(#gTot)" stroke-width="4" stroke-linecap="round"/>'
     + '<rect x="29" y="45" width="6" height="9" fill="url(#gTot)"/><rect x="18" y="53" width="28" height="7" rx="3" fill="url(#gTot)" stroke="#6b4a00" stroke-width="1.5"/></svg>';
   window.ICO_TOTEM = ICO_TOTEM;
-  const MULT = [1, 1.6, 2.5, 3.8, 5.5];   // quanto cada nível custa a mais que o primeiro
+  const MULT = [1, 1.7, 2.8, 4.4, 6.6, 9.5];   // quanto cada nível custa a mais que o primeiro (os últimos níveis são bem caros)
   const ITENS = [
-    { id: 'pilhas', icone: '🔋', nome: 'Pilhas Turbo', base: 120, max: 4, ef: n => `A bateria dos microfones dura <b>${fx(1 + 0.25 * n)}×</b>.` },
-    { id: 'carregRapido', icone: '⚡', nome: 'Carregador Rápido', base: 110, max: 4, ef: n => `As pilhas carregam <b>${fx(1 + 0.25 * n)}×</b> mais rápido.` },
+    { id: 'pilhas', icone: '🔋', nome: 'Pilhas Turbo', base: 120, max: 6, ef: n => `A bateria dos microfones dura <b>${fx(1 + 0.25 * n)}×</b>.` },
+    { id: 'carregRapido', icone: '⚡', nome: 'Carregador Rápido', base: 110, max: 6, ef: n => `As pilhas carregam <b>${fx(1 + 0.25 * n)}×</b> mais rápido.` },
     { id: 'carregSeguro', icone: '🔌', nome: 'Carregador Inteligente', base: 200, max: 4, ef: n => n >= 4 ? 'Desliga sozinho em 100%: a pilha <b>nunca explode</b>.' : `A pilha aguenta <b>+${5 * n} s</b> em 100% antes de explodir.` },
-    { id: 'oracao', icone: '🙏', nome: 'Culto de Vigília', base: 100, max: 4, ef: n => `A pausa da oração dura <b>${fx(1 + 0.25 * n)}×</b>.` },
-    { id: 'supressor', icone: '🎧', nome: 'Supressor de Microfonia', base: 130, max: 4, ef: n => `A <b>microfonia</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra voltar.` },
-    { id: 'cabos', icone: '🎚️', nome: 'Cabos Novos', base: 120, max: 4, ef: n => `A <b>interferência</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra voltar.` },
-    { id: 'projetor', icone: '📽️', nome: 'Projetor Novo', base: 120, max: 4, ef: n => `O projetor demora <b>${fx(1 + 0.2 * n)}×</b> mais pra perder o sinal.` },
+    { id: 'oracao', icone: '🙏', nome: 'Culto de Vigília', base: 100, max: 6, ef: n => `A pausa da oração dura <b>${fx(1 + 0.25 * n)}×</b>.` },
+    { id: 'supressor', icone: '🎧', nome: 'Supressor de Microfonia', base: 130, max: 6, ef: n => `A <b>microfonia</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra voltar.` },
+    { id: 'cabos', icone: '🎚️', nome: 'Cabos Novos', base: 120, max: 6, ef: n => `A <b>interferência</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra voltar.` },
+    { id: 'projetor', icone: '📽️', nome: 'Projetor Novo', base: 120, max: 6, ef: n => `O projetor demora <b>${fx(1 + 0.2 * n)}×</b> mais pra perder o sinal.` },
     { id: 'antivirus', icone: '🛡️', nome: 'Antivírus Arca Segura', base: 150, max: 5, ef: n => `Bloqueia <b>${18 * n}%</b> dos anúncios e a tela azul aparece <b>${12 * n}%</b> menos.` },
-    { id: 'jo', icone: '🧔', nome: 'Paciência de Jó', base: 200, max: 4, ef: n => `A igreja perde <b>${5 * n}% menos</b> paciência com tudo.` },
-    { id: 'tranca', icone: '🪟', nome: 'Alavanca Lubrificada', base: 80, max: 4, ef: n => `A janela fecha <b>${Math.round(0.03 * n / 0.16 * 100)}%</b> mais rápido na cara do homem.` },
+    { id: 'jo', icone: '🧔', nome: 'Paciência de Jó', base: 200, max: 6, ef: n => `A igreja perde <b>${5 * n}% menos</b> paciência com tudo.` },
+    { id: 'tranca', icone: '🪟', nome: 'Alavanca Lubrificada', base: 80, max: 6, ef: n => `A janela fecha <b>${Math.round(0.03 * n / 0.16 * 100)}%</b> mais rápido na cara do homem.` },
     { id: 'whey', icone: '🥛', nome: 'Whey Protein', base: 90, max: 2, ef: n => `O halter pede <b>${n} ${n === 1 ? 'repetição' : 'repetições'} a menos</b> e dá <b>+${fx(1.5 * n)} s</b>.` },
-    { id: 'ataImpressa', icone: '📜', nome: 'Ata Impressa', base: 70, max: 4, ef: n => `Na leitura da ata você tem <b>+${n} s</b> por nome.` },
+    { id: 'ataImpressa', icone: '📜', nome: 'Ata Impressa', base: 70, max: 6, ef: n => `Na leitura da ata você tem <b>+${n} s</b> por nome.` },
+    { id: 'antena', icone: '📡', nome: 'Antena Nova', base: 130, max: 6, ef: n => `A <b>frequência</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra disparar.` },
+    { id: 'fita', icone: '🩹', nome: 'Fita nos Cabos', base: 120, max: 6, ef: n => `Os <b>cabos embaixo da mesa</b> demoram <b>${fx(1 + 0.2 * n)}×</b> mais pra soltar.` },
+    { id: 'cafe', icone: '☕', nome: 'Cafezinho da Recepção', base: 220, max: 6, ef: n => `As pessoas esperam <b>${8 * n}% mais</b> antes de desistir do pedido.` },
+    { id: 'dizimo', icone: '💰', nome: 'Cofre do Dízimo', base: 260, max: 5, ef: n => `Você ganha <b>+${6 * n}%</b> de ofertas no fim de cada noite.` },
     { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', precos: [850], max: 1, ef: () => 'O Seu Manoel <b>não consegue nem falar</b>: o Anti-Manoel aparece e manda ele embora girando.' },
     { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [2250], max: 1, ef: () => '' },
   ];
@@ -157,14 +161,14 @@
     const peloMis = mis ? (mis.ok ? mis.premio : -mis.premio) : 0;
     // a paciência da igreja no fim do culto vira a porcentagem da oferta que entra
     const pac = Math.max(0, Math.min(100, Math.round(paciencia))), bruto = pelosPts + peloCulto;
-    const ganho = Math.round(bruto * pac / 100);
+    const ganho = Math.round(bruto * pac / 100 * (1 + 0.06 * nivel('dizimo')));   // loja: Cofre do Dízimo
     const antes = moedas, soma = antes + ganho;
     window._ultimoGanho = { antes, depois: Math.max(0, soma + peloMis), ganho };
     moedas = Math.max(0, soma + peloMis); salvaLoja(); atualizaSaldoMenu();
     const bloco = document.createElement('div');
     bloco.className = 'fimMoedas';
     bloco.innerHTML = `
-      <div class="fmGanho">+<span id="fmGanhoN">0</span> <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}</small></div>
+      <div class="fmGanho">+<span id="fmGanhoN">0</span> <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}${nivel('dizimo') ? ` · 💰 +${6 * nivel('dizimo')}%` : ''}</small></div>
       <div class="fmPac">⛪ Paciência da igreja: <b>${pac}%</b> <small>→ fica ${pac}% da oferta</small></div>
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${mis ? `<div class="fmMissao ${mis.ok ? 'ok' : 'nao'}">${mis.ok ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt} <b>${mis.ok ? '+' : '−'}${mis.premio} <i class="moedaIc"></i></b></div>` : ''}

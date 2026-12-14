@@ -27,7 +27,7 @@ const fatorNoite = () => {
 const DESBLOQUEIO = {
   microfonia: [1, 100],
   janela: [2, 20], cabo: [2, 70],
-  interferencia: 3, halter: [3, 50], reclamao: [3, 100],
+  interferencia: 3, halter: [3, 50], reclamao: [3, 100], frequencia: [2, 40],
   projetor: 4, disparo: [4, 50], ata: [4, 80],
   anuncios: 5, npcRaro: 5,
   telaAzul: 6,
@@ -37,7 +37,7 @@ const DESBLOQUEIO = {
 };
 // MODO NORMAL: em que noite (de 20) cada coisa aparece. Uma novidade por noite.
 const DESBLOQUEIO_NORMAL = {
-  microfonia: 2, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
+  microfonia: 2, frequencia: 3, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
   disparo: 11, ata: 12, anuncios: 13, impaciente: 14, npcRaro: 14, crianca: 15, telaAzul: 16, blecaute: 17,
   anciao: 18, duplo: 19, caos: 20, retaFinal: 20,
 };
@@ -65,7 +65,7 @@ const rn = k => {
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= (ehNormal() ? 2 : 1) && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
 // no modo online algumas coisas ficam desligadas (seriam difíceis de sincronizar)
-const COOP_DESLIGADO = ['pendrive', 'ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
+const COOP_DESLIGADO = ['frequencia', 'pendrive', 'ata', 'npcRaro', 'telaAzul', 'caos', 'cabo'];
 const liberado = k => {
   if (window.modoCoop && COOP_DESLIGADO.includes(k)) return false;
   if (ehNormal()) return noite >= (DESBLOQUEIO_NORMAL[k] || 1);
@@ -418,7 +418,7 @@ function quemPede(p) {
 function criaTarefa(it) {
   if (it.antes) it.antes();
   const etapa = etapaCulto();
-  const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 : Infinity;
+  const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 * (1 + 0.08 * nivel('cafe')) : Infinity;   // loja: Cafezinho
   const t = {
     pessoa: quemPede(it.p),
     texto: it.texto,
@@ -473,6 +473,7 @@ function resolveFalhaProjetor() {
 
 function perde(qtd, msg) {
   if (ultimosDez()) qtd *= 1.5;   // últimos 15 minutos: a igreja perde a paciência mais rápido
+  if (window._anciaoOlhando && window._anciaoOlhando()) qtd *= 2;   // o Ancião de olho: tudo pesa o dobro
   qtd *= 1 - 0.05 * nivel('jo');   // loja: Paciência de Jó (5% por nível)
   paciencia = Math.max(0, paciencia - qtd);
   if (msg) {
@@ -668,6 +669,7 @@ function usaObjeto(e) {
   }
   else if (a === 'npc') clicaNPC(d);
   else if (a === 'estojo') pegaCaneta();
+  else if (a === 'frequencia') { if (typeof clicaFrequencia === 'function') clicaFrequencia(); }
   else if (a === 'crianca') { if (typeof clicaCrianca === 'function') clicaCrianca(); }
   else if (a === 'usb') { if (typeof clicaUSB === 'function') clicaUSB(); }
   else if (a === 'janela') { if (typeof clicaJanela === 'function') clicaJanela(); }
@@ -819,13 +821,13 @@ atualizacoes.push(dt => {
       if (t.npc.chegou && vez) {
         if (t.armadilha && t.armadilha()) {
           t.feita = true; combo = 0; stats.errosTotais++;
-          perde(10, 'Era PEGADINHA da criança! 😜'); erroSom();
+          perde(10, 'Era PEGADINHA da criança! 😜', t.npc); erroSom();
           dispensaNPC(t.npc, 'HAHAHA! Caiu! 😜');
           continue;
         }
         t.prazo -= dtPrazo * ritmo();
         if (t.prazo <= 0) {
-          t.feita = true; combo++; ganha(3); okSom();
+          t.feita = true; combo++; ganha(3, t.npc); okSom();
           disparaPopup('NÃO CAIU NA PEGADINHA! 👍');
           dispensaNPC(t.npc, 'Ahh... não caiu. 😒');
         }
@@ -838,7 +840,7 @@ atualizacoes.push(dt => {
     if (t.npc.chegou && t.npc.vaga === vagas[1] && liberado('impaciente') && !modoTutorial && !window.modoCoop && !preso) {
       t.espera = (t.espera || 0) + dt;
       if (t.espera > 25) {
-        perde((nd() >= 7 ? 0.25 : 0.15) * dt);
+        perde((nd() >= 7 ? 0.25 : 0.15) * dt, null, t.npc);
         if (tempoReal - (window._avisoFila || -99) > 25) { window._avisoFila = tempoReal; aviso('😤 A fila tá ficando impaciente! Atenda logo o da frente.', true); }
       }
     }
@@ -850,7 +852,7 @@ atualizacoes.push(dt => {
       const tempoSeg = (performance.now() - t.criadaEm) / 1000;
       stats.temposResposta.push(tempoSeg);
       const bonus = Math.min(4, 1 + Math.floor(combo / 3));
-      ganha(bonus);
+      ganha(bonus, t.npc);
       okSom();
       disparaPopup(combo >= 2 ? `FEITO! ×${combo} (+${bonus}%)` : `MANDOU BEM! (+${bonus}%)`);
       if (t.tipo === 'pilha') mics[t.mic].pedido = false;
@@ -866,7 +868,7 @@ atualizacoes.push(dt => {
     if (t.prazo <= 0) {
       t.feita = true;
       stats.tarefasExpiradas++;
-      perde(24, `${t.pessoa.nome} cansou de esperar!`);
+      perde(24, `${t.pessoa.nome} cansou de esperar!`, t.npc);
       dispensaNPC(t.npc, 'Ah... deixa pra lá.');
     }
   }
@@ -874,27 +876,35 @@ atualizacoes.push(dt => {
   const alto = ['pulpito','mic1','mic2'].find(c => !mutados[c] && niveis[c] > 70);
   quente = alto ? quente + dt : 0;
   if (!microfonia && ((minuto >= proxMicrofonia && liberado('microfonia') && podeImprevisto('microfonia')) || quente > 1)) {
-    if (!quente || quente <= 1) apresenta('microfonia', 'MICROFONIA! Aquele apito: abra a mesa de som e abaixe (ou dê MUTE) no canal que está apitando.');
+    const provocada = quente > 1;   // foi o próprio jogador que subiu o volume demais
+    if (!provocada) apresenta('microfonia', 'MICROFONIA! Aquele apito: abra a mesa de som e abaixe (ou dê MUTE) no canal que está apitando.');
     const c = alto || sorteia(['pulpito', 'mic1', 'mic2']);
     niveis[c] = 96;
     mutados[c] = false;
-    microfonia = { canal: c, tempo: 0 };
+    microfonia = { canal: c, tempo: 0, provocada };
     microfoniaSom(true);
     if (telaAberta === 'mixer') atualizaMixerUI();
   }
   if (microfonia) {
     microfonia.tempo += dt;
     if (niveis[microfonia.canal] <= 70 || mutados[microfonia.canal]) {
+      const provocada = microfonia.provocada;
       microfonia = null; microfoniaSom(false);
+      if (provocada) {
+        // microfonia causada por você mesmo (volume alto de propósito) não conta como problema resolvido nem dá combo
+        aviso('Microfonia controlada (foi o volume alto demais).', false, true);
+        if (telaAberta === 'mixer') atualizaMixerUI();
+      } else {
       stats.problemasResolvidos++;
       combo++;
-      ganha(3); okSom();
+      ganha(3, 'mixer'); okSom();
       disparaPopup(combo >= 2 ? `SEM APIO! ×${combo}` : 'MICROFONIA CORTADA!');
       aviso('Microfonia controlada!', false, true);
       proxMicrofonia = minuto + proxCooldownImprevisto() * (1 + 0.2 * nivel('supressor'));
       if (telaAberta === 'mixer') atualizaMixerUI();
+      }
     } else {
-      perde(2.2 * dt * (microfonia.tempo > 6 ? 2 : 1));
+      perde(2.2 * dt * (microfonia.tempo > 6 ? 2 : 1), null, 'mixer');
     }
   }
 
@@ -915,13 +925,13 @@ atualizacoes.push(dt => {
       interferencia = null; interferenciaSom(false);
       stats.problemasResolvidos++;
       combo++;
-      ganha(3); okSom();
+      ganha(3, 'mixer'); okSom();
       disparaPopup(combo >= 2 ? `LIMPO! ×${combo}` : 'INTERFERÊNCIA FORA!');
       aviso('Interferência eliminada!', false, true);
       proxInterferencia = minuto + (proxCooldownImprevisto() + 6) * (1 + 0.2 * nivel('cabos'));
       if (telaAberta === 'mixer') atualizaMixerUI();
     } else {
-      if (!interferencia.cortou) perde(2 * dt * (interferencia.tempo > 6 ? 2 : 1));
+      if (!interferencia.cortou) perde(2 * dt * (interferencia.tempo > 6 ? 2 : 1), null, 'mixer');
     }
   }
 
@@ -933,7 +943,7 @@ atualizacoes.push(dt => {
     proxProjetorFalha = minuto + (proxCooldownImprevisto() + 14) * (1 + 0.2 * nivel('projetor'));
   }
   if (projetorFalhando) {
-    perde(1.8 * dt);
+    perde(1.8 * dt, null, 'monitor');
   }
 
   if (disparoAtivo && tocando !== disparoAtivo) disparoAtivo = false;   // parou (ou trocou de música)
@@ -953,12 +963,12 @@ atualizacoes.push(dt => {
   const emPregacaoOuOracao = (telaoAtual === 'sermao' || telaoAtual === 'oracao') && !projetorFalhando;
   const algumLouvorPedido = tarefas.some(t => !t.feita && t.hinoAlvo);
   if (emPregacaoOuOracao && !algumLouvorPedido && tocando && !mutados.pc && niveis.pc > 30) {
-    perde(0.9 * dt); motivoQueixa = 'Abaixa essa música, é hora de ouvir!';
+    perde(0.9 * dt, null, 'mixer'); motivoQueixa = 'Abaixa essa música, é hora de ouvir!';
   } else motivoQueixa = '';
 
   mics.forEach((m, i) => {
     const cId = `mic${i + 1}`;
-    if (m.bateria <= 0 && !mutados[cId]) perde(0.8 * dt);
+    if (m.bateria <= 0 && !mutados[cId]) perde(0.8 * dt, null, 'receptor');
   });
 
   if (telaAberta === 'mixer') atualizaMixerBat();

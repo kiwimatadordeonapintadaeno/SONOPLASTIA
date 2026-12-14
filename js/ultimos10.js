@@ -119,6 +119,13 @@
     tx.className = 'entra'; document.body.classList.add('ult10Para');   // nada junto: só o aviso
     estado = 'ult10';   // tudo para (nenhuma atualização do jogo roda, nada aparece de novo)
     // nada some e nada é resolvido: o jogo congela só pelo aviso e continua de onde parou, mais difícil
+    // ...só a pausa da oração: ela é interrompida na hora pelos 15 minutos finais (e não volta mais)
+    try {
+      pausaOracaoAtiva = false; pausaOracaoRestante = 0; proxPausaOracao = DURACAO + 99;
+      document.getElementById('pausaOracao').classList.remove('visivel');
+      if (letreiroOracao.congela) { letreiroOracao.congela = 0; clearTimeout(letreiroOracao.t); }
+      const og = document.getElementById('oracaoGrande'); if (og) og.classList.remove('on', 'trava');
+    } catch (e) {}
     try { explosaoSom(); bip(98, 0.7, 0.22, 'sawtooth'); setTimeout(() => bip(73, 0.9, 0.22, 'sawtooth'), 380); } catch (e) {}
     depois(T_TEXTO, () => { tx.className = 'sai'; document.body.classList.remove('ult10Para'); });
     depois(T_TEXTO + 450, () => { if (tx.className === 'sai') tx.className = ''; });

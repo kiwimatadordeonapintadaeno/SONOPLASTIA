@@ -112,7 +112,7 @@
 
   // =================== ANCIÃO DE OLHO (noite 6+) ===================
   const anc = document.createElement('div'); anc.id = 'anciaoOlho';
-  anc.innerHTML = `<img alt="" src="${(typeof FOTOS_HOMEM !== 'undefined' && FOTOS_HOMEM.fil) || ''}"><div class="aoTxt"><b>👀 Ancião Filipe de olho...</b><span>Resolva os problemas antes dele sair!</span><i><u></u></i></div>`;
+  anc.innerHTML = `<img alt="" src="${(typeof FOTOS_HOMEM !== 'undefined' && FOTOS_HOMEM.fil) || ''}"><div class="aoTxt"><b>👀 Ancião Filipe de olho...</b><span>⚠️ A paciência cai <b class="aoX2">2× MAIS</b> enquanto ele olha!</span><i><u></u></i></div>`;
   document.body.appendChild(anc);
   let tAnciao = 60, olhando = 0;
   const DUR_OLHO = 7;
@@ -133,9 +133,11 @@
     if (typeof FOTOS_HOMEM !== 'undefined') anc.querySelector('img').src = FOTOS_HOMEM[valdir ? 'val' : 'fil'] || '';
     anc.querySelector('b').textContent = `👀 Ancião ${valdir ? 'Valdir' : 'Filipe'} de olho...`;
     anc.classList.add('on');
-    apresenta('anciao', 'O ANCIÃO está de olho: quando ele sair, não pode ter NENHUM problema rolando (microfonia, projetor, cabo...).');
+    apresenta('anciao', 'O ANCIÃO está de olho: enquanto ele olha, a paciência cai 2× MAIS! E quando ele sair, não pode ter NENHUM problema rolando (microfonia, projetor, cabo...).');
+    aviso('👀 O Ancião está de olho: a paciência cai 2× mais!', true);
     try { psiuSom(); } catch (e) {}
   }
+  window._anciaoOlhando = () => olhando > 0 && anc.classList.contains('on');
   function saiAnciao() {
     anc.classList.remove('on');
     const b = temBagunca();

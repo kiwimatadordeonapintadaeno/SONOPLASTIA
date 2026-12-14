@@ -48,7 +48,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
     tela.classList.remove('visivel', 'reiniciando');
     // o somzinho de ligar
     [[523, 0], [659, 140], [784, 280], [1047, 420]].forEach(([f, d]) => setTimeout(() => nota(f, 0.9, 0.12), d));
-    combo++; stats.problemasResolvidos++; ganha(3);
+    combo++; stats.problemasResolvidos++; ganha(3, 'monitor');
     disparaPopup(combo >= 2 ? `PC DE VOLTA! ×${combo}` : 'COMPUTADOR REINICIADO!');
     aviso('💻 Computador reiniciado. Tudo normal de novo!', false, true);
     proxTelaAzul = minuto + 40 + Math.random() * 35;
@@ -76,7 +76,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
       if (reiniciando <= 0) voltou();
       return;
     }
-    perde(1.1 * dt);                                   // a igreja percebe que o computador morreu
+    perde(1.1 * dt, null, 'monitor');                                   // a igreja percebe que o computador morreu
     if (segurando && telaAberta === 'pc') carga = Math.min(1, carga + dt / SEGURAR);
     else carga = Math.max(0, carga - dt * 1.2);         // soltou: o círculo esvazia
     anel.style.strokeDashoffset = CIRC * (1 - carga);

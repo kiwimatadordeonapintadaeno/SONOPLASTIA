@@ -68,11 +68,11 @@ registraImprevisto('halter', () => halterAtivo);
       diz('MONSTRO!! 💪🔥 Tá saindo da jaula!', 2.2);
       if (souEu) window.conquista && window.conquista('halter');
       if (souEu) okSom();
-      if (conta) { combo++; stats.problemasResolvidos++; ganha(4); disparaPopup(combo >= 2 ? `SÉRIE COMPLETA! ×${combo}` : 'SÉRIE COMPLETA! 💪'); }
+      if (conta) { combo++; stats.problemasResolvidos++; ganha(4, 'marombeiro'); disparaPopup(combo >= 2 ? `SÉRIE COMPLETA! ×${combo}` : 'SÉRIE COMPLETA! 💪'); }
     } else {
       diz('Fraco... muito fraco. 😏', 2.2);
       if (souEu) erroSom();
-      if (conta) { combo = 0; perde(9, 'O Alessandro te humilhou! Faltaram repetições.'); }
+      if (conta) { combo = 0; perde(9, 'O Alessandro te humilhou! Faltaram repetições.', 'marombeiro'); }
     }
   }
   window.acabaHalter = acaba;

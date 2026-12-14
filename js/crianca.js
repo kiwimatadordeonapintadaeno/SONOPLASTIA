@@ -164,7 +164,7 @@
       if (!altos.length) {
         estourado = false; ganha(3); combo++; okSom();
         disparaPopup('VOLUMES NO LUGAR! 👍'); atualizaSetas();
-      } else perde(1.6 * dt * (typeof ultimosDez === 'function' && ultimosDez() ? 1.5 : 1));
+      } else perde(1.6 * dt * (typeof ultimosDez === 'function' && ultimosDez() ? 1.5 : 1), null, 'pedrinho');
     }
     if (!k) return;
     const g = k.g; k.t += dt;

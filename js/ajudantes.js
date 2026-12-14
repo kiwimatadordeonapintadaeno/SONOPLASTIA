@@ -152,7 +152,8 @@
     if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF();
   }));
   function desenhaBola() {
-    const eq = jogavel() && ['jogando', 'pausado', 'ult10'].includes(estado) ? equipe() : [];
+    // com a mesa, o computador ou qualquer tela aberta, as bolinhas somem (pra não tampar os botões)
+    const eq = jogavel() && ['jogando', 'pausado', 'ult10'].includes(estado) && !telaAberta ? equipe() : [];
     bolas.forEach((bola, i) => {
       const a = eq[i];
       if (!a) { bola.className = 'ajBola'; bola.dataset.aj = ''; return; }

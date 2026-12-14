@@ -130,7 +130,7 @@
     ativo = false; homemNaJanela = false; caindo = 0.001; fechado = 1; tReabre = 22 + Math.random() * 10;
     proxHomem = minuto + (30 + Math.random() * 25) * (window.maldicao && maldicao('luiz') ? 0.5 : 1) * fatorLuiz;
     explosaoSom(); shakeCamera(0.4);
-    stats.problemasResolvidos++; combo++; ganha(3);
+    stats.problemasResolvidos++; combo++; ganha(3, 'janela');
     disparaPopup(combo >= 2 ? `JANELA FECHADA! ×${combo}` : 'JANELA FECHADA NA CARA DELE!');
     aviso('🪟 Janela fechada! Ele sumiu...', false, true);
     desenhaJanela();
@@ -279,7 +279,7 @@
     // bate no vidro, e a igreja fica com medo se você demorar
     tBate -= dt;
     if (tBate <= 0) { if (!janelaSilenciosa()) { bip(95, 0.07, 0.3, 'square'); setTimeout(() => bip(85, 0.07, 0.25, 'square'), 140); } tBate = tHomem > T_PERTO() - 1 ? 0.9 : 1.6; }
-    if (tHomem > 5 * ritmoJanela()) perde(1.4 * dt);
+    if (tHomem > 5 * ritmoJanela()) perde(1.4 * dt, null, 'janela');
     if (tHomem > T_PERTO() + TEMPO_PEGA_BASE * ritmoJanela() && !window.souConvidado) window.jumpscareJanela();
   });
 })();
