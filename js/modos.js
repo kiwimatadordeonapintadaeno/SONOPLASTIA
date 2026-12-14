@@ -142,6 +142,29 @@
     const ini = nick ? escapa([...nick][0].toUpperCase()) : '★';
     return `<div class="mpBandeira" style="left:${x}px;top:${y}px"><span class="mbTxt">${nick ? `<b>${escapa(nick)}</b> está aqui` : 'Você está aqui'}</span><i class="mbMastro"></i><i class="mbPano">${ini}</i></div>`;
   }
+  // bandeiras dos outros jogadores (quem tem nick no ranking), cada uma na noite em que a pessoa está
+  const CORES_BAND = ['#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#14b8a6', '#f97316', '#6366f1'];
+  const corDe = id => CORES_BAND[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % CORES_BAND.length];
+  let outros = [];
+  function colocaOutros() {
+    mapa.querySelectorAll('.mpOutros').forEach(e => e.remove());
+    if (!bandeiraOn() || !posicoes.length) return;
+    const porNoite = {};
+    outros.forEach(o => { (porNoite[o.noite] = porNoite[o.noite] || []).push(o); });
+    Object.keys(porNoite).forEach(n => {
+      const p = posicoes[n - 1]; if (!p) return;
+      const l = porNoite[n], mostra = l.slice(0, 3), resto = l.length - mostra.length;
+      const nomes = mostra.map(o => `<b>${escapa(o.nick)}</b>`).join(', ') + (resto > 0 ? ` <small>+${resto}</small>` : '');
+      mapa.insertAdjacentHTML('beforeend', `<div class="mpOutros" style="left:${p.x}px;top:${p.y}px">
+        <span class="moTxt">${nomes} ${l.length > 1 ? 'estão' : 'está'} aqui</span>
+        ${mostra.map((o, k) => `<i class="moBand" style="--k:${mostra.length - 1 - k};--c:${corDe(o.id)}"><i class="mbMastro"></i><i class="mbPano">${escapa([...o.nick][0].toUpperCase())}</i></i>`).join('')}
+      </div>`);
+    });
+  }
+  function buscaOutros() {
+    if (!window._jogadoresMapa || !bandeiraOn()) return;
+    _jogadoresMapa().then(l => { outros = l || []; if (tela.classList.contains('aberta')) colocaOutros(); }).catch(() => {});
+  }
   const SP = 150, PAD_TOPO = 120, PAD_BAIXO = 110, XS = [0.5, 0.72, 0.5, 0.28];
   let posicoes = [], W = 0, H = 0;
   // maxVis: até que noite mostrar liberada (pra animação de desbloqueio começar "antes")
@@ -202,6 +225,7 @@
         ${atual && bandeiraOn() ? bandeira(x, y) : ''}
         ${quem.length ? `<div class="mpBons ${ladoTxt === 'dir' ? 'esq' : 'dir'}${aberta && !quem.includes('ellen') ? '' : ' sombra'}" style="left:${bonX}px;top:${y}px">${quem.map(boneco).join('')}</div>` : ''}`;
     }).join('') + '<div class="mpPista" id="mpPista"></div>';
+    colocaOutros();
   }
   function centra(n, suave) {
     const p = posicoes[(n || Math.min(NOITES_NORMAL, noiteMax)) - 1];
@@ -386,6 +410,7 @@
   let anima = null;
   new MutationObserver(() => {
     if (!tela.classList.contains('aberta')) return;
+    buscaOutros();
     const a = anima; anima = null;
     if (a && a.venceu) { animaVitoria(a.n); return; }
     desenha(); centraAtual();

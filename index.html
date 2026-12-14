@@ -1244,6 +1244,12 @@
   @keyframes mbVento{to{transform:skewY(-6deg) scaleX(.9)}}
   .mpBandeira .mbTxt{position:absolute;left:28px;top:-122px;transform:translateX(-50%);white-space:nowrap;background:#0f172aee;color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;border:2px solid #fff;box-shadow:0 3px 8px #0006}
   .mpBandeira .mbTxt b{color:#fde047}
+  .mpOutros{position:absolute;z-index:3;pointer-events:none;width:0;height:0}
+  .mpOutros .moBand{position:absolute;left:calc(-30px - var(--k) * 24px);top:-86px;width:0;height:0;font-style:normal}
+  .mpOutros .mbMastro{position:absolute;left:0;top:0;width:3px;height:54px;background:linear-gradient(90deg,#e2e8f0,#94a3b8);border-radius:2px;box-shadow:1px 2px 0 #0004}
+  .mpOutros .mbPano{position:absolute;left:3px;top:0;width:26px;height:20px;background:var(--c);clip-path:polygon(0 0,100% 12%,82% 50%,100% 88%,0 100%);display:grid;place-items:center;padding-right:4px;box-sizing:border-box;font:900 12px system-ui;font-style:normal;color:#fff;text-shadow:0 1px 0 #0006;transform-origin:left center;animation:mbVento 1.4s ease-in-out infinite alternate}
+  .mpOutros .moTxt{position:absolute;right:30px;top:-110px;white-space:nowrap;background:#ffffffee;color:#0f172a;font-size:11px;font-weight:600;padding:2px 8px;border-radius:9px;border:2px solid #0f172a33;box-shadow:0 3px 8px #0004}
+  .mpOutros .moTxt small{opacity:.7;font-weight:800}
   .pacPop{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-50%);font:900 22px system-ui;letter-spacing:.02em;-webkit-text-stroke:1px #0008;text-shadow:0 2px 0 #000a,0 0 10px #0008;animation:pacSobe 1.4s ease-out forwards;white-space:nowrap}
   .pacPop.ruim{color:#ff5a4f}.pacPop.bom{color:#4ade80}
   .pacPop.naBarra{font-size:17px;animation:pacLado 1.4s ease-out forwards}
@@ -1427,66 +1433,66 @@
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/base.js?v=20261214a"></script>
-<script src="js/dispositivo.js?v=20261214a"></script>
-<script src="js/audio.js?v=20261214a"></script>
-<script src="js/salao.js?v=20261214a"></script>
-<script src="js/telao.js?v=20261214a"></script>
-<script src="js/mesa-som.js?v=20261214a"></script>
-<script src="js/computador.js?v=20261214a"></script>
-<script src="js/parede.js?v=20261214a"></script>
-<script src="js/pilhas.js?v=20261214a"></script>
-<script src="js/fotos.js?v=20261214a"></script>
-<script src="js/fotos-novos.js?v=20261214a"></script>
-<script src="js/npc.js?v=20261214a"></script>
-<script src="js/extras.js?v=20261214a"></script>
-<script src="js/ui-pc.js?v=20261214a"></script>
-<script src="js/ui-mixer.js?v=20261214a"></script>
-<script src="js/ui-pause.js?v=20261214a"></script>
-<script src="js/jogo.js?v=20261214a"></script>
-<script src="js/giro.js?v=20261214a"></script>
-<script src="js/igreja.js?v=20261214a"></script>
-<script src="js/enfeites.js?v=20261214a"></script>
-<script src="js/caos.js?v=20261214a"></script>
-<script src="js/juice.js?v=20261214a"></script>
-<script src="js/janela.js?v=20261214a"></script>
-<script src="js/fotos-maromba.js?v=20261214a"></script>
-<script src="js/halter.js?v=20261214a"></script>
-<script src="js/anuncios.js?v=20261214a"></script>
-<script src="js/telaazul.js?v=20261214a"></script>
-<script src="js/pilha-mao.js?v=20261214a"></script>
-<script src="js/caneta-mao.js?v=20261214a"></script>
-<script src="js/recados.js?v=20261214a"></script>
-<script src="js/menu.js?v=20261214a"></script>
-<script src="js/loja.js?v=20261214a"></script>
-<script src="js/modos.js?v=20261214a"></script>
-<script src="js/ranking.js?v=20261214a"></script>
-<script src="js/fotos67.js?v=20261214a"></script>
-<script src="js/segredo67.js?v=20261214a"></script>
-<script src="js/fotos-recl.js?v=20261214a"></script>
-<script src="js/reclamao.js?v=20261214a"></script>
-<script src="js/cabos.js?v=20261214a"></script>
-<script src="js/setas.js?v=20261214a"></script>
-<script src="js/coop.js?v=20261214a"></script>
-<script src="js/coop-igreja.js?v=20261214a"></script>
-<script src="js/frequencia.js?v=20261214a"></script>
-<script src="js/contorno.js?v=20261214a"></script>
-<script src="js/finale.js?v=20261214a"></script>
-<script src="js/conquistas.js?v=20261214a"></script>
-<script src="js/cinema.js?v=20261214a"></script>
-<script src="js/pausa-fundo.js?v=20261214a"></script>
-<script src="js/ultimos10.js?v=20261214a"></script>
-<script src="js/pendrive.js?v=20261214a"></script>
-<script src="js/crianca.js?v=20261214a"></script>
-<script src="js/missao.js?v=20261214a"></script>
-<script src="js/percussao.js?v=20261214a"></script>
-<script src="js/totem.js?v=20261214a"></script>
-<script src="js/menu-secoes.js?v=20261214a"></script>
-<script src="js/ajudantes.js?v=20261214a"></script>
-<script src="js/abertura.js?v=20261214a"></script>
-<script src="js/cartas.js?v=20261214a"></script>
-<script src="js/telacheia.js?v=20261214a"></script>
-<script src="js/novidade.js?v=20261214a"></script>
-<script src="js/pacpop.js?v=20261214a"></script>
+<script src="js/base.js?v=20261214b"></script>
+<script src="js/dispositivo.js?v=20261214b"></script>
+<script src="js/audio.js?v=20261214b"></script>
+<script src="js/salao.js?v=20261214b"></script>
+<script src="js/telao.js?v=20261214b"></script>
+<script src="js/mesa-som.js?v=20261214b"></script>
+<script src="js/computador.js?v=20261214b"></script>
+<script src="js/parede.js?v=20261214b"></script>
+<script src="js/pilhas.js?v=20261214b"></script>
+<script src="js/fotos.js?v=20261214b"></script>
+<script src="js/fotos-novos.js?v=20261214b"></script>
+<script src="js/npc.js?v=20261214b"></script>
+<script src="js/extras.js?v=20261214b"></script>
+<script src="js/ui-pc.js?v=20261214b"></script>
+<script src="js/ui-mixer.js?v=20261214b"></script>
+<script src="js/ui-pause.js?v=20261214b"></script>
+<script src="js/jogo.js?v=20261214b"></script>
+<script src="js/giro.js?v=20261214b"></script>
+<script src="js/igreja.js?v=20261214b"></script>
+<script src="js/enfeites.js?v=20261214b"></script>
+<script src="js/caos.js?v=20261214b"></script>
+<script src="js/juice.js?v=20261214b"></script>
+<script src="js/janela.js?v=20261214b"></script>
+<script src="js/fotos-maromba.js?v=20261214b"></script>
+<script src="js/halter.js?v=20261214b"></script>
+<script src="js/anuncios.js?v=20261214b"></script>
+<script src="js/telaazul.js?v=20261214b"></script>
+<script src="js/pilha-mao.js?v=20261214b"></script>
+<script src="js/caneta-mao.js?v=20261214b"></script>
+<script src="js/recados.js?v=20261214b"></script>
+<script src="js/menu.js?v=20261214b"></script>
+<script src="js/loja.js?v=20261214b"></script>
+<script src="js/modos.js?v=20261214b"></script>
+<script src="js/ranking.js?v=20261214b"></script>
+<script src="js/fotos67.js?v=20261214b"></script>
+<script src="js/segredo67.js?v=20261214b"></script>
+<script src="js/fotos-recl.js?v=20261214b"></script>
+<script src="js/reclamao.js?v=20261214b"></script>
+<script src="js/cabos.js?v=20261214b"></script>
+<script src="js/setas.js?v=20261214b"></script>
+<script src="js/coop.js?v=20261214b"></script>
+<script src="js/coop-igreja.js?v=20261214b"></script>
+<script src="js/frequencia.js?v=20261214b"></script>
+<script src="js/contorno.js?v=20261214b"></script>
+<script src="js/finale.js?v=20261214b"></script>
+<script src="js/conquistas.js?v=20261214b"></script>
+<script src="js/cinema.js?v=20261214b"></script>
+<script src="js/pausa-fundo.js?v=20261214b"></script>
+<script src="js/ultimos10.js?v=20261214b"></script>
+<script src="js/pendrive.js?v=20261214b"></script>
+<script src="js/crianca.js?v=20261214b"></script>
+<script src="js/missao.js?v=20261214b"></script>
+<script src="js/percussao.js?v=20261214b"></script>
+<script src="js/totem.js?v=20261214b"></script>
+<script src="js/menu-secoes.js?v=20261214b"></script>
+<script src="js/ajudantes.js?v=20261214b"></script>
+<script src="js/abertura.js?v=20261214b"></script>
+<script src="js/cartas.js?v=20261214b"></script>
+<script src="js/telacheia.js?v=20261214b"></script>
+<script src="js/novidade.js?v=20261214b"></script>
+<script src="js/pacpop.js?v=20261214b"></script>
 </body>
 </html>

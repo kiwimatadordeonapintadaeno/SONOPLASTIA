@@ -12,6 +12,7 @@
   if (!meuId) { meuId = Math.random().toString(36).slice(2, 12); ls('sono_id', meuId); }
   const meuNick = () => ls('sono_nick') || '';
   const meuRecorde = () => +ls('sono_recInf') || 0;
+  const noiteNormal = () => Math.max(1, Math.min(20, +ls('sono_n_noiteMax') || 1));   // em que noite do Modo Normal a pessoa está (pras bandeiras do mapa)
   const melhorNoite = () => Math.max(+ls('sono_noiteMax') || 1, +ls('sono_n_noiteMax') || 1);
 
   // nick: 3 a 16 letras, números, espaço, _ ou -
@@ -43,7 +44,7 @@
   // grava o meu recorde (em todos os servidores, pra não depender de um só)
   async function publica() {
     const nick = meuNick(); if (!nick) return;
-    const d = { nick, pts: Math.round(meuRecorde()), noite: melhorNoite(), em: Date.now() };
+    const d = { nick, pts: Math.round(meuRecorde()), noite: melhorNoite(), normal: noiteNormal(), em: Date.now() };
     if (teste) { const t = JSON.parse(ls('sono_rank_fake') || '{}'); t[meuId] = d; ls('sono_rank_fake', JSON.stringify(t)); return; }
     try { await carregaMqtt(); } catch (e) { return; }
     BROKERS.forEach(async url => {
@@ -52,11 +53,17 @@
     });
   }
   window.publicaRecorde = publica;
+  window._rankMeuId = meuId;
 
   // busca o recorde de todo mundo (junta os servidores; fica o maior de cada jogador)
   async function busca() {
     const todos = {};
-    const junta = (id, d) => { if (valido(d) && (!todos[id] || d.pts > todos[id].pts)) todos[id] = d; };
+    const junta = (id, d) => {
+      if (!valido(d)) return;
+      const n = Number.isFinite(d.normal) ? d.normal : 0, velho = todos[id];
+      if (!velho || d.pts > velho.pts) todos[id] = Object.assign({}, d, { normal: Math.max(n, velho ? velho.normal || 0 : 0) });
+      else velho.normal = Math.max(velho.normal || 0, n);
+    };
     if (teste) { const t = JSON.parse(ls('sono_rank_fake') || '{}'); Object.keys(t).forEach(id => junta(id, t[id])); return { todos, ok: true }; }
     try { await carregaMqtt(); } catch (e) { return { todos, ok: false }; }
     const conexoes = (await Promise.all(BROKERS.map(conecta))).filter(Boolean);
@@ -69,6 +76,18 @@
     conexoes.forEach(c => { try { c.end(true); } catch (e) {} });
     return { todos, ok: true };
   }
+
+  // pro mapa: todo mundo que tem nick e em que noite do Modo Normal está (guarda por 1 minuto)
+  let cache = null, cacheEm = 0, buscando = null;
+  window._jogadoresMapa = () => {
+    if (cache && Date.now() - cacheEm < 60000) return Promise.resolve(cache);
+    if (!buscando) buscando = busca().then(({ todos }) => {
+      buscando = null; cacheEm = Date.now();
+      cache = Object.entries(todos).filter(([id, d]) => id !== meuId).map(([id, d]) => ({ id, nick: d.nick, noite: Math.max(1, Math.min(20, Math.round(d.normal || Math.min(d.noite || 1, 20)))) }));
+      return cache;
+    }).catch(() => { buscando = null; return cache || []; });
+    return buscando;
+  };
 
   // ---------- tela ----------
   const tela = document.createElement('div');
@@ -140,10 +159,13 @@
   fim = venceu => {
     const antes = meuRecorde();
     acaba(venceu);
-    if (modoTutorial || meuRecorde() <= antes) return;
+    if (modoTutorial) return;
+    // avançou no Modo Normal: atualiza a bandeira no mapa dos outros
+    if (meuNick() && noiteNormal() > (+ls('sono_n_publicada') || 0)) { ls('sono_n_publicada', noiteNormal()); if (meuRecorde() <= antes) { publica(); return; } }
+    if (meuRecorde() <= antes) return;
     if (meuNick()) publica();
     else $r('fimRelatorio').insertAdjacentHTML('afterbegin', '<div class="rankDica">🏆 Novo recorde! Crie um <b>nick</b> em "Melhores jogadores" (no menu) pra aparecer no ranking.</div>');
   };
   // quem já tinha recorde antes do ranking existir: manda uma vez ao abrir o jogo
-  if (meuNick() && meuRecorde() > 0) setTimeout(publica, 4000);
+  if (meuNick()) setTimeout(() => { ls('sono_n_publicada', noiteNormal()); publica(); }, 4000);
 })();
