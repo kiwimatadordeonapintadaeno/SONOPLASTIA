@@ -203,6 +203,7 @@ function explode(s) {
   perde(25, 'Uma pilha EXPLODIU no carregador!');
 }
 
+const _idxPilhas = atualizacoes.length;
 atualizacoes.push(dt => {
   const t = performance.now() / 1000;
   const olhandoDireita = passos === -1 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
@@ -282,3 +283,5 @@ atualizacoes.push(dt => {
     d.matPilha.color.setHex(corPilhaSuave(m.bateria));
   });
 });
+// no 3, 2, 1 já mostra as pilhas da partida nova (e não as da noite passada)
+(window.visualInicial = window.visualInicial || []).push(() => atualizacoes[_idxPilhas](0));

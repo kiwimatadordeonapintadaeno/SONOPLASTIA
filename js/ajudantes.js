@@ -48,15 +48,21 @@
         const bt = !a.pronto ? '<button disabled>EM BREVE</button>'
           : !t ? `<button data-ajcompra="${a.id}">GRÁTIS 🔒</button>`
           : eq ? `<button data-ajeq="${a.id}" class="ajEq">✔ EQUIPADO</button>` : `<button data-ajeq="${a.id}">EQUIPAR</button>`;
-        return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}">
+        return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}" data-aj="${a.id}">
+          <button class="ajVerDesc" data-ajdesc="${a.id}" aria-label="Ver descrição">ℹ️</button>
           <div class="ajCara" style="--c:${a.cor}">${a.ic}</div>
-          <div class="ajInfo"><b>${a.nome}</b>${a.cd ? `<em>⏱ ${a.cd}s</em>` : ''}<span>${a.desc}</span></div>${bt}</div>`;
+          <b class="ajNome">${a.nome}</b>${a.cd ? `<em class="ajCd">⏱ ${a.cd}s</em>` : '<em class="ajCd">&nbsp;</em>'}
+          ${bt}
+          <div class="ajBalao">${a.desc}</div></div>`;
       }).join('')}</div>`;
   }
   if (tela) {
     const abre = window.abreLoja;
     window.abreLoja = function () { const r = abre.apply(this, arguments); desenhaLoja(); pagina(0); return r; };
     tela.addEventListener('click', e => {
+      const d = e.target.closest('[data-ajdesc]');
+      sec.querySelectorAll('.ajCard.desc').forEach(x => { if (!d || x !== d.parentNode) x.classList.remove('desc'); });
+      if (d) { d.parentNode.classList.toggle('desc'); try { bip(700, 0.04, 0.06, 'sine'); } catch (er) {} return; }
       const c = e.target.closest('[data-ajcompra]'), q = e.target.closest('[data-ajeq]');
       if (c) { pedeSenha(c.dataset.ajcompra); return; }
       if (q) {

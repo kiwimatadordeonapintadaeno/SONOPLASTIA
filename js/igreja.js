@@ -114,6 +114,11 @@
   const luzes = scene.children.filter(o => o.isLight);
   scene.background.set(0x07080f);
   luzes[0].color.set(0xfff1dc); luzes[0].groundColor.set(0xd2c3ec);   // luz clara e quente, com rebatida lilás
+  window._fieis = fieis;   // pra testes
+  // começo de noite: todo mundo sentado normal, olhando pra frente (nada do fim da noite passada)
+  (window.visualInicial = window.visualInicial || []).push(() => fieis.forEach(p => {
+    p.g.visible = true; p.g.rotation.set(0, p.ry, 0); p.g.position.y = 0; olha(p, false);
+  }));
   const fala = document.createElement('div'); fala.id = 'povo'; document.body.appendChild(fala);
   let t = 0, tFala = 0;
   atualizacoes.push(dt => {

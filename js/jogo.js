@@ -363,6 +363,7 @@ function iniciaContagemRegressiva(reiniciando = false) {
   iniciaAudio();
   limpaContagem();
   resetarEstadoPartida();
+  (window.visualInicial || []).forEach(f => { try { f(); } catch (e) {} });
   estado = 'contagem';
   atualizaSetas();
 
@@ -418,7 +419,7 @@ function quemPede(p) {
 function criaTarefa(it) {
   if (it.antes) it.antes();
   const etapa = etapaCulto();
-  const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 * (1 + 0.08 * nivel('cafe')) : Infinity;   // loja: Cafezinho
+  const prazoAjustado = it.prazo ? it.prazo * etapa.multPrazo * 0.8 * (1 + 0.08 * nivel('cafe')) : Infinity;   // loja: Suquinho da Recepção
   const t = {
     pessoa: quemPede(it.p),
     texto: it.texto,

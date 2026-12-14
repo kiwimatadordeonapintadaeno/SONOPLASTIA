@@ -27,7 +27,7 @@
     { id: 'ataImpressa', icone: '📜', nome: 'Ata Impressa', base: 70, max: 6, ef: n => `Na leitura da ata você tem <b>+${n} s</b> por nome.` },
     { id: 'antena', icone: '📡', nome: 'Antena Nova', base: 130, max: 6, ef: n => `A <b>frequência</b> demora <b>${fx(1 + 0.2 * n)}×</b> mais pra disparar.` },
     { id: 'fita', icone: '🩹', nome: 'Fita nos Cabos', base: 120, max: 6, ef: n => `Os <b>cabos embaixo da mesa</b> demoram <b>${fx(1 + 0.2 * n)}×</b> mais pra soltar.` },
-    { id: 'cafe', icone: '☕', nome: 'Cafezinho da Recepção', base: 220, max: 6, ef: n => `As pessoas esperam <b>${8 * n}% mais</b> antes de desistir do pedido.` },
+    { id: 'cafe', icone: '🧃', nome: 'Suquinho da Recepção', base: 220, max: 6, ef: n => `As pessoas esperam <b>${8 * n}% mais</b> antes de desistir do pedido.` },
     { id: 'dizimo', icone: '💰', nome: 'Cofre do Dízimo', base: 260, max: 5, ef: n => `Você ganha <b>+${6 * n}%</b> de ofertas no fim de cada noite.` },
     { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', precos: [850], max: 1, ef: () => 'O Seu Manoel <b>não consegue nem falar</b>: o Anti-Manoel aparece e manda ele embora girando.' },
     { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [2250], max: 1, ef: () => '' },

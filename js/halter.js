@@ -116,12 +116,12 @@ registraImprevisto('halter', () => halterAtivo);
     const olhando = passos === 0 && !telaAberta;
     // ele sobe de trás da mesa
     if (fase === 'subindo') {
-      sub = Math.min(1, sub + dt / 0.9);
+      sub = Math.min(1, sub + dt / 0.45);
       const e = 1 - Math.pow(1 - sub, 3);
       marombeiro.position.y = -1.6 + e * 1.6 + Math.sin(sub * Math.PI) * 0.12;
       if (sub >= 1 && (olhando || !souEu)) { fase = 'apontando'; t = 0; diz('Você aí! Pega esse halter e faz a série! 👉'); }
     } else if (fase === 'apontando') {
-      if (t > 1.6) { fase = 'serie'; t = 0; diz(`Bora! ${meta} repetições! Sobe e desce!`); mostraArea(olhando); bip(520, 0.06, 0.1, 'sine'); }
+      if (t > 0.8) { fase = 'serie'; t = 0; diz(`Bora! ${meta} repetições! Sobe e desce!`); mostraArea(olhando); bip(520, 0.06, 0.1, 'sine'); }
     } else if (fase === 'serie') {
       mostraArea(olhando && souEu);
       if (!souEu) { /* online: os outros só assistem, quem decide o fim é quem faz a série */ }

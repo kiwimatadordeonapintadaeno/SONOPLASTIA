@@ -1125,13 +1125,23 @@
   /* ajudantes */
   #ajudLoja{margin-bottom:16px}
   .ajTit{font-weight:900;letter-spacing:.06em;margin:4px 0 8px;font-size:17px}.ajTit small{display:block;font-weight:500;letter-spacing:0;opacity:.7;font-size:12px}
-  .ajGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-  .ajCard{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:12px;padding:10px}
-  .ajCard.tem{border-color:rgba(250,204,21,.45)}.ajCard.eq{border-color:#22c55e;background:rgba(34,197,94,.12)}.ajCard.breve{opacity:.5}
-  .ajCara{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:radial-gradient(circle at 35% 30%,#fff3,transparent 60%),var(--c);border:3px solid #fff}
-  .ajInfo{flex:1;min-width:0;font-size:12px;line-height:1.3}.ajInfo b{display:block;font-size:15px}.ajInfo em{font-style:normal;opacity:.7;font-size:11px}.ajInfo span{display:block;opacity:.85;margin-top:2px}
-  .ajCard button{flex:none;font:inherit;font-weight:800;font-size:12px;padding:8px 10px;border-radius:9px;border:0;background:#facc15;color:#111;cursor:pointer}
-  .ajCard button.ajEq{background:#22c55e;color:#fff}.ajCard button:disabled{background:#555;color:#bbb;cursor:default}
+  .ajGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  .ajCard{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 10px 12px}
+  .ajCard.tem{border-color:rgba(250,204,21,.45)}.ajCard.eq{border-color:#22c55e;background:rgba(34,197,94,.12)}.ajCard.breve{opacity:.55}
+  .ajCara{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:50px;background:radial-gradient(circle at 35% 30%,#fff4,transparent 60%),var(--c);border:4px solid #fff;box-shadow:0 6px 14px #0006}
+  .ajNome{position:relative;margin-top:-16px;z-index:1;background:#0f172a;border:2px solid #fff;border-radius:9px;padding:3px 12px;font-size:15px;font-weight:900;white-space:nowrap;box-shadow:0 3px 8px #0007}
+  .ajCd{font-style:normal;opacity:.7;font-size:11px;margin:5px 0 8px}
+  .ajCard > button[data-ajcompra],.ajCard > button[data-ajeq],.ajCard > button:disabled{width:100%;font:inherit;font-weight:800;font-size:13px;padding:9px 10px;border-radius:9px;border:0;background:#facc15;color:#111;cursor:pointer}
+  .ajCard > button.ajEq{background:#22c55e;color:#fff}.ajCard > button:disabled{background:#555;color:#bbb;cursor:default}
+  #ajudLoja .ajVerDesc{position:absolute;right:6px;top:6px;width:28px;height:28px;border-radius:50%;border:2px solid #ffffff66;background:#0f172a;color:#fff;font-size:13px;padding:0;cursor:pointer;z-index:2;box-shadow:none}
+  .ajCard.breve .ajVerDesc{opacity:1}
+  .ajBalao{position:absolute;z-index:5;left:-2px;right:-2px;top:40px;transform:scale(.92);transform-origin:top right;background:#fff;color:#0f172a;font-size:12.5px;line-height:1.35;font-weight:600;padding:9px 11px;border-radius:12px;box-shadow:0 8px 22px #000a;opacity:0;pointer-events:none;transition:.15s;text-align:left}
+  .ajBalao::before{content:'';position:absolute;right:13px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+  .ajCard.desc .ajBalao{opacity:1;transform:none;pointer-events:auto}
+  .ajCard.desc{z-index:6}
+  #ajudLoja .ajCard.desc .ajVerDesc{background:#facc15;border-color:#fff}
+  body.mobile .ajGrade{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+  body.mobile .ajCara{width:74px;height:74px;font-size:38px}
   #ajSenha{position:fixed;inset:0;z-index:90;display:none;place-items:center;background:rgba(0,0,0,.7)}#ajSenha.on{display:grid}
   .ajsBox{background:#111827;border:2px solid #facc15;border-radius:14px;padding:18px;width:min(300px,86vw);display:flex;flex-direction:column;gap:8px;text-align:center;color:#fff}
   .ajsBox small{opacity:.75}.ajsBox input{font:inherit;font-size:22px;text-align:center;letter-spacing:.3em;padding:8px;border-radius:9px;border:2px solid #444;background:#000;color:#fff}
@@ -1216,7 +1226,6 @@
   #loja.pagPers #lojaGrade,#loja.pagPers .lojaSub{display:none}
   #loja.pagPers #ajudLoja{display:block}
   .capa button.mpBola:hover,.capa button.mpBola:focus-visible{opacity:1;filter:brightness(.8) saturate(1.1)}
-  .mpTxt:hover{filter:brightness(.93)}
   .mpAnel.verde .cheio{stroke:#4ade80;filter:drop-shadow(0 0 3px #16a34a)}
   .mpLojaBtn{display:flex;flex-direction:column;align-items:center;line-height:1.05;margin:0!important;width:auto!important;padding:6px 12px!important;border-radius:12px;border:2px solid #fff;background:linear-gradient(#fbbf24,#ea580c);color:#fff;font-weight:900;font-size:15px;box-shadow:0 4px 0 #9a3412;cursor:pointer;text-shadow:0 1px 0 #0005}
   #telaFreq .fqCaixa{background:#0f172a;border:2px solid #38bdf8;border-radius:14px;padding:12px 14px;color:#e2e8f0;box-shadow:0 20px 60px rgba(0,0,0,.6);width:min(560px,94vw);display:flex;flex-direction:column;gap:8px}
@@ -1239,17 +1248,27 @@
   #telaFreq #fqFecha{align-self:center;padding:8px 18px;border-radius:10px;border:none;background:#334155;color:#fff;font-weight:700;cursor:pointer}
   #telaFreq.ok .fqCaixa{border-color:#4ade80;box-shadow:0 0 40px #22c55e88}
   body.mobile #telaFreq .fqCaixa{padding:8px 10px;gap:5px}body.mobile #fqOnda{max-height:44vh}body.mobile .fqTrilho{width:64px}
-  .mpBandeira{position:absolute;z-index:3;pointer-events:none;width:0;height:0}
-  .mpBandeira .mbMastro{position:absolute;left:26px;top:-92px;width:4px;height:62px;background:linear-gradient(90deg,#e2e8f0,#94a3b8);border-radius:2px;box-shadow:1px 2px 0 #0004}
-  .mpBandeira .mbPano{position:absolute;left:30px;top:-92px;width:34px;height:26px;background:linear-gradient(135deg,#ef4444,#b91c1c);clip-path:polygon(0 0,100% 12%,82% 50%,100% 88%,0 100%);display:grid;place-items:center;padding-right:6px;box-sizing:border-box;font:900 15px system-ui;font-style:normal;color:#fff;text-shadow:0 1px 0 #0006;transform-origin:left center;animation:mbVento 1.2s ease-in-out infinite alternate}
+  /* bandeiras do mapa: em cima da bolinha, do lado do texto; contorno branco pra destacar */
+  .mpBandeira,.mpOutros{position:absolute;z-index:4;pointer-events:none;width:0;height:0}
+  .mpBandeira .mbMastro,.mpOutros .mbMastro{position:absolute;top:-96px;width:4px;height:66px;background:linear-gradient(90deg,#f8fafc,#94a3b8);border-radius:2px}
+  .mpBandeira .mbPano,.mpOutros .mbPano{position:absolute;top:-96px;width:36px;height:27px;display:grid;place-items:center;padding-right:6px;box-sizing:border-box;font:900 15px system-ui;font-style:normal;color:#fff;text-shadow:0 1px 0 #0008;transform-origin:left center;animation:mbVento 1.2s ease-in-out infinite alternate;clip-path:polygon(0 0,100% 12%,82% 50%,100% 88%,0 100%)}
+  .mpBandeira .mbPano{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+  .mpOutros .mbPano{background:var(--c);animation-duration:1.4s}
+  .mpBandeira,.mpOutros .moBand{filter:drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 4px 5px #000a)}
   @keyframes mbVento{to{transform:skewY(-6deg) scaleX(.9)}}
-  .mpBandeira .mbTxt{position:absolute;left:28px;top:-122px;transform:translateX(-50%);white-space:nowrap;background:#0f172aee;color:#fff;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;border:2px solid #fff;box-shadow:0 3px 8px #0006}
+  .mpBandeira.dir .mbMastro{left:26px}.mpBandeira.dir .mbPano{left:30px}
+  .mpBandeira.esq .mbMastro{left:-30px}.mpBandeira.esq .mbPano{left:-66px;transform-origin:right center;padding:0 0 0 6px;clip-path:polygon(100% 0,0 12%,18% 50%,0 88%,100% 100%)}
+  .mpBandeira .mbTxt{position:absolute;top:-128px;transform:translateX(-50%);white-space:nowrap;background:#0f172a;color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:9px;border:2px solid #fde047;box-shadow:0 3px 8px #0008}
+  .mpBandeira.dir .mbTxt{left:28px}.mpBandeira.esq .mbTxt{left:-28px}
   .mpBandeira .mbTxt b{color:#fde047}
-  .mpOutros{position:absolute;z-index:3;pointer-events:none;width:0;height:0}
-  .mpOutros .moBand{position:absolute;left:calc(-30px - var(--k) * 24px);top:-86px;width:0;height:0;font-style:normal}
-  .mpOutros .mbMastro{position:absolute;left:0;top:0;width:3px;height:54px;background:linear-gradient(90deg,#e2e8f0,#94a3b8);border-radius:2px;box-shadow:1px 2px 0 #0004}
-  .mpOutros .mbPano{position:absolute;left:3px;top:0;width:26px;height:20px;background:var(--c);clip-path:polygon(0 0,100% 12%,82% 50%,100% 88%,0 100%);display:grid;place-items:center;padding-right:4px;box-sizing:border-box;font:900 12px system-ui;font-style:normal;color:#fff;text-shadow:0 1px 0 #0006;transform-origin:left center;animation:mbVento 1.4s ease-in-out infinite alternate}
-  .mpOutros .moTxt{position:absolute;right:30px;top:-110px;white-space:nowrap;background:#ffffffee;color:#0f172a;font-size:11px;font-weight:600;padding:2px 8px;border-radius:9px;border:2px solid #0f172a33;box-shadow:0 3px 8px #0004}
+  .mpOutros .moBand{position:absolute;left:0;top:0;width:0;height:0;font-style:normal;animation:moBalanca 2.4s ease-in-out infinite;animation-delay:calc(var(--k) * -.6s)}
+  @keyframes moBalanca{50%{transform:translateY(-4px)}}
+  .mpOutros{--b:0px}.mpOutros.comEu{--b:52px}
+  .mpOutros.dir .mbMastro{left:calc(26px + var(--b) + var(--k) * 30px)}.mpOutros.dir .mbPano{left:calc(30px + var(--b) + var(--k) * 30px)}
+  .mpOutros.esq .mbMastro{left:calc(-30px - var(--b) - var(--k) * 30px)}.mpOutros.esq .mbPano{left:calc(-66px - var(--b) - var(--k) * 30px);transform-origin:right center;padding:0 0 0 6px;clip-path:polygon(100% 0,0 12%,18% 50%,0 88%,100% 100%)}
+  .mpOutros .moTxt{position:absolute;top:-126px;white-space:nowrap;background:#fff;color:#0f172a;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:9px;border:2px solid #0f172a;box-shadow:0 3px 8px #0006}
+  .mpOutros.comEu .moTxt{top:-154px}
+  .mpOutros.dir .moTxt{left:calc(20px + var(--b))}.mpOutros.esq .moTxt{right:calc(20px + var(--b))}
   .mpOutros .moTxt small{opacity:.7;font-weight:800}
   .pacPop{position:fixed;z-index:40;pointer-events:none;transform:translate(-50%,-50%);font:900 22px system-ui;letter-spacing:.02em;-webkit-text-stroke:1px #0008;text-shadow:0 2px 0 #000a,0 0 10px #0008;animation:pacSobe 1.4s ease-out forwards;white-space:nowrap}
   .pacPop.ruim{color:#ff5a4f}.pacPop.bom{color:#4ade80}
@@ -1271,6 +1290,18 @@
   .mpAnel.est1 .cheio{stroke:#d08a4e;filter:drop-shadow(0 0 4px #9a5a24)}
   .mpAnel.est2 .cheio{stroke:#e5e7eb;filter:drop-shadow(0 0 4px #94a3b8)}
   .mpAnel.est3 .cheio{stroke:#facc15;filter:drop-shadow(0 0 5px #f59e0b)}
+  /* noite PERFEITA (100% de paciência): furta-cor, anel arco-íris girando e faíscas */
+  .mpAnel.est4 .cheio{stroke:#f0abfc;animation:arcoIris 3s linear infinite;filter:drop-shadow(0 0 6px #e879f9)}
+  @keyframes arcoIris{0%{stroke:#f472b6}17%{stroke:#fb923c}33%{stroke:#facc15}50%{stroke:#4ade80}67%{stroke:#38bdf8}83%{stroke:#a78bfa}100%{stroke:#f472b6}}
+  .capa button.mpBola.perfeito{background:conic-gradient(from var(--g,0deg),#f472b6,#fb923c,#facc15,#4ade80,#38bdf8,#a78bfa,#f472b6);animation:perfGira 4s linear infinite;box-shadow:0 0 0 3px #fff,0 0 22px 4px #e879f9aa,0 6px 0 #0004}
+  .capa button.mpBola.perfeito .niNum{text-shadow:0 0 6px #7e22ce,0 2px 0 #0008}
+  @property --g{syntax:'<angle>';inherits:false;initial-value:0deg}
+  @keyframes perfGira{to{--g:360deg}}
+  .mpFaisca{position:absolute;left:50%;top:50%;font-style:normal;font-size:14px;color:#fff;text-shadow:0 0 6px #f0abfc,0 0 10px #fde047;pointer-events:none;transform:rotate(var(--a)) translateY(-50px) rotate(calc(-1 * var(--a)));animation:faisca 2s ease-in-out infinite;margin:-9px 0 0 -6px}
+  @keyframes faisca{0%,100%{opacity:0;scale:.4}50%{opacity:1;scale:1.2}}
+  .mpEstrelas.perf .cheia{background:linear-gradient(90deg,#f472b6,#facc15,#4ade80,#38bdf8);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 4px #e879f9)}
+  .fimProg.venceu.est4 .cheio{animation:arcoIris 3s linear infinite}
+  .fpPerf{background:linear-gradient(90deg,#f472b6,#facc15,#4ade80,#38bdf8,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:900}
   .mpAnel .brilho{fill:none;stroke:#fffbe6;stroke-width:8;stroke-linecap:round;stroke-dasharray:22 400;stroke-dashoffset:0;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 3px #fde047);opacity:0;animation:anelBrilho 3.5s ease-in-out infinite}
   @keyframes anelBrilho{0%{stroke-dashoffset:0;opacity:0}4%{opacity:1}26%{opacity:1}30%{stroke-dashoffset:-283;opacity:0}100%{stroke-dashoffset:-283;opacity:0}}
   .fimProg.venceu.est1 .cheio{stroke:#d08a4e;filter:drop-shadow(0 0 6px #9a5a24)}.fimProg.venceu.est1 .fpOk{color:#e8a76d;text-shadow:0 0 14px #9a5a24}
@@ -1280,6 +1311,9 @@
   #fim .fimPula{position:fixed;right:calc(16px + var(--sr,0px));top:calc(14px + var(--st,0px));z-index:5;padding:9px 16px;border-radius:12px;border:2px solid #fff;background:#0f172acc;color:#fff;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 12px #0008;animation:fimBtnPop .4s cubic-bezier(.3,1.7,.5,1)}
   #fim .fimPula:hover{background:#1e293b}
   body.modoAta #hud{z-index:41}
+  #pac.caiu{animation:pacCaiu .5s}
+  @keyframes pacCaiu{0%,100%{transform:translateX(-50%)}20%{transform:translateX(calc(-50% - 7px));box-shadow:0 0 0 3px #ef4444,0 4px 14px #0008}40%{transform:translateX(calc(-50% + 7px))}60%{transform:translateX(calc(-50% - 4px))}}
+  #pac.caiu #pacBarra{filter:brightness(1.6)}
   body.modoAta #hud > :not(#pac){visibility:hidden}
   body.modoAta #pcPedidos{display:none}
   body.modoAta #pac{z-index:40;left:50%;transform:translateX(-50%);top:6px;background:#0f172ae6;padding:5px 12px 7px;border-radius:10px;color:#fff;box-shadow:0 4px 14px #0008}
@@ -1313,7 +1347,7 @@
   .mpFaisca{position:absolute;width:9px;height:9px;border-radius:2px;z-index:6;pointer-events:none;animation:mpFaisca .9s ease-out forwards}
   @keyframes mpFaisca{to{transform:translate(var(--dx),var(--dy)) rotate(300deg) scale(.3);opacity:0}}
   .mpFlash{position:absolute;inset:0;z-index:7;background:#fff;pointer-events:none;animation:mpFlash .6s ease-out forwards}@keyframes mpFlash{from{opacity:.85}to{opacity:0}}
-  .mpTxt{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.3;padding:7px 10px;border-radius:12px;background:#ffffffe8;color:#1e293b;border:2px solid #fff;box-shadow:0 4px 0 #0002;z-index:1;cursor:pointer}
+  .mpTxt{position:absolute;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.3;padding:7px 10px;border-radius:12px;background:#ffffffe8;color:#1e293b;border:2px solid #fff;box-shadow:0 4px 0 #0002;z-index:1;box-sizing:border-box;pointer-events:none;user-select:none;-webkit-user-select:none}
   .mpTxt.esq{text-align:right}.mpTxt b{font-size:14px;color:#0f172a}.mpTxt span{opacity:.85}.mpTxt small{opacity:.6;font-size:11px}
   .mpTxt.atual{border-color:#f59e0b;background:#fffbeb}
   .mpTxt.tranc{background:#f1f5f9d9}.mpTxt.tranc b{color:#64748b}
@@ -1325,6 +1359,7 @@
   .mpBons.esq{transform:translate(-100%,-62%);flex-direction:row-reverse}
   .mpBon{position:relative;display:block;height:96px;margin:0 -6px}
   .mpBon img{height:100%;display:block;image-rendering:pixelated;filter:drop-shadow(0 4px 4px #000a)}
+  .mpBon.b-kid{height:106px}
   .mpBon.larga{width:51px}.mpBon.larga img{position:absolute;left:0;top:0;height:100%}
   .mpBons.sombra img{filter:brightness(0) drop-shadow(0 0 3px #ffffff66);opacity:.75}
   .mpDica{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.2em;color:#fff;text-shadow:0 2px 3px #0008;opacity:.8;pointer-events:none;animation:mpDica 1.6s ease-in-out infinite alternate}
@@ -1388,6 +1423,16 @@
 </style>
 </head>
 <body>
+<!-- tampa a tela enquanto o jogo monta (senão aparece a igreja se montando aos pedaços) -->
+<div id="carregando" style="position:fixed;inset:0;z-index:99999;background:#07080f;display:grid;place-items:center;transition:opacity .45s;color:#fff;font-family:system-ui,sans-serif">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+    <div style="font-size:54px;animation:cgPula 1s ease-in-out infinite">🎚️</div>
+    <b style="letter-spacing:.25em;font-size:20px">SONOPLASTIA</b>
+    <i style="display:block;width:180px;height:6px;border-radius:4px;background:#ffffff1a;overflow:hidden"><i style="display:block;width:40%;height:100%;border-radius:4px;background:#facc15;animation:cgBarra 1.1s ease-in-out infinite"></i></i>
+    <small style="opacity:.6">Carregando…</small>
+  </div>
+  <style>@keyframes cgPula{50%{transform:translateY(-8px)}}@keyframes cgBarra{0%{transform:translateX(-100%)}100%{transform:translateX(250%)}}</style>
+</div>
 <button class="seta" id="esq" aria-label="Girar para a esquerda">
   <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
   <kbd class="soPC">A</kbd>
@@ -1472,66 +1517,74 @@
 </div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/base.js?v=20261214g"></script>
-<script src="js/dispositivo.js?v=20261214g"></script>
-<script src="js/audio.js?v=20261214g"></script>
-<script src="js/salao.js?v=20261214g"></script>
-<script src="js/telao.js?v=20261214g"></script>
-<script src="js/mesa-som.js?v=20261214g"></script>
-<script src="js/computador.js?v=20261214g"></script>
-<script src="js/parede.js?v=20261214g"></script>
-<script src="js/pilhas.js?v=20261214g"></script>
-<script src="js/fotos.js?v=20261214g"></script>
-<script src="js/fotos-novos.js?v=20261214g"></script>
-<script src="js/npc.js?v=20261214g"></script>
-<script src="js/extras.js?v=20261214g"></script>
-<script src="js/ui-pc.js?v=20261214g"></script>
-<script src="js/ui-mixer.js?v=20261214g"></script>
-<script src="js/ui-pause.js?v=20261214g"></script>
-<script src="js/jogo.js?v=20261214g"></script>
-<script src="js/giro.js?v=20261214g"></script>
-<script src="js/igreja.js?v=20261214g"></script>
-<script src="js/enfeites.js?v=20261214g"></script>
-<script src="js/caos.js?v=20261214g"></script>
-<script src="js/juice.js?v=20261214g"></script>
-<script src="js/janela.js?v=20261214g"></script>
-<script src="js/fotos-maromba.js?v=20261214g"></script>
-<script src="js/halter.js?v=20261214g"></script>
-<script src="js/anuncios.js?v=20261214g"></script>
-<script src="js/telaazul.js?v=20261214g"></script>
-<script src="js/pilha-mao.js?v=20261214g"></script>
-<script src="js/caneta-mao.js?v=20261214g"></script>
-<script src="js/recados.js?v=20261214g"></script>
-<script src="js/menu.js?v=20261214g"></script>
-<script src="js/loja.js?v=20261214g"></script>
-<script src="js/modos.js?v=20261214g"></script>
-<script src="js/ranking.js?v=20261214g"></script>
-<script src="js/fotos67.js?v=20261214g"></script>
-<script src="js/segredo67.js?v=20261214g"></script>
-<script src="js/fotos-recl.js?v=20261214g"></script>
-<script src="js/reclamao.js?v=20261214g"></script>
-<script src="js/cabos.js?v=20261214g"></script>
-<script src="js/setas.js?v=20261214g"></script>
-<script src="js/coop.js?v=20261214g"></script>
-<script src="js/coop-igreja.js?v=20261214g"></script>
-<script src="js/frequencia.js?v=20261214g"></script>
-<script src="js/contorno.js?v=20261214g"></script>
-<script src="js/finale.js?v=20261214g"></script>
-<script src="js/conquistas.js?v=20261214g"></script>
-<script src="js/cinema.js?v=20261214g"></script>
-<script src="js/pausa-fundo.js?v=20261214g"></script>
-<script src="js/ultimos10.js?v=20261214g"></script>
-<script src="js/pendrive.js?v=20261214g"></script>
-<script src="js/crianca.js?v=20261214g"></script>
-<script src="js/missao.js?v=20261214g"></script>
-<script src="js/percussao.js?v=20261214g"></script>
-<script src="js/totem.js?v=20261214g"></script>
-<script src="js/menu-secoes.js?v=20261214g"></script>
-<script src="js/ajudantes.js?v=20261214g"></script>
-<script src="js/abertura.js?v=20261214g"></script>
-<script src="js/cartas.js?v=20261214g"></script>
-<script src="js/telacheia.js?v=20261214g"></script>
-<script src="js/novidade.js?v=20261214g"></script>
-<script src="js/guia.js?v=20261214g"></script>
+<script src="js/base.js?v=20261214h"></script>
+<script src="js/dispositivo.js?v=20261214h"></script>
+<script src="js/audio.js?v=20261214h"></script>
+<script src="js/salao.js?v=20261214h"></script>
+<script src="js/telao.js?v=20261214h"></script>
+<script src="js/mesa-som.js?v=20261214h"></script>
+<script src="js/computador.js?v=20261214h"></script>
+<script src="js/parede.js?v=20261214h"></script>
+<script src="js/pilhas.js?v=20261214h"></script>
+<script src="js/fotos.js?v=20261214h"></script>
+<script src="js/fotos-novos.js?v=20261214h"></script>
+<script src="js/npc.js?v=20261214h"></script>
+<script src="js/extras.js?v=20261214h"></script>
+<script src="js/ui-pc.js?v=20261214h"></script>
+<script src="js/ui-mixer.js?v=20261214h"></script>
+<script src="js/ui-pause.js?v=20261214h"></script>
+<script src="js/jogo.js?v=20261214h"></script>
+<script src="js/giro.js?v=20261214h"></script>
+<script src="js/igreja.js?v=20261214h"></script>
+<script src="js/enfeites.js?v=20261214h"></script>
+<script src="js/caos.js?v=20261214h"></script>
+<script src="js/juice.js?v=20261214h"></script>
+<script src="js/janela.js?v=20261214h"></script>
+<script src="js/fotos-maromba.js?v=20261214h"></script>
+<script src="js/halter.js?v=20261214h"></script>
+<script src="js/anuncios.js?v=20261214h"></script>
+<script src="js/telaazul.js?v=20261214h"></script>
+<script src="js/pilha-mao.js?v=20261214h"></script>
+<script src="js/caneta-mao.js?v=20261214h"></script>
+<script src="js/recados.js?v=20261214h"></script>
+<script src="js/menu.js?v=20261214h"></script>
+<script src="js/loja.js?v=20261214h"></script>
+<script src="js/modos.js?v=20261214h"></script>
+<script src="js/ranking.js?v=20261214h"></script>
+<script src="js/fotos67.js?v=20261214h"></script>
+<script src="js/segredo67.js?v=20261214h"></script>
+<script src="js/fotos-recl.js?v=20261214h"></script>
+<script src="js/reclamao.js?v=20261214h"></script>
+<script src="js/cabos.js?v=20261214h"></script>
+<script src="js/setas.js?v=20261214h"></script>
+<script src="js/coop.js?v=20261214h"></script>
+<script src="js/coop-igreja.js?v=20261214h"></script>
+<script src="js/frequencia.js?v=20261214h"></script>
+<script src="js/contorno.js?v=20261214h"></script>
+<script src="js/finale.js?v=20261214h"></script>
+<script src="js/conquistas.js?v=20261214h"></script>
+<script src="js/cinema.js?v=20261214h"></script>
+<script src="js/pausa-fundo.js?v=20261214h"></script>
+<script src="js/ultimos10.js?v=20261214h"></script>
+<script src="js/pendrive.js?v=20261214h"></script>
+<script src="js/crianca.js?v=20261214h"></script>
+<script src="js/missao.js?v=20261214h"></script>
+<script src="js/percussao.js?v=20261214h"></script>
+<script src="js/totem.js?v=20261214h"></script>
+<script src="js/menu-secoes.js?v=20261214h"></script>
+<script src="js/ajudantes.js?v=20261214h"></script>
+<script src="js/abertura.js?v=20261214h"></script>
+<script src="js/cartas.js?v=20261214h"></script>
+<script src="js/telacheia.js?v=20261214h"></script>
+<script src="js/novidade.js?v=20261214h"></script>
+<script src="js/guia.js?v=20261214h"></script>
+<script>
+  (function () {
+    const tira = () => { const c = document.getElementById('carregando'); if (!c || c.dataset.saindo) return; c.dataset.saindo = 1; c.style.opacity = '0'; c.style.pointerEvents = 'none'; setTimeout(() => c.remove(), 500); };
+    // espera tudo carregar e a cena ser desenhada umas vezes antes de mostrar
+    addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(tira, 350))));
+    setTimeout(tira, 15000);
+  })();
+</script>
 </body>
 </html>

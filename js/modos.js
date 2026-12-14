@@ -40,7 +40,7 @@
   });
   const boneco = id => {
     const f = FOTO()[id]; if (!f || !f.length) return '';
-    return Array.isArray(f) ? `<span class="mpBon larga">${f.map(u => `<img src="${u}" alt="">`).join('')}</span>` : `<span class="mpBon"><img src="${f}" alt=""></span>`;
+    return Array.isArray(f) ? `<span class="mpBon larga b-${id}">${f.map(u => `<img src="${u}" alt="">`).join('')}</span>` : `<span class="mpBon b-${id}"><img src="${f}" alt=""></span>`;
   };
 
   // descrições misteriosas (aparecem ao tocar numa noite trancada; não contam o que vai acontecer)
@@ -72,7 +72,9 @@
   const leEstrelas = () => { try { return JSON.parse(localStorage.getItem('sono_n_estrelas') || '{}') || {}; } catch (e) { return {}; } };
   const estrelasHTML = (n, cls = '') => `<span class="estrelas ${cls}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'cheia' : 'vazia'}">★</i>`).join('')}</span>`;
   // anel da noite: 1 estrela verde, 2 roxo, 3 dourado com um brilho passando de tempos em tempos
-  const anelHTML = (est, pct) => `<svg class="mpAnel${est ? ' verde est' + est : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/>${est === 3 ? `<circle cx="50" cy="50" r="45" class="brilho" style="animation-delay:-${(Math.random() * 3.5).toFixed(2)}s"/>` : ''}</svg>`;
+  // 4 = noite PERFEITA (terminou com 100% de paciência): anel arco-íris, bolinha furta-cor e brilhinhos
+  const brilhinhos = () => [0, 1, 2, 3, 4].map(k => `<i class="mpFaisca" style="--a:${k * 72 + Math.random() * 30}deg;animation-delay:-${(Math.random() * 2).toFixed(2)}s">✦</i>`).join('');
+  const anelHTML = (est, pct) => `<svg class="mpAnel${est ? ' verde est' + est : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/>${est >= 3 ? `<circle cx="50" cy="50" r="45" class="brilho" style="animation-delay:-${(Math.random() * 3.5).toFixed(2)}s"/>` : ''}</svg>`;
   const lePct = () => { try { return JSON.parse(localStorage.getItem('sono_n_prog') || '{}') || {}; } catch (e) { return {}; } };
   const gravaPct = o => { try { localStorage.setItem('sono_n_prog', JSON.stringify(o)); } catch (e) {} };
   // quanto da noite (tempo de verdade) já tinha passado
@@ -143,10 +145,12 @@
   const bandeiraOn = () => { try { return localStorage.getItem('sono_bandeira') !== '0'; } catch (e) { return true; } };
   window.bandeiraMapa = v => { if (v != null) { try { localStorage.setItem('sono_bandeira', v ? '1' : '0'); } catch (e) {} } return bandeiraOn(); };
   const escapa = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  function bandeira(x, y) {
+  // as bandeiras ficam em cima da bolinha, do lado do texto (do outro lado ficam os personagens)
+  const ladoDe = n => XS[(n - 1) % 4] > 0.5 ? 'esq' : 'dir';
+  function bandeira(x, y, lado) {
     let nick = ''; try { nick = (localStorage.getItem('sono_nick') || '').trim(); } catch (e) {}
     const ini = nick ? escapa([...nick][0].toUpperCase()) : '★';
-    return `<div class="mpBandeira" style="left:${x}px;top:${y}px"><span class="mbTxt">${nick ? `<b>${escapa(nick)}</b> está aqui` : 'Você está aqui'}</span><i class="mbMastro"></i><i class="mbPano">${ini}</i></div>`;
+    return `<div class="mpBandeira ${lado || 'dir'}" style="left:${x}px;top:${y}px"><span class="mbTxt">${nick ? `<b>${escapa(nick)}</b> está aqui` : 'Você está aqui'}</span><i class="mbMastro"></i><i class="mbPano">${ini}</i></div>`;
   }
   // bandeiras dos outros jogadores (quem tem nick no ranking), cada uma na noite em que a pessoa está
   const CORES_BAND = ['#3b82f6', '#22c55e', '#a855f7', '#f59e0b', '#ec4899', '#14b8a6', '#f97316', '#6366f1'];
@@ -161,9 +165,10 @@
       const p = posicoes[n - 1]; if (!p) return;
       const l = porNoite[n], mostra = l.slice(0, 3), resto = l.length - mostra.length;
       const nomes = mostra.map(o => `<b>${escapa(o.nick)}</b>`).join(', ') + (resto > 0 ? ` <small>+${resto}</small>` : '');
-      mapa.insertAdjacentHTML('beforeend', `<div class="mpOutros" style="left:${p.x}px;top:${p.y}px">
+      const eu = mapa.querySelector(`.mpBola[data-n="${n}"].atual`) && mapa.querySelector('.mpBandeira');
+      mapa.insertAdjacentHTML('beforeend', `<div class="mpOutros ${ladoDe(+n)}${eu ? ' comEu' : ''}" style="left:${p.x}px;top:${p.y}px">
         <span class="moTxt">${nomes} ${l.length > 1 ? 'estão' : 'está'} aqui</span>
-        ${mostra.map((o, k) => `<i class="moBand" style="--k:${mostra.length - 1 - k};--c:${corDe(o.id)}"><i class="mbMastro"></i><i class="mbPano">${escapa([...o.nick][0].toUpperCase())}</i></i>`).join('')}
+        ${mostra.map((o, k) => `<i class="moBand" style="--k:${k};--c:${corDe(o.id)}"><i class="mbMastro"></i><i class="mbPano">${escapa([...o.nick][0].toUpperCase())}</i></i>`).join('')}
       </div>`);
     });
   }
@@ -220,16 +225,17 @@
       const bonX = ladoTxt === 'dir' ? x - 40 : x + 40;
       const pct = feita ? 1 : atual && prog[n] ? prog[n] : 0;   // concluída: anel cheio (verde)
       const anel = pct ? anelHTML(feita ? estr[n] || 1 : 0, pct) : '';
-      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
-          ${anel}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
+      const perf = feita && estr[n] === 4;
+      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${perf ? ' perfeito' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
+          ${anel}${perf ? brilhinhos() : ''}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
-        ${feita ? `<div class="mpEstrelas" data-n="${n}" style="left:${x}px;top:${y + 50}px">${estrelasHTML(estr[n] || 0)}</div>` : ''}
+        ${feita ? `<div class="mpEstrelas${perf ? ' perf' : ''}" data-n="${n}" style="left:${x}px;top:${y + 50}px">${estrelasHTML(estr[n] || 0)}</div>` : ''}
         <div class="mpTxt ${ladoTxt}${aberta ? '' : ' tranc'}${atual ? ' atual' : ''}" data-n="${n}" style="left:${txtX}px;top:${y}px;width:${lw}px">
           <b>Noite ${n} · ${aberta ? titulo : '???'}</b>
-          <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque pra ver uma pista 🔍`}</span>
+          <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque no cadeado pra ver uma pista 🔍`}</span>
           <small>⏱ ${segNoite(n)}s + final</small>
         </div>
-        ${atual && bandeiraOn() ? bandeira(x, y) : ''}
+        ${atual && bandeiraOn() ? bandeira(x, y, ladoTxt) : ''}
         ${quem.length ? `<div class="mpBons ${ladoTxt === 'dir' ? 'esq' : 'dir'}${aberta && !quem.includes('ellen') ? '' : ' sombra'}" style="left:${bonX}px;top:${y}px">${quem.map(boneco).join('')}</div>` : ''}`;
     }).join('') + '<div class="mpPista" id="mpPista"></div>';
     colocaOutros();
@@ -344,10 +350,10 @@
     await espera(350);
   }
   // ---------- venceu uma noite: confere na bolinha, a estrada fica dourada e o cadeado da próxima explode ----------
-  async function animaVitoria(n) {
+  async function animaVitoria(n, repetida) {
     animando = true;
-    const prox = n + 1, ultima = n >= NOITES_NORMAL;
-    desenha(ultima ? NOITES_NORMAL : n, n);   // ainda sem o confere e com a próxima trancada
+    const prox = n + 1, ultima = n >= NOITES_NORMAL || repetida;   // repetiu uma noite já vencida: a próxima já estava aberta
+    if (repetida) desenha(); else desenha(ultima ? NOITES_NORMAL : n, n);   // ainda sem o confere e com a próxima trancada
     const bola = mapa.querySelector(`.mpBola[data-n="${n}"]`);
     if (bola) { bola.classList.remove('atual'); bola.classList.add('semOk'); }
     const mm0 = $n('mpMoedas'); if (mm0 && window._ultimoGanho) mm0.textContent = window._ultimoGanho.antes;
@@ -359,6 +365,7 @@
       const ok = document.createElement('i'); ok.className = 'mpOk grande'; ok.textContent = '✓'; bola.appendChild(ok);
       bola.querySelectorAll('.mpAnel').forEach(a => a.remove());
       bola.insertAdjacentHTML('afterbegin', anelHTML(leEstrelas()[n] || 1, 0));
+      if (leEstrelas()[n] === 4) { bola.classList.add('perfeito'); bola.insertAdjacentHTML('beforeend', brilhinhos()); }
       const cc = bola.querySelector('.mpAnel .cheio');
       requestAnimationFrame(() => requestAnimationFrame(() => { cc.style.transition = 'stroke-dasharray .6s ease-out'; cc.style.strokeDasharray = '282.7 400'; }));
       particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#4ade80', '#bbf7d0', '#fff'], 16);
@@ -366,6 +373,7 @@
     }
     await espera(700);
     await animaOfertas(n);
+    if (repetida) { const topo = scroll.scrollTop; desenha(); scroll.scrollTop = topo; animando = false; return; }
     if (ultima) { particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#facc15', '#f472b6', '#60a5fa', '#4ade80'], 60); animando = false; return; }
     // a estrada até a próxima fica dourada
     const seg = mapa.querySelector(`.mpPont path[data-seg="${n}"]`);
@@ -419,7 +427,7 @@
     if (!tela.classList.contains('aberta')) return;
     buscaOutros();
     const a = anima; anima = null;
-    if (a && a.venceu) { animaVitoria(a.n); return; }
+    if (a && a.venceu) { animaVitoria(a.n, a.nova === false); return; }
     desenha(); centraAtual();
     if (a && a.perdeu) animaDerrota(a.n); else window._ultimoGanho = null;
   }).observe(tela, { attributes: true, attributeFilter: ['class'] });
@@ -436,7 +444,7 @@
   const ehNormalFim = () => modoJogo === 'normal' && !modoTutorial && !window.modoCoop;
   const fimAntes = fim;
   fim = function (venceu) {
-    const jogada = noite, min = minuto;
+    const jogada = noite, min = minuto, maxAntes = noiteMax;
     const r = fimAntes.apply(this, arguments);
     if (!ehNormalFim()) return r;
     $n('btnDeNovo').style.display = 'none'; $n('btnFimMenu').style.display = 'none';
@@ -446,12 +454,13 @@
       delete prog[jogada]; gravaPct(prog);
       // venceu: o anel enche até 100% e vira "NOITE CONCLUÍDA" com o confere, e as estrelas acendem
       const tot = fracNoite(jogada, 0).tot;
-      const pac = Math.round(paciencia), est = estrelasDe(pac), todas = leEstrelas(), melhorE = Math.max(est, todas[jogada] || 0);
-      todas[jogada] = melhorE; try { localStorage.setItem('sono_n_estrelas', JSON.stringify(todas)); } catch (e) {}
+      const pac = Math.round(paciencia), est = estrelasDe(pac), perfeita = pac >= 100, todas = leEstrelas();
+      todas[jogada] = Math.max(perfeita ? 4 : est, todas[jogada] || 0);
+      const melhorE = Math.min(3, todas[jogada]); try { localStorage.setItem('sono_n_estrelas', JSON.stringify(todas)); } catch (e) {}
       const bv = document.createElement('div'); bv.className = 'fimProg venceu';
       bv.innerHTML = `<div class="fpAnel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="fundo"/><circle cx="50" cy="50" r="44" class="cheio"/></svg><b>0%</b><i class="fpOk">✓</i></div>
         <div class="fpTxt"><b class="fpTit">da noite concluída</b><span>⏱ Sobreviveu os <b>${Math.round(tot)}s</b> inteiros</span>
-          ${estrelasHTML(0, 'fpEstrelas')}<small class="fpEstTxt">⛪ Paciência no fim: <b>${pac}%</b> · ${est === 3 ? 'perfeito!' : est === 2 ? `<b>85%</b> pra 3 estrelas` : `<b>40%</b> pra 2 estrelas`}${melhorE > est ? ` · seu melhor: ${melhorE}★` : ''}</small></div>`;
+          ${estrelasHTML(0, 'fpEstrelas')}<small class="fpEstTxt">⛪ Paciência no fim: <b>${pac}%</b> · ${perfeita ? '<b class="fpPerf">🌈 100%! NOITE PERFEITA!</b>' : est === 3 ? 'perfeito!' : est === 2 ? `<b>85%</b> pra 3 estrelas` : `<b>40%</b> pra 2 estrelas`}${melhorE > est ? ` · seu melhor: ${melhorE}★` : ''}</small></div>`;
       bv._anima = async () => {
         const c = bv.querySelector('.cheio'), t = bv.querySelector('.fpAnel b'), t0 = performance.now(), dur = 1300;
         bv.classList.remove('pronto');
@@ -477,10 +486,11 @@
           try { bip([784, 988, 1319][i], 0.14, 0.11, 'triangle'); } catch (e) {}
         }
         bv.classList.add('est' + est);
+        if (perfeita) { bv.classList.add('est4'); try { [1047, 1319, 1568, 2093].forEach((f, k) => setTimeout(() => bip(f, 0.12, 0.09, 'triangle'), 250 + k * 90)); } catch (e) {} }
       };
       rel.insertAdjacentElement('afterbegin', bv);
       if (jogada >= NOITES_NORMAL) rel.insertAdjacentHTML('afterbegin', '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 20 noites.</small></div>');
-      window._fimNormal = { venceu: true, n: jogada };
+      window._fimNormal = { venceu: true, n: jogada, nova: maxAntes <= jogada };
     } else {
       const { frac, seg, tot } = fracNoite(jogada, min);
       const melhor = Math.max(prog[jogada] || 0, frac), recorde = frac > (prog[jogada] || 0) + 0.001;
@@ -547,7 +557,7 @@
   }
   tela.addEventListener('click', e => {
     if (animando) return;
-    const item = e.target.closest('.noiteItem') || (e.target.closest('.mpTxt') && mapa.querySelector(`.mpBola[data-n="${e.target.closest('.mpTxt').dataset.n}"]`));
+    const item = e.target.closest('.noiteItem');   // a descrição é só texto: não clica
     if (item) {
       if (arrastou) return;
       if (item.classList.contains('trancada')) { mostraPista(+item.dataset.n); return; }

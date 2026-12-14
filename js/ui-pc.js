@@ -220,7 +220,7 @@ function marcaPedidosPC() {
   elPC.querySelectorAll('.pcNavBtn').forEach(b => b.classList.toggle('temPedido', abas.has(b.dataset.aba)));
   // a aba da ata só aparece quando a secretária pede (ou enquanto a leitura está rolando)
   const btnAta = elPC.querySelector('[data-aba=ata]');
-  if (btnAta) btnAta.hidden = !(abas.has('ata') || ata.ativa || (abaPC === 'ata' && ata.fim));
+  if (btnAta) btnAta.hidden = !(abas.has('ata') || ata.ativa || (abaPC === 'ata' && ata.fim && ata.mostraFim));
 }
 // mantém o destaque certo enquanto o computador está aberto
 atualizacoes.push(() => { if (telaAberta === 'pc') marcaPedidosPC(); });
@@ -318,7 +318,7 @@ const NOMEACOES = [
 const RODADAS_ATA = 5, TEMPO_ATA_BASE = 7;
 const duracaoAta = () => TEMPO_ATA_BASE + nivel('ataImpressa');   // loja: Ata Impressa
 const ata = { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 };
-function resetaAta() { saiModoAta(); Object.assign(ata, { ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
+function resetaAta() { saiModoAta(); Object.assign(ata, { mostraFim: false, ativa: false, fim: false, rodada: 0, alvo: '', tempo: 0, ordem: [], acertos: 0, erros: 0 }); }
 const embaralha = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 function novaRodadaAta() {
   ata.rodada++;
@@ -351,7 +351,13 @@ function terminaRodadaAta(acertou) {
     saiModoAta();
     ganha(ata.acertos);
     aviso(`📜 Ata lida! Você acertou ${ata.acertos} de ${RODADAS_ATA}.`, ata.acertos < 3, ata.acertos >= 3);
-    renderAta();
+    ata.mostraFim = true; renderAta(); pacAoVivo();
+    // mostra o resultado um instantinho e a aba some (a ata só existe enquanto a Bia pede)
+    setTimeout(() => {
+      ata.mostraFim = false;
+      if (abaPC === 'ata') { abaPC = 'musicas'; atualizaPCUI(); }
+      marcaPedidosPC();
+    }, 1800);
     return;
   }
   novaRodadaAta();
@@ -361,6 +367,7 @@ function clicaItemAta(b) {
   if (b.dataset.ataItem === ata.alvo) { terminaRodadaAta(true); return; }
   ata.erros++;
   perde(2);
+  pacAoVivo(true);
   erroSom();
   b.classList.add('errado');
   b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 220 });
@@ -401,6 +408,12 @@ function atualizaBarraAta() {
   barra.style.width = (f * 100) + '%';
   barra.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
 }
+// durante a ata o resto do jogo está parado: a barra de paciência lá em cima é atualizada na hora
+function pacAoVivo(caiu) {
+  try { atualizaHUD(); } catch (e) {}
+  const el = document.getElementById('pac');
+  if (caiu && el) { el.classList.remove('caiu'); void el.offsetWidth; el.classList.add('caiu'); }
+}
 // o tempo só corre enquanto a ata está na tela
 function tempoAta(dt) {
   if (!ata.ativa || telaAberta !== 'pc' || abaPC !== 'ata') return;
@@ -409,6 +422,7 @@ function tempoAta(dt) {
   if (ata.tempo <= 0) {
     ata.erros++;
     perde(4, `Demorou! Era "${ata.alvo}".`);
+    pacAoVivo(true);
     terminaRodadaAta(false);
   }
 }
