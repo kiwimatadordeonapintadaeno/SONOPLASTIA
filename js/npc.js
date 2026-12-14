@@ -78,7 +78,7 @@ function animaFoto(n, andando) {
     const parado = n.paradoDesde != null ? t - n.paradoDesde : -1;
     const chegando = ud.chega && !n.orando && parado >= 0 && parado < 1.6;            // acena quando chega
     const impaciente = ud.espera && parado > 2.5;   // cruza os braços esperando
-    const quer = deCostas && texs ? texs.costas : chegando ? ud.chega : impaciente ? ud.espera : ud.texFrente;
+    const quer = n.recebe && ud.espera && !deCostas ? ud.espera : deCostas && texs ? texs.costas : chegando ? ud.chega : impaciente ? ud.espera : ud.texFrente;
     if (mt.map !== quer) { mt.map = quer; mt.needsUpdate = true; ud.foto.scale.x = quer === ud.chega ? ud.propChega : quer === ud.espera ? ud.propEspera : 1; }
   }
   if (andando) {

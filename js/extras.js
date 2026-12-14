@@ -103,6 +103,18 @@ atualizacoes.push(dt => {
     iniciaDesafioHalter();
     proxHalter = minuto + 18 + Math.random() * 22;
   }
+  // ela também perde a paciência: esperando demais na frente, desiste, vai embora brava e a fila anda
+  const cn = pedidoCanetaNPC;
+  if (cn && cn.chegou && !cn.saindo && !(cn.tSair > 0) && !pausaOracaoAtiva) {
+    cn.esperaCaneta = (cn.esperaCaneta || 0) + dt;
+    const LIM = 22;
+    if (cn.esperaCaneta > LIM - 6 && !cn.avisouCaneta) { cn.avisouCaneta = true; aviso('✏️ A Irmã Antonina tá perdendo a paciência! Leva a caneta!', true); }
+    if (cn.esperaCaneta >= LIM) {
+      cn.tarefa.feita = true; dispensaNPC(cn, 'Esquece, peço pra outra pessoa! 😒'); cn.agradeceAqui = true;
+      pedidoCanetaNPC = null;
+      perde(8, '✏️ A Irmã Antonina cansou de esperar a caneta!');
+    }
+  }
   if (!pedidoCanetaNPC && minuto >= proxCaneta) {
     pedeCaneta();
     proxCaneta = minuto + 24 + Math.random() * 28;

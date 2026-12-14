@@ -51,6 +51,16 @@ let canetaNaMao = false;
   const bracos = [];
   function estendeBraco(npc) {
     const g = npc.grupo, base = g.userData.mola || g, p = npc.pessoa || {};
+    if (p.foto) {   // pessoa de foto: nada de braço 3D, a caneta vai direto pra mão da foto
+      const [mx, my] = p.maoFoto || [0.18, 0.5];
+      const mao = new THREE.Group(); mao.position.set(mx, (p.altFoto || 1.7) * my, 0.06); base.add(mao);
+      npc.recebe = true;   // estende a mão (foto da mão estendida) pra pegar a caneta
+      const b = { npc, mao, t: 0, fase: 'fotoEspera', foto: true };
+      bracos.push(b);
+      g.updateMatrixWorld(true);
+      const alvo = new THREE.Vector3(); mao.getWorldPosition(alvo);
+      return { b, alvo };
+    }
     // no boneco de caixinhas, esconde o braço direito parado (o novo, com ombro, entra no lugar)
     if (!p.foto) g.children.forEach(m => { if (m.isMesh && Math.abs(m.position.x - 0.27) < 0.01 && (Math.abs(m.position.y - 1.1) < 0.01 || Math.abs(m.position.y - 0.78) < 0.01)) m.visible = false; });
     const ombro = new THREE.Group(); ombro.position.set(p.foto ? 0.2 : 0.27, p.foto ? (p.altFoto || 1.7) * 0.72 : 1.37, p.foto ? 0.08 : 0);
@@ -102,6 +112,10 @@ let canetaNaMao = false;
     for (let i = bracos.length - 1; i >= 0; i--) {
       const b = bracos[i]; b.t += dt;
       if (!b.npc.grupo.parent) { bracos.splice(i, 1); continue; }
+      if (b.foto) {   // segura a caneta um instante e ela some
+        if (b.fase === 'segura' && b.t > 0.35) { b.mao.parent && b.mao.parent.remove(b.mao); b.npc.recebe = false; bracos.splice(i, 1); }
+        continue;
+      }
       if (b.fase === 'sobe') b.ombro.rotation.x = -1.35 * Math.min(1, b.t / 0.3);
       else if (b.fase === 'segura') { const k = Math.min(1, Math.max(0, b.t - 0.35) / 0.4); b.ombro.rotation.x = -1.35 + k * 1.05; }
     }

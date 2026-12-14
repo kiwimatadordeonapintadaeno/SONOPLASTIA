@@ -59,10 +59,14 @@ const MIN_FINAIS = 15;
 const ULTIMOS10 = { ritmo: v => v * 1.4, maxImp: v => v + 1, folga: v => v * 0.3, cdImp: v => v * 0.5, extra: v => v * 0.4, gap: v => v * 0.35, porTipo: v => v + 1 };
 // só começa a esquentar depois que o aviso "ÚLTIMOS 15 MINUTOS!" sai da tela (window._ult10On)
 const ultimosDez = () => !modoTutorial && !!window._ult10On && typeof minuto !== 'undefined' && estado === 'jogando' && minuto >= DURACAO - MIN_FINAIS;
+// NOITE 20 (a última do normal): tudo bem mais forte desde o começo, e os últimos 15 minutos ainda esquentam por cima
+const noiteCaos = () => ehNormal() && noite >= NOITES_NORMAL;
+const CAOS20 = { ritmo: v => v * 1.3, maxImp: v => v + 1, folga: v => v * 0.35, cdImp: v => v * 0.5, extra: v => v * 0.45, gap: v => v * 0.5, porTipo: v => v + 1 };
 const rn = k => {
   const tab = RITMO_NOITE[k], d = Math.max(1, Math.min(7, nd())), a = Math.floor(d), b = Math.min(7, a + 1), f = d - a;
   let v = tab[a] + (tab[b] - tab[a]) * f;
   if (k === 'maxImp' || k === 'porTipo') v = Math.floor(v + 0.15);
+  if (noiteCaos() && CAOS20[k]) v = CAOS20[k](v);   // noite 20: CAOS de verdade desde o começo
   return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= (ehNormal() ? 2 : 1) && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
@@ -164,7 +168,7 @@ const PESSOAS = {
   // a Irmã Cleusa pede os louvores junto com o Antônio (e o microfone pra cantar)
   cantora:   { nome: 'Irmã Cleusa', foto: 'cleu', fotoCostas: 'cleuc', fotoEspera: 'cleuq', altFoto: 1.6 },
   // a Irmã Antonina pede a caneta
-  antonina:  { nome: 'Irmã Antonina', foto: 'anto', fotoCostas: 'antoc', fotoEspera: 'antom', altFoto: 1.58 },
+  antonina:  { nome: 'Irmã Antonina', foto: 'anto', fotoCostas: 'antoc', fotoEspera: 'antom', altFoto: 1.58, maoFoto: [-0.1, 0.6] },
   // sempre é ela que pede a Adoração Infantil
   tia:       { nome: 'Irmã Simone (infantil)', foto: 'sim', fotoCostas: 'simc', fotoEspera: 'simb', fotoChega: 'sima', altFoto: 1.6 },
   // baixinha que pede a leitura da ata

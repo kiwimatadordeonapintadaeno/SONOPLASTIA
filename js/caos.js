@@ -33,7 +33,8 @@
     partes = { nPed: 0, velocidade: 0, surtos: 0, nSurtos: 0 };   // de onde veio cada ponto (aparece no fim da noite)
     // noite 7 (e depois): três surtos, é o caos
     (window._agenda = window._agenda || {}).caos = m => { if (surtos.length) surtos[0] = m; };
-    surtos = nd() >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
+    surtos = (typeof noiteCaos === 'function' && noiteCaos()) ? [20 + Math.random()*5, 45 + Math.random()*6, 70 + Math.random()*6, 95 + Math.random()*6, 118 + Math.random()*5]   // noite 20: cinco surtos
+      : nd() >= 7 ? [38 + Math.random()*8, 78 + Math.random()*8, 112 + Math.random()*8] : [45 + Math.random()*10, 108 + Math.random()*10];
     mics.forEach((m,i) => m.gasto = base[i] * (mod === MODS[0] ? 2 : 1));
     pressa = mod === MODS[2] ? 1.4 : 1;
     document.body.classList.remove('surto');
