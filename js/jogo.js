@@ -27,18 +27,18 @@ const fatorNoite = () => {
 const DESBLOQUEIO = {
   microfonia: [1, 100],
   janela: [2, 20], cabo: [2, 70],
-  interferencia: 3, halter: [3, 50], reclamao: [3, 100], frequencia: [2, 40],
+  interferencia: 3, halter: [3, 50], reclamao: [3, 100],
   projetor: 4, disparo: [4, 50], ata: [4, 80],
   anuncios: 5, npcRaro: 5,
-  telaAzul: 6,
+  telaAzul: 6, frequencia: [6, 60],
   pendrive: 2,
   caos: 7,
   impaciente: 4, crianca: 4, duplo: 5, blecaute: 5, anciao: 6, retaFinal: 7,
 };
 // MODO NORMAL: em que noite (de 20) cada coisa aparece. Uma novidade por noite.
 const DESBLOQUEIO_NORMAL = {
-  microfonia: 2, frequencia: 3, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
-  disparo: 11, ata: 12, anuncios: 13, impaciente: 14, npcRaro: 14, crianca: 15, telaAzul: 16, blecaute: 17,
+  microfonia: 2, telaAzul: 3, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
+  disparo: 11, ata: 12, anuncios: 13, impaciente: 14, npcRaro: 14, crianca: 15, frequencia: 16, blecaute: 17,
   anciao: 18, duplo: 19, caos: 20, retaFinal: 20,
 };
 // tabela de ritmo por noite (índice = noite, da 8 em diante fica igual à 7)

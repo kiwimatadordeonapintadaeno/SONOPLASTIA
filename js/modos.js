@@ -7,7 +7,7 @@
   const NOITES = [
     ['Primeira noite', 'Um irmão de cada vez pedindo músicas, avisos e microfone.', ['josi', 'ant', 'eli']],
     ['Microfonia', 'O som começa a apitar. Abaixe o volume rapidinho!', []],
-    ['Frequência', 'O aparelho de frequência dispara: arraste até ficar no verde. E chegam vídeos do Ancião Filipe e a Adoração Infantil da Irmã Simone.', ['fil', 'sim']],
+    ['Tela azul', 'O computador trava: segure o botão pra religar. E chegam vídeos do Ancião Filipe e a Adoração Infantil da Irmã Simone.', ['fil', 'sim']],
     ['O pendrive', 'O Pastor Neuber chega com um pendrive pra passar no telão.', ['neu']],
     ['Tem alguém na janela', 'O Luiz Augusto aparece na janela. Feche antes que ele entre!', ['luiz']],
     ['Cabos', 'Um cabo se solta debaixo da mesa. Ligue as cores certas.', []],
@@ -20,7 +20,7 @@
     ['Propagandas', 'Propagandas pulam na tela do computador. Feche todas!', []],
     ['Fila impaciente', 'Quem espera na fila perde a paciência. E chegam visitas inesperadas.', []],
     ['Anthony', 'Uma criança corre até a mesa e bagunça tudo.', ['kid']],
-    ['Tela azul', 'O computador trava. Segure o botão pra religar.', []],
+    ['Frequência', 'O aparelho em cima dos receptores dispara. Arraste a manete até ficar no verde!', []],
     ['Blecaute', 'A luz cai e só dá pra ver o meio da tela.', []],
     ['De olho', 'O Ancião Filipe vem fiscalizar a mesa. Nada de bagunça!', ['fil']],
     ['Pedido duplo', 'A Irmã Lúcia pede duas coisas de uma vez: hino E microfone.', []],
@@ -67,6 +67,10 @@
     'Um encontro de outra época...',
   ];
   // progresso (%) da noite em que você perdeu: guarda o melhor de cada noite
+  // estrelas: pela paciência da igreja no fim da noite (85%+ = 3, 40%+ = 2, menos = 1); guarda a melhor
+  const estrelasDe = pac => pac >= 85 ? 3 : pac >= 40 ? 2 : 1;
+  const leEstrelas = () => { try { return JSON.parse(localStorage.getItem('sono_n_estrelas') || '{}') || {}; } catch (e) { return {}; } };
+  const estrelasHTML = (n, cls = '') => `<span class="estrelas ${cls}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'cheia' : 'vazia'}">★</i>`).join('')}</span>`;
   const lePct = () => { try { return JSON.parse(localStorage.getItem('sono_n_prog') || '{}') || {}; } catch (e) { return {}; } };
   const gravaPct = o => { try { localStorage.setItem('sono_n_prog', JSON.stringify(o)); } catch (e) {} };
   // quanto da noite (tempo de verdade) já tinha passado
@@ -171,7 +175,7 @@
   function desenha(maxVis, feitaAte) {
     if (modoJogo !== 'normal') carregaModo('normal');
     const max = maxVis || Math.min(NOITES_NORMAL, noiteMax), z = zerou() && !maxVis;
-    const prog = lePct();
+    const prog = lePct(), estr = leEstrelas();
     const mm = $n('mpMoedas'); if (mm) mm.textContent = moedas;
     W = mapa.clientWidth || 500; H = PAD_TOPO + PAD_BAIXO + (NOITES.length - 1) * SP;
     const colW = Math.min(600, W), x0 = (W - colW) / 2;
@@ -217,6 +221,7 @@
       return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
           ${anel}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
+        ${feita ? `<div class="mpEstrelas" data-n="${n}" style="left:${x}px;top:${y + 50}px">${estrelasHTML(estr[n] || 0)}</div>` : ''}
         <div class="mpTxt ${ladoTxt}${aberta ? '' : ' tranc'}${atual ? ' atual' : ''}" data-n="${n}" style="left:${txtX}px;top:${y}px;width:${lw}px">
           <b>Noite ${n} · ${aberta ? titulo : '???'}</b>
           <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque pra ver uma pista 🔍`}</span>
@@ -437,11 +442,14 @@
     const prog = lePct();
     if (venceu) {
       delete prog[jogada]; gravaPct(prog);
-      // venceu: o anel enche até 100% e vira "NOITE CONCLUÍDA" com o confere
+      // venceu: o anel enche até 100% e vira "NOITE CONCLUÍDA" com o confere, e as estrelas acendem
       const tot = fracNoite(jogada, 0).tot;
+      const pac = Math.round(paciencia), est = estrelasDe(pac), todas = leEstrelas(), melhorE = Math.max(est, todas[jogada] || 0);
+      todas[jogada] = melhorE; try { localStorage.setItem('sono_n_estrelas', JSON.stringify(todas)); } catch (e) {}
       const bv = document.createElement('div'); bv.className = 'fimProg venceu';
       bv.innerHTML = `<div class="fpAnel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" class="fundo"/><circle cx="50" cy="50" r="44" class="cheio"/></svg><b>0%</b><i class="fpOk">✓</i></div>
-        <div class="fpTxt"><b class="fpTit">da noite concluída</b><span>⏱ Sobreviveu os <b>${Math.round(tot)}s</b> inteiros</span></div>`;
+        <div class="fpTxt"><b class="fpTit">da noite concluída</b><span>⏱ Sobreviveu os <b>${Math.round(tot)}s</b> inteiros</span>
+          ${estrelasHTML(0, 'fpEstrelas')}<small class="fpEstTxt">⛪ Paciência no fim: <b>${pac}%</b> · ${est === 3 ? 'perfeito!' : est === 2 ? `<b>85%</b> pra 3 estrelas` : `<b>40%</b> pra 2 estrelas`}${melhorE > est ? ` · seu melhor: ${melhorE}★` : ''}</small></div>`;
       bv._anima = async () => {
         const c = bv.querySelector('.cheio'), t = bv.querySelector('.fpAnel b'), t0 = performance.now(), dur = 1300;
         bv.classList.remove('pronto');
@@ -458,6 +466,14 @@
         bv.querySelector('.fpTit').textContent = '✅ NOITE CONCLUÍDA!';
         bv.classList.add('pronto');
         try { okSom(); bip(988, 0.1, 0.12, 'triangle'); setTimeout(() => bip(1319, 0.16, 0.12, 'triangle'), 110); } catch (e) {}
+        // as estrelas acendem uma por uma
+        const es = bv.querySelectorAll('.fpEstrelas i');
+        es.forEach(e => { e.className = 'vazia'; });
+        for (let i = 0; i < est; i++) {
+          await new Promise(r => setTimeout(r, 380));
+          es[i].className = 'cheia acende';
+          try { bip([784, 988, 1319][i], 0.14, 0.11, 'triangle'); } catch (e) {}
+        }
       };
       rel.insertAdjacentElement('afterbegin', bv);
       if (jogada >= NOITES_NORMAL) rel.insertAdjacentHTML('afterbegin', '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 20 noites.</small></div>');
@@ -516,7 +532,7 @@
       setTimeout(() => t.remove(), 650);
     }, 550);
   };
-  window._mapa = { desenha, animaVitoria, mostraPista, fracNoite, lePct };   // pra testes
+  window._mapa = { estrelasDe, leEstrelas, desenha, animaVitoria, mostraPista, fracNoite, lePct };   // pra testes
 
   function jogaNoite(n) {
     carregaModo('normal');
