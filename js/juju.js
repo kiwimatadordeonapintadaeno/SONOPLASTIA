@@ -4,10 +4,11 @@
 // É meio difícil: acertou, +20% de paciência; errou (ou demorou demais), -10%.
 // O culto NÃO para enquanto você digita.
 (function () {
-  const T_CEL = 20;                 // segundos pra digitar com o celular aberto
+  const T_CEL = 60;                 // segundos pra digitar com o celular aberto
+  const MAX_REP = 8;                // quantas vezes ela repete o número (errou de novo depois disso: perdeu)
   let proxJuju = 25 + Math.random() * 35, forcado = false;
   (window._agenda = window._agenda || {}).juju = t => { proxJuju = t; forcado = true; };
-  const jj = { tarefa: null, numero: '', digitado: '', tempo: T_CEL, repetiu: false, falando: 0, mostra: 0, acabou: false };
+  const jj = { tarefa: null, numero: '', digitado: '', tempo: T_CEL, reps: 0, repetiu: false, falando: 0, mostra: 0, acabou: false };
 
   // ---------- tela do celular ----------
   const tela = document.createElement('div');
@@ -32,16 +33,19 @@
   function desenha() {
     $j('jjVisor').innerHTML = (fmt(jj.digitado) || '<small>digite o número</small>') + '<i class="cursor"></i>';
     $j('jjTempo').style.setProperty('--p', (Math.max(0, jj.tempo) / T_CEL * 100).toFixed(1) + '%');
-    $j('jjRepete').disabled = jj.repetiu || jj.falando > 0;
-    $j('jjRepete').textContent = jj.repetiu ? '🙅‍♀️ Já falei duas vezes!' : '🔁 Fala de novo?';
+    const resta = MAX_REP - jj.reps;
+    $j('jjRepete').disabled = resta <= 0 || jj.falando > 0;
+    $j('jjRepete').textContent = resta <= 0 ? '🙅‍♀️ Não vou repetir mais!' : `🔁 Fala de novo? (${resta}/${MAX_REP})`;
   }
   // ela dita o número de pouquinho em pouquinho (um dígito por vez)
   function dita() {
+    const id = jj.idFala = (jj.idFala || 0) + 1;
     jj.falando = jj.numero.length + 1; jj.mostra = 0;
     $j('jjBalao').innerHTML = 'Anota aí: <em></em>';
     const em = $j('jjBalao').querySelector('em');
     let i = 0;
     const passo = () => {
+      if (id !== jj.idFala) return;
       if (telaAberta !== 'telaJuju' || jj.acabou) { jj.falando = 0; return; }
       if (i < jj.numero.length) {
         i++; em.textContent = fmt(jj.numero.slice(0, i));
@@ -49,7 +53,7 @@
         setTimeout(passo, i === 5 ? 650 : 380);   // respira no tracinho
       } else {
         jj.falando = 0;
-        setTimeout(() => { if (telaAberta === 'telaJuju' && !jj.acabou && !jj.falando) $j('jjBalao').innerHTML = jj.repetiu ? 'Anotou? Não vou falar de novo! 😤' : 'Anotou? 😊'; desenha(); }, 2600);
+        setTimeout(() => { if (id === jj.idFala && telaAberta === 'telaJuju' && !jj.acabou && !jj.falando) $j('jjBalao').innerHTML = jj.reps >= MAX_REP ? 'Anotou? Não vou falar de novo! 😤' : 'Anotou? 😊'; desenha(); }, 2600);
       }
       desenha();
     };
@@ -66,7 +70,7 @@
   window._juju = { jj, abre, pede: () => pede(), pendente, tecla: k => tecla(k) };   // (pra testes)
 
   function tecla(k) {
-    if (telaAberta !== 'telaJuju' || jj.acabou || !pendente()) return;
+    if (telaAberta !== 'telaJuju' || jj.acabou || !jj.tarefa || jj.tarefa.feita) return;   // com o celular aberto, toda tecla conta
     if (k === '⌫') { jj.digitado = jj.digitado.slice(0, -1); try { bip(300, 0.04, 0.05, 'square'); } catch (e) {} }
     else if (k === '✔') { confere(); return; }
     else if (/^\d$/.test(k) && jj.digitado.length < jj.numero.length) {
@@ -76,7 +80,7 @@
     desenha();
   }
   tela.querySelector('.jjTeclado').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); tecla(b.dataset.k); b.animate([{ transform: 'scale(.9)', filter: 'brightness(1.6)' }, { transform: 'none', filter: 'none' }], 160); });
-  $j('jjRepete').addEventListener('click', () => { if (jj.repetiu || jj.falando) return; jj.repetiu = true; dita(); desenha(); });
+  $j('jjRepete').addEventListener('pointerdown', e => { e.preventDefault(); if (jj.reps >= MAX_REP || jj.falando) return; jj.reps++; dita(); desenha(); });
   $j('jjFecha').addEventListener('click', () => fechaTelas());
   // no PC dá pra digitar no teclado
   addEventListener('keydown', e => {
@@ -94,7 +98,15 @@
       try { bip(220, 0.08, 0.06, 'square'); } catch (e) {}
       return;
     }
-    if (jj.digitado === jj.numero) acerta(); else erra('Esse não é meu número! 😒');
+    if (jj.digitado === jj.numero) return acerta();
+    // errou: ela repete o número (até 8 vezes); acabaram as repetições, perdeu
+    if (jj.reps >= MAX_REP) return erra('Falei 8 vezes e você errou! 😒');
+    jj.reps++; jj.digitado = '';
+    $j('jjVisor').animate([{ transform: 'translateX(-6px)', background: '#7f1d1d' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 300);
+    try { bip(200, 0.12, 0.08, 'square'); } catch (e) {}
+    $j('jjBalao').innerHTML = 'Não é esse! 🙄';
+    setTimeout(() => { if (telaAberta === 'telaJuju' && !jj.acabou) dita(); }, 700);
+    desenha();
   }
   function termina() {
     jj.acabou = true; jj.aberto = false;
@@ -133,15 +145,15 @@
     if (!t) return;
     jj.tarefa = t;
     jj.numero = '9' + Array.from({ length: 8 }, () => Math.floor(Math.random() * 10)).join('');
-    jj.digitado = ''; jj.repetiu = false; jj.aberto = false; jj.acabou = false; jj.falando = 0;
+    jj.digitado = ''; jj.reps = 0; jj.aberto = false; jj.acabou = false; jj.falando = 0;
     $j('jjVisor').classList.remove('certo', 'errado');
-    apresenta('juju', 'A JUJU quer que você anote o número dela: toque nela, ouça o número e digite no celular. Acertou: +20%! Errou: -10%.');
+    apresenta('juju', 'A JUJU quer que você anote o número dela: toque nela, ouça o número e digite no celular. Errou? Ela repete (até 8 vezes). Acertou: +20%! Não conseguiu: -10%.');
   }
   atualizacoes.push(dt => {
     if (!jj.tarefa || jj.tarefa.feita) pegaTarefa();
     const t = jj.tarefa;
     if (t && !t.feita) {
-      if (telaAberta === 'telaJuju' && pendente() && !jj.acabou) {
+      if (telaAberta === 'telaJuju' && !jj.acabou) {
         jj.tempo -= dt;
         if (jj.tempo <= 0) erra('Demorou demais! 🙄');
         else $j('jjTempo').style.setProperty('--p', (jj.tempo / T_CEL * 100).toFixed(1) + '%');

@@ -169,7 +169,7 @@ const PESSOAS = {
   // noite 6+: a criança que pede PEGADINHA (não é pra obedecer)
   crianca:   { nome: 'Anthony (criança)', camisa: 0x22c55e, baixinha: true, pele: 0xd9a06f, cabelo: 0x3b2414 },
   // pede pra você anotar o número dela no celular
-  juju:      { nome: 'Juju', camisa: 0xf472b6, saia: true, pele: 0xe0ac80, cabelo: 0x3b2414, cabeloLongo: true },
+  juju:      { nome: 'Juju', foto: 'juju', altFoto: 1.52 },
   secretaria: { nome: 'Bia (secretária)', foto: 'bia', altFoto: 1.32, largFoto: 1.6 * PROP_HOMEM.bia },
 };
 
@@ -846,7 +846,7 @@ atualizacoes.push(dt => {
     }
     // noite 4+: quem espera na fila também vai perdendo a paciência
     // (só quem está logo atrás do primeiro, e não conta enquanto você está preso em outra coisa)
-    const preso = window.reclamando || modoAta || pausaOracaoAtiva || (typeof halterAtivo !== 'undefined' && halterAtivo) || (vagas[0].npc && vagas[0].npc.tarefa && vagas[0].npc.tarefa.falso);
+    const preso = window.reclamando || modoAta || (window._mauricio && _mauricio.ativo()) || pausaOracaoAtiva || (typeof halterAtivo !== 'undefined' && halterAtivo) || (vagas[0].npc && vagas[0].npc.tarefa && vagas[0].npc.tarefa.falso);
     if (t.npc.chegou && t.npc.vaga === vagas[1] && liberado('impaciente') && !modoTutorial && !window.modoCoop && !preso) {
       t.espera = (t.espera || 0) + dt;
       if (t.espera > 25) {
@@ -869,7 +869,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
-    if (t.npc.chegou && vez && !pausaOracaoAtiva && !(t.segura && t.segura())) t.prazo -= dtPrazo * ritmo();   // na oração o tempo dos pedidos para   // pendrive: o tempo não corre enquanto copia
+    if (t.npc.chegou && vez && !pausaOracaoAtiva && !(t.segura && t.segura()) && !(window._mauricio && _mauricio.ativo())) t.prazo -= dtPrazo * ritmo();   // com o Maurício bagunçando, a fila espera   // na oração o tempo dos pedidos para   // pendrive: o tempo não corre enquanto copia
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
       Object.assign(t, { muda: false, hinoAlvo: h.id, ok: hinoOk(h.id), chave: h.titulo, curto: h.titulo, texto: h.titulo, prazo: t.prazoInicial });

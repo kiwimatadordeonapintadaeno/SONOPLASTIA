@@ -133,7 +133,6 @@
     if (a.id === 'lucas') {
       const n = alvoLucas();
       if (!n) return 'Só dá pra chamar o Lucas quando tiver alguém te pedindo algo na mesa.';
-      if (n === 'protegido') return 'O Lucas não mexe com esse aí 😅';
       return null;
     }
     if (a.id === 'luizf') {
@@ -236,12 +235,20 @@
   function alvoLucas() {
     const n = vagas[0] && vagas[0].npc;
     if (!n || !n.chegou || n.saindo || n.tSair > 0 || !n.tarefa || n.tarefa.feita) return null;
-    const t = n.tarefa;
-    if (['ata', 'recados', 'pendrive', 'caneta', 'pregacao'].includes(t.tipo) || n === pedidoCanetaNPC || n.pulpito) return 'protegido';
-    return n;
+    return n;   // qualquer pessoa: até quem pede caneta, pregação, ata...
+  }
+  // onde fica a pessoa carregada: deitada em cima das mãos dele (no espaço da foto, acompanha a inclinação)
+  const _mao = new THREE.Vector3();
+  function naMao(g, n) {
+    const mola = g.userData.mola;
+    g.updateMatrixWorld(true);
+    // deitada, o corpo cresce pro lado: os pés ficam meio corpo pra esquerda pra ela ficar centrada nas mãos
+    mola.localToWorld(_mao.set(-(n._alt || 1.7) / 2, 1.58, 0.2));
+    n.grupo.position.copy(_mao);
+    n.grupo.rotation.set(-mola.rotation.x, g.rotation.y + mola.rotation.y, -Math.PI / 2, 'YXZ');
   }
   function chamaLucas() {
-    const n = alvoLucas(); if (!n || n === 'protegido') return;
+    const n = alvoLucas(); if (!n) return;
     const g = fotoAjud('lucas', 1.78, '#f97316');
     g.userData.pose('lucas');   // a foto original já olha pra esquerda (ele chega andando pra esquerda)
     g.userData.mola.rotation.order = 'YXZ';   // inclinar pra frente/trás no plano da foto
@@ -250,60 +257,65 @@
     aviso('💪 Lucas tá chegando!', false, true);
     let fase = 'vem', t = 0, voo = null;
     const ini = { x: 0, y: 0, z: 0 };
+    // a pessoa voando (continua mesmo depois que ele já foi embora)
+    function voa(dt) {
+      if (!voo) return;
+      voo.t += dt; const k = Math.min(1, voo.t / 0.9);
+      n.grupo.position.set(ini.x + (voo.x - ini.x) * k, ini.y + Math.sin(k * Math.PI) * 1.4 - k * 0.6, ini.z + (voo.z - ini.z) * k);
+      n.grupo.rotation.z = -Math.PI / 2 + k * 9;   // sai rodopiando
+      if (k >= 1) { scene.remove(n.grupo); voo = null; try { bip(70, 0.3, 0.2, 'sine'); shakeCamera(0.15); } catch (e) {} }
+    }
     cenas.lucas = { passo(dt) {
       t += dt;
+      voa(dt);
       olhaCabine(g);
+      const mola = g.userData.mola;
       if (fase === 'vem') {
         pulinho(g, t);
-        if (andaPara(g, alvoX + 0.5, alvoZ, 4.2, dt)) { fase = 'pega'; t = 0; g.userData.mola.position.y = 0; g.rotation.y = -Math.PI / 2; g.userData.pose('lucasb'); agarra(); }
+        if (andaPara(g, alvoX + 0.55, alvoZ, 6.5, dt)) { fase = 'pega'; t = 0; mola.position.y = 0; g.rotation.y = 0; olhaCabine(g); g.userData.pose('lucasb'); agarra(); }
         return;
       }
-      if (fase === 'pega') {          // levanta com os dois braços
-        const k = Math.min(1, t / 0.55);
-        g.userData.mola.scale.y = 1 - Math.sin(Math.min(1, t / 0.3) * Math.PI) * 0.06;   // agacha um pouco e levanta
-        // a pessoa vai deitando e sobe atravessada em cima das mãos dele (que nem levantar um tronco)
-        n.grupo.position.set(alvoX + (0.5 - 0.85 - alvoX + alvoX) * k, k * 1.6, alvoZ + 0.18 * k);   // deitada por cima das mãos dele (tampando)
-        n.grupo.rotation.z = -k * Math.PI / 2;
+      if (fase === 'pega') {          // agacha e sobe a pessoa pras mãos (rapidinho)
+        mola.scale.y = 1 - Math.sin(Math.min(1, t / 0.2) * Math.PI) * 0.07;
+        const k = Math.min(1, t / 0.22), e = k * k * (3 - 2 * k);
+        naMao(g, n);
+        // sai de onde ela estava e vai pras mãos
+        n.grupo.position.x = alvoX + (n.grupo.position.x - alvoX) * e;
+        n.grupo.position.z = alvoZ + (n.grupo.position.z - alvoZ) * e;
+        n.grupo.position.y *= e;
+        n.grupo.rotation.z = -Math.PI / 2 * e;
         n.grupo.position.y += Math.sin(t * 30) * 0.03 * k;   // esperneando
-        if (t > 0.9) { fase = 'gira'; t = 0; try { bip(140, 0.18, 0.18, 'sawtooth'); } catch (e) {} }
+        if (t >= 0.32) { fase = 'gira'; t = 0; try { bip(140, 0.15, 0.18, 'sawtooth'); } catch (e2) {} }
         return;
       }
-      if (fase === 'gira') {          // vira pra igreja e pega impulso
-        const k = Math.min(1, t / 0.35);
-        g.rotation.y = -Math.PI / 2 - Math.PI / 2 * k;      // vira de costas pra mesa, de frente pra igreja
-        // antecipação: se inclina pra trás (pra cabine), agachadinho, levando a pessoa junto
-        const w = Math.max(0, Math.min(1, (t - 0.3) / 0.45)), we = w * w * (3 - 2 * w);
-        g.userData.mola.rotation.x = 0.34 * we;
-        g.userData.mola.scale.y = 1 - 0.07 * we;
-        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 1.6 + 0.1 * k - 0.14 * we, g.position.z + 0.18 + 0.4 * we);
-        n.grupo.rotation.set(0, 0, -Math.PI / 2);
+      if (fase === 'gira') {          // antecipação: inclina pra trás, agachadinho, levando a pessoa junto
+        const w = Math.min(1, t / 0.32), we = w * w * (3 - 2 * w);
+        mola.rotation.x = 0.34 * we;
+        mola.scale.y = 1 - 0.07 * we;
+        naMao(g, n);
         n.grupo.position.y += Math.sin(t * 30) * 0.02;
-        if (t >= 0.85) {
+        if (t >= 0.36) {
           fase = 'joga'; t = 0;
           ini.x = n.grupo.position.x; ini.y = n.grupo.position.y; ini.z = n.grupo.position.z;
-          voo = { x: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5), z: -8.5 - Math.random() * 2 };
+          voo = { t: 0, x: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5), z: -8.5 - Math.random() * 2 };
           whoosh();
           disparaPopup('ARREMESSADO! 💪');
         }
         return;
       }
-      if (fase === 'joga') {          // braços pra frente, a pessoa voa girando
-        const k = Math.min(1, t / 1.25);
-        g.userData.mola.position.y = Math.sin(Math.min(1, t / 0.25) * Math.PI) * 0.12;   // impulso
-        // joga o corpo pra frente de uma vez e balança (bounce) até endireitar
-        const ta = t - 0.08, mola = g.userData.mola;
-        mola.rotation.x = t < 0.08 ? 0.34 + (-0.5 - 0.34) * (t / 0.08) : -0.5 * Math.exp(-ta * 5) * Math.cos(ta * 13);
-        mola.scale.y = t < 0.08 ? 0.93 + 0.17 * (t / 0.08) : 1 + 0.1 * Math.exp(-ta * 6) * Math.cos(ta * 16);
-        n.grupo.position.set(ini.x + (voo.x - ini.x) * k, ini.y + Math.sin(k * Math.PI) * 1.4 - k * 0.6, ini.z + (voo.z - ini.z) * k);
-        n.grupo.rotation.z = -Math.PI / 2 + k * 9;   // sai rodopiando
-        if (k >= 1) { scene.remove(n.grupo); fase = 'sai'; t = 0; try { bip(70, 0.3, 0.2, 'sine'); shakeCamera(0.15); } catch (e) {} }
+      if (fase === 'joga') {          // joga o corpo pra frente de uma vez e balança (bounce) até endireitar
+        mola.position.y = Math.sin(Math.min(1, t / 0.2) * Math.PI) * 0.12;
+        const ta = t - 0.07;
+        mola.rotation.x = t < 0.07 ? 0.34 + (-0.5 - 0.34) * (t / 0.07) : -0.5 * Math.exp(-ta * 6) * Math.cos(ta * 14);
+        mola.scale.y = t < 0.07 ? 0.93 + 0.17 * (t / 0.07) : 1 + 0.1 * Math.exp(-ta * 7) * Math.cos(ta * 16);
+        if (t >= 0.45) { fase = 'sai'; t = 0; }
         return;
       }
       if (fase === 'sai') {
         g.userData.pose('lucas', true);   // volta andando pra direita: espelhado
-        g.userData.mola.rotation.x = 0; g.userData.mola.scale.y = 1;
+        mola.rotation.x = 0; mola.scale.y = 1;
         pulinho(g, t);
-        if (andaPara(g, 2.6, -2.25, 4.2, dt)) { scene.remove(g); delete cenas.lucas; }
+        if (andaPara(g, 2.6, -2.25, 6.5, dt) && !voo) { scene.remove(g); delete cenas.lucas; }
       }
     }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
     function agarra() {
@@ -311,8 +323,11 @@
       const tf = n.tarefa;
       tf.feita = true;
       if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false;
+      if (typeof pedidoCanetaNPC !== 'undefined' && n === pedidoCanetaNPC) { try { pedidoCanetaNPC = null; } catch (e) {} }
       tiraNPC(n); scene.add(n.grupo);
       n.grupo.rotation.set(0, 0, 0);
+      try { const bb = new THREE.Box3().setFromObject(n.grupo); n._alt = Math.max(0.8, Math.min(2.1, bb.max.y - bb.min.y)); } catch (e) { n._alt = 1.7; }
+      if (n.grupo.userData.mola) n.grupo.userData.mola.rotation.set(0, 0, 0);
       try { atualizaSetas(); } catch (e) {}
       try { bip(220, 0.08, 0.15, 'square'); setTimeout(() => bip(330, 0.08, 0.12, 'square'), 90); } catch (e) {}
       aviso(`💪 O Lucas levantou ${n.pessoa.nome}!`, false, true);
