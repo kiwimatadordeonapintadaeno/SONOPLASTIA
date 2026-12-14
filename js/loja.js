@@ -161,7 +161,8 @@
     const peloMis = mis ? (mis.ok ? mis.premio : -mis.premio) : 0;
     // a paciência da igreja no fim do culto vira a porcentagem da oferta que entra
     const pac = Math.max(0, Math.min(100, Math.round(paciencia))), bruto = pelosPts + peloCulto;
-    const ganho = Math.round(bruto * pac / 100 * (1 + 0.06 * nivel('dizimo')));   // loja: Cofre do Dízimo
+    const consolo = !venceu && pac === 0 ? 340 : 0;   // perdeu com a igreja em 0%: um consolo pra não sair sem nada
+    const ganho = Math.round(bruto * pac / 100 * (1 + 0.06 * nivel('dizimo'))) + consolo;   // loja: Cofre do Dízimo
     const antes = moedas, soma = antes + ganho;
     window._ultimoGanho = { antes, depois: Math.max(0, soma + peloMis), ganho };
     moedas = Math.max(0, soma + peloMis); salvaLoja(); atualizaSaldoMenu();
@@ -170,6 +171,7 @@
     bloco.innerHTML = `
       <div class="fmGanho">+<span id="fmGanhoN">0</span> <i class="moedaIc"></i> <small>${pelosPts} pelos pontos${venceu ? ` + ${peloCulto} por terminar o culto` : ''}${normal ? ' · ×2' : ' · ×7 no infinito'}${nivel('dizimo') ? ` · 💰 +${6 * nivel('dizimo')}%` : ''}</small></div>
       <div class="fmPac">⛪ Paciência da igreja: <b>${pac}%</b> <small>→ fica ${pac}% da oferta</small></div>
+      ${consolo ? `<div class="fmPac">🤝 Oferta de consolo: <b>+${consolo}</b> <small>pra não ficar sem nada</small></div>` : ''}
       <div class="fmTotal">Você tem <b id="fmConta">${antes}</b> ofertas</div>
       ${mis ? `<div class="fmMissao ${mis.ok ? 'ok' : 'nao'}">${mis.ok ? '✅ Missão cumprida' : '❌ Missão não cumprida'}: ${mis.ic} ${mis.txt} <b>${mis.ok ? '+' : '−'}${mis.premio} <i class="moedaIc"></i></b></div>` : ''}
       ${normal ? '' : `<div class="fmSeq">🔥 Sequência: <b>${sequencia}</b> ${sequencia === 1 ? 'vitória' : 'vitórias seguidas'}${sequencia >= recordeSequencia ? ' · <span class="novoRec">NOVO RECORDE!</span>' : ` · 👑 recorde ${recordeSequencia}`}</div>`}
