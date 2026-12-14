@@ -366,7 +366,7 @@ function clicaItemAta(b) {
   if (!ata.ativa) return;
   if (b.dataset.ataItem === ata.alvo) { terminaRodadaAta(true); return; }
   ata.erros++;
-  perde(2);
+  perde(25);   // errou na ata: -25%
   pacAoVivo(true);
   erroSom();
   b.classList.add('errado');
@@ -380,7 +380,7 @@ function renderAta(main) {
       <h3>📜 Leitura da Ata · Nomeações</h3>
       <div class="ataIntro">
         <p>A secretária vai ler as nomeações da ata. A cada nome que aparecer em cima, <b>ache ele na lista e toque</b> em até <b>${duracaoAta()} segundos</b>.</p>
-        <p>São ${RODADAS_ATA} nomes. Tocar no errado tira um pouco de paciência.</p>
+        <p>São ${RODADAS_ATA} nomes. Tocar no errado (ou deixar o tempo acabar) tira <b>25% de paciência</b>!</p>
         <p><b>⛔ Durante a leitura o culto para:</b> a música é desligada e você só sai do computador quando terminar.</p>
         <button class="ataComecar" data-ata-comecar>▶ Começar a leitura</button>
       </div>`;
@@ -413,6 +413,8 @@ function pacAoVivo(caiu) {
   try { atualizaHUD(); } catch (e) {}
   const el = document.getElementById('pac');
   if (caiu && el) { el.classList.remove('caiu'); void el.offsetWidth; el.classList.add('caiu'); }
+  // a paciência acabou no meio da ata: perdeu na hora
+  if (paciencia <= 0 && !modoTutorial && estado === 'jogando') { ata.ativa = false; saiModoAta(); fechaTelas(); fim(false); }
 }
 // o tempo só corre enquanto a ata está na tela
 function tempoAta(dt) {
@@ -421,7 +423,7 @@ function tempoAta(dt) {
   atualizaBarraAta();
   if (ata.tempo <= 0) {
     ata.erros++;
-    perde(4, `Demorou! Era "${ata.alvo}".`);
+    perde(25, `Demorou! Era "${ata.alvo}".`);
     pacAoVivo(true);
     terminaRodadaAta(false);
   }

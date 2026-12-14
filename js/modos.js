@@ -9,7 +9,7 @@
     ['Microfonia', 'O som começa a apitar. Abaixe o volume rapidinho!', []],
     ['Tela azul', 'O computador trava: segure o botão pra religar. E chegam vídeos do Ancião Filipe e a Adoração Infantil da Irmã Simone.', ['fil', 'sim']],
     ['O pendrive', 'O Pastor Neuber chega com um pendrive pra passar no telão.', ['neu']],
-    ['Tem alguém na janela', 'O Luiz Augusto aparece na janela. Feche antes que ele entre!', ['luiz']],
+    ['Tem alguém na janela', 'O Luis Augusto aparece na janela. Feche antes que ele entre!', ['luiz']],
     ['Cabos', 'Um cabo se solta debaixo da mesa. Ligue as cores certas.', []],
     ['Interferência', 'Chiado nos microfones. E o Ancião Valdir também pede vídeos.', ['val']],
     ['O halter', 'O Alessandro sobe atrás da mesa e quer que você conte as repetições.', ['maromba']],

@@ -158,7 +158,11 @@
     }
     chiado(ativo && telaAberta === 'telaFreq' ? (noPonto() ? 0 : 0.02 + (1 - qualidade()) * 0.16) : 0);
   });
+  // o aparelho só existe no cenário depois que a frequência foi apresentada (noite em que ela libera)
+  const mostra = () => { let v = false; try { v = estado !== 'inicio' && liberado('frequencia'); } catch (e) {} if (g.visible !== v) g.visible = v; };
+  g.visible = false;
   setInterval(() => {
+    mostra();
     if (estado !== 'jogando' && ruido) chiado(0);
     if (estado === 'inicio') return;
     desenha3d();
@@ -170,7 +174,7 @@
   resetarEstadoPartida = (...a) => {
     ativo = false; prog = 0; proxFreq = 20 + Math.random() * 25; chiado(0);
     tela.classList.remove('aberta', 'ok'); if (telaAberta === 'telaFreq') telaAberta = null;
-    const r = zera(...a); desenha3d(); return r;
+    const r = zera(...a); desenha3d(); mostra(); return r;
   };
   window._freq = { dispara, estabiliza, ativo: () => ativo, alvo: () => alvo, set: v => { manete = v; }, prog: () => prog, qualidade };   // pra testes
 })();

@@ -634,7 +634,9 @@ function alvoNoPonto(x, y) {
   ponteiro.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
   ray.setFromCamera(ponteiro, camera);
   for (const h of ray.intersectObjects(clicaveis, true)) {
-    let o = h.object;
+    let o = h.object, escondido = false;
+    for (let p = o; p; p = p.parent) if (p.visible === false) { escondido = true; break; }   // o que está escondido não pega clique
+    if (escondido) continue;
     while (o && !o.userData.acao) o = o.parent;
     if (o) return o;
   }

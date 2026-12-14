@@ -16,7 +16,7 @@
     { id: 'manoel', ico: '😩', nome: 'Manoel Insistente', desc: 'o Seu Manoel vem mais vezes' },
     { id: 'criancas', ico: '😜', nome: 'Crianças Soltas', desc: 'o Anthony vem mais vezes (até nas primeiras noites)' },
     { id: 'correria', ico: '🏃', nome: 'Irmãos Apressados', desc: 'os irmãos da igreja caminham 30% mais rápido', desde: 2 },
-    { id: 'luiz', ico: '👀', nome: 'Luiz Augusto Curioso', desc: 'o homem da janela aparece 2x mais', desde: 3 },
+    { id: 'luiz', ico: '👀', nome: 'Luis Augusto Curioso', desc: 'o homem da janela aparece 2x mais', desde: 3 },
     { id: 'cabos2', ico: '🔌', nome: 'Cabos Teimosos', desc: 'os cabos embaralham de novo: tem que arrumar 2 vezes', desde: 5 },
   ];
   const KM = () => K('maldicoes');

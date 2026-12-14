@@ -8,7 +8,7 @@
     { id: 'lucas', nome: 'Lucas', ic: '💪', cor: '#f97316', cd: 15, pronto: true,
       desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
     { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', cor: '#ef4444', cd: 15, pronto: true,
-      desc: 'Chame quando o Luiz Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luiz Augusto volta de olho roxo e aparece metade das vezes na noite.' },
+      desc: 'Chame quando o Luis Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luis Augusto volta de olho roxo e aparece metade das vezes na noite.' },
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
     { id: 'nycoly', nome: 'Nycoly', ic: '🙋‍♀️', cor: '#ec4899', desc: 'Habilidade em breve.' },
@@ -51,7 +51,7 @@
         return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}" data-aj="${a.id}">
           <button class="ajVerDesc" data-ajdesc="${a.id}" aria-label="Ver descrição">ℹ️</button>
           <div class="ajCara" style="--c:${a.cor}">${a.ic}</div>
-          <b class="ajNome">${a.nome}</b>${a.cd ? `<em class="ajCd">⏱ ${a.cd}s</em>` : '<em class="ajCd">&nbsp;</em>'}
+          <b class="ajNome">${a.nome}</b>
           ${bt}
           <div class="ajBalao">${a.desc}</div></div>`;
       }).join('')}</div>`;
@@ -138,7 +138,7 @@
     }
     if (a.id === 'luizf') {
       const J = window._janelaRede;
-      if (!J || !J.ativo()) return 'Só dá pra chamar o Luiz Felipe quando o Luiz Augusto estiver na janela.';
+      if (!J || !J.ativo()) return 'Só dá pra chamar o Luiz Felipe quando o Luis Augusto estiver na janela.';
       return null;
     }
     return 'Esse ajudante ainda não tem habilidade.';
@@ -284,7 +284,7 @@
     } catch (e) {}
   }
 
-  // ---------- LUIZ FELIPE: aparece atrás do Luiz Augusto na janela e dá uma surra ----------
+  // ---------- LUIZ FELIPE: aparece atrás do Luis Augusto na janela e dá uma surra ----------
   const BRANCO = new THREE.MeshBasicMaterial({ color: 0xffffff }), CINZA = new THREE.MeshBasicMaterial({ color: 0xe5e7eb });
   const CONTORNO = new THREE.MeshBasicMaterial({ color: 0x1f2937, side: THREE.BackSide }), ESTRELA = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
   function nuvem() {
@@ -308,10 +308,10 @@
     if (!J || !J.ativo()) return;
     J.trava(true);
     const g = boneco({ camisa: 0xdc2626, pele: 0xb9825c, cabelo: 0x2a1d14 });
-    g.position.set(0.3, -2.6, -0.42); g.rotation.y = -0.35;     // fora da janela, atrás do Luiz Augusto
+    g.position.set(0.3, -2.6, -0.42); g.rotation.y = -0.35;     // fora da janela, atrás do Luis Augusto
     J.jan.add(g);
     const fumaca = nuvem(); fumaca.position.set(0.08, 0.05, -0.28); fumaca.visible = false; J.jan.add(fumaca);
-    aviso('🥊 Luiz Felipe chegou por trás do Luiz Augusto!', false, true);
+    aviso('🥊 Luiz Felipe chegou por trás do Luis Augusto!', false, true);
     let fase = 'sobe', t = 0;
     const [bE, bD] = g.userData.bracos;
     emCena = { passo(dt) {

@@ -20,7 +20,7 @@
     { id: 'kid', nome: 'Anthony', cor: '#22c55e', foto: () => F().kidf, desc: 'Criança. Nem tudo que ele pede é pra fazer!' },
     { id: 'maromba', nome: 'Alessandro', cor: '#dc2626', foto: () => (typeof FOTO_MAROMBA !== 'undefined' ? FOTO_MAROMBA : ''), desc: 'Forte demais. Precisa de alguém contando a série dele.' },
     { id: 'manoel', nome: 'Seu Manoel', cor: '#a16207', camadas: () => (typeof FOTO_RECL !== 'undefined' ? [FOTO_RECL.corpo, FOTO_RECL.bracoE, FOTO_RECL.bracoD, FOTO_RECL.maxilar] : []), prop: () => (typeof FOTO_RECL !== 'undefined' ? FOTO_RECL.prop : 0.53), desc: 'Tem MUITA coisa pra reclamar. Paciência...' },
-    { id: 'luiz', nome: 'Luiz Augusto', cor: '#111827', foto: () => F().pose1, desc: 'O homem da janela. Não deixa ele entrar.' },
+    { id: 'luiz', nome: 'Luis Augusto', cor: '#111827', foto: () => F().pose1, desc: 'O homem da janela. Não deixa ele entrar.' },
   ];
   const carta = id => CARTAS.find(c => c.id === id);
   // quem é quem (pessoa da tarefa → cartinha)
