@@ -23,7 +23,7 @@
     ['Frequência', 'O aparelho em cima dos receptores dispara. Arraste a manete até ficar no verde!', []],
     ['Blecaute', 'A luz cai e só dá pra ver o meio da tela.', []],
     ['De olho', 'O Ancião Filipe vem fiscalizar a mesa. Nada de bagunça!', ['fil']],
-    ['Pedido duplo', 'A Irmã Lúcia pede duas coisas de uma vez: hino E microfone.', []],
+    ['Pedido duplo', 'A Irmã Cleusa pede duas coisas de uma vez: hino E microfone.', []],
     ['CAOS TOTAL', 'Um encontro de outra época...', ['ellen']],
   ];
   window.NOITES_INFO = NOITES;

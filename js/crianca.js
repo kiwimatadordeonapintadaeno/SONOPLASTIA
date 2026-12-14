@@ -208,7 +208,7 @@
   });
 
   window._crianca = {
-    vem, ativo: () => !!k || estourado,
+    vem, grupo: () => k && k.fase !== 'foge' ? k.g : null, some: () => tira(), ativo: () => !!k || estourado, foge: () => { if (k && k.fase !== 'foge') { foge(false); return true; } return false; },
     seta: () => k && k.fase === 'fuca' ? null : k && k.fase === 'corre' ? ['pedrinho', '😜'] : estourado ? ['mixer', '🔊'] : null,
     pos: () => k ? k.g.position : null, estado: () => ({ fase: k && k.fase, estourado }),
   };

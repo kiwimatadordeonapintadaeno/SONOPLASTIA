@@ -150,7 +150,7 @@
     t += dt;
     if (!ativo && minuto >= proxFreq && liberado('frequencia') && podeImprevisto('frequencia') && !modoTutorial) dispara();
     if (ativo) {
-      if (telaAberta === 'telaFreq') prog = Math.max(0, Math.min(1, prog + (noPonto() ? dt / 1.1 : -dt * 0.8)));
+      if (telaAberta === 'telaFreq') prog = Math.max(0, Math.min(1, prog + (noPonto() ? dt * (1 + 2.6 * prog) : -dt * 0.8)));
       if (prog >= 1) { estabiliza(); return; }
       perde((nd() >= 7 ? 1.3 : 1) * dt);
       tBip -= dt;
@@ -166,8 +166,9 @@
     if (estado !== 'jogando' && ruido) chiado(0);
     if (estado === 'inicio') return;
     desenha3d();
-    if (telaAberta === 'telaFreq') desenhaMinijogo();
   }, 60);
+  // o minijogo aberto desenha a cada quadro (a barra anda lisinha)
+  (function quadro() { if (telaAberta === 'telaFreq' && estado !== 'inicio') desenhaMinijogo(); requestAnimationFrame(quadro); })();
   desenha3d();
 
   const zera = resetarEstadoPartida;

@@ -161,7 +161,10 @@ const PESSOAS = {
   valdir:    { nome: 'Ancião Valdir', foto: 'val', fotoCostas: 'valc', fotoEspera: 'valb', fotoChega: 'vala', altFoto: 1.78 },
   // ela vem dar os ANÚNCIOS do culto (o culto para e você acompanha no computador)
   anunciadora: { nome: 'Irmã Josi (anúncios)', foto: 'sara', fotoCostas: 'sarac', altFoto: 1.66 },
-  cantora:   { nome: 'Irmã Lúcia', camisa: 0x7a4fa0, saia: true },
+  // a Irmã Cleusa pede os louvores junto com o Antônio (e o microfone pra cantar)
+  cantora:   { nome: 'Irmã Cleusa', foto: 'cleu', fotoCostas: 'cleuc', fotoEspera: 'cleuq', altFoto: 1.6 },
+  // a Irmã Antonina pede a caneta
+  antonina:  { nome: 'Irmã Antonina', foto: 'anto', fotoCostas: 'antoc', fotoEspera: 'antom', altFoto: 1.58 },
   // sempre é ela que pede a Adoração Infantil
   tia:       { nome: 'Irmã Simone (infantil)', foto: 'sim', fotoCostas: 'simc', fotoEspera: 'simb', fotoChega: 'sima', altFoto: 1.6 },
   // baixinha que pede a leitura da ata
@@ -222,7 +225,7 @@ function criaProgramaBase() {
     { min: 106, p: 'diacono', tipo: 'video', telao: 'v_missoes', curto: 'Carta Missionária', chave: 'Carta Missionária', prazo: 7,
       texto: 'Carta Missionária',
       ok: () => telaoAtual === 'v_missoes' && !projetorFalhando && fundoSuaveOk() },
-    { min: 116, p: 'diaconisa', tipo: 'louvor', hinoAlvo: 'h5', curto: 'Tu És Fiel, Senhor', chave: 'Tu És Fiel, Senhor', prazo: 7,
+    { min: 116, p: 'cantora', tipo: 'louvor', hinoAlvo: 'h5', curto: 'Tu És Fiel, Senhor', chave: 'Tu És Fiel, Senhor', prazo: 7,
       texto: 'Tu És Fiel, Senhor', ok: hinoOk('h5') },
     { min: 126, p: 'anciao', tipo: 'microfone', curto: 'MIC 1', chave: 'MIC 1', prazo: 6,
       texto: 'MIC 1',
@@ -492,7 +495,9 @@ function perde(qtd, msg) {
     }
   }
 }
-function ganha(qtd) { paciencia = Math.min(100, paciencia + qtd); }
+// noite 12+: nos últimos 15 minutos a igreja se anima — tudo que dá paciência vale o DOBRO
+const bonusFinal = () => !modoTutorial && noite >= 12 && ultimosDez();
+function ganha(qtd) { if (bonusFinal()) qtd *= 2; paciencia = Math.min(100, paciencia + qtd); }
 
 const $ = id => document.getElementById(id);
 let avisoTimer = null;
@@ -809,7 +814,7 @@ atualizacoes.push(dt => {
 
   // pedido extra que já está cumprido não faz sentido: descarta
   for (let k = fila.length - 1; k >= 0; k--) if (fila[k].extra && fila[k].ok()) fila.splice(k, 1);
-  while (!pausaOracaoAtiva && vagaLivre()) {
+  while (!pausaOracaoAtiva && vagaLivre() && !(window._mauricio && _mauricio.ativo())) {   // com o Maurício na cabine ninguém vem
     // não chama ninguém pra pedir algo que já está feito (senão a pessoa chega e já vai embora);
     // o pedido espera na fila até deixar de estar cumprido
     const i = fila.findIndex(f => !tarefas.some(t => !t.feita && pessoasDe(f.p).includes(t.pessoa)) && !npcs.some(n => pessoasDe(f.p).includes(n.pessoa)) && (f.antes || !f.ok()) && !categoriaCheia(f));
@@ -861,10 +866,12 @@ atualizacoes.push(dt => {
       stats.tarefasConcluidas++;
       const tempoSeg = (performance.now() - t.criadaEm) / 1000;
       stats.temposResposta.push(tempoSeg);
-      const bonus = Math.min(4, 1 + Math.floor(combo / 3));
+      let bonus = Math.min(4, 1 + Math.floor(combo / 3));
+      if (bonusFinal() && (t.tipo === 'louvor' || t.tipo === 'video')) bonus = 10;   // louvor e vídeo na reta final: ~20% (com o dobro)
       ganha(bonus, t.npc);
       okSom();
-      disparaPopup(combo >= 2 ? `FEITO! ×${combo} (+${bonus}%)` : `MANDOU BEM! (+${bonus}%)`);
+      const mostra = bonusFinal() ? bonus * 2 : bonus;
+      disparaPopup(combo >= 2 ? `FEITO! ×${combo} (+${mostra}%)` : `MANDOU BEM! (+${mostra}%)`);
       if (t.tipo === 'pilha') mics[t.mic].pedido = false;
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;

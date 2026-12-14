@@ -76,6 +76,15 @@ registraImprevisto('halter', () => halterAtivo);
     }
   }
   window.acabaHalter = acaba;
+  // pro Lucas: quem está aparecendo atrás da mesa (e tirar ele de cena)
+  window._lucasHalter = { grupo: () => (halterAtivo && marombeiro.visible && marombeiro.position.y > -0.6 ? marombeiro : null), some: () => { window.resetaHalter && resetaHalter(); } };
+  // o Maurício chegou: manda o Alessandro embora (sem ganhar nem perder)
+  window.mandaHalterEmbora = () => {
+    if (fase !== 'subindo' && fase !== 'apontando' && fase !== 'serie') return false;
+    fase = 'descendo'; t = 0; arrastando = false; mostraArea(false);
+    try { diz('Ah, Maurício... de novo? 😒', 1.6); } catch (e) {}
+    return true;
+  };
   window._halter = () => ({ fase, pos, reps, meta, emCima, souEu });   // pra testes
   window.resetaHalter = () => {
     halterAtivo = false; fase = 'fora'; marombeiro.visible = false; marombeiro.position.y = -1.6;

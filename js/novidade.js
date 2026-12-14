@@ -25,9 +25,15 @@
     juju: a => a.juju && a.juju(M + 2),
     mauricio: a => a.mauricio && a.mauricio(M + 6),
   };
+  let avisouBonus = false;
+  atualizacoes.push(() => {
+    if (avisouBonus || typeof bonusFinal !== 'function' || !bonusFinal()) return;
+    avisouBonus = true;
+    setTimeout(() => { aviso('🙌 Reta final: a igreja tá animada! Toda paciência que você ganhar vale o DOBRO!', false, true); try { disparaPopup('PACIÊNCIA EM DOBRO! 🙌'); } catch (e) {} }, 2500);
+  });
   let feito = true;
   const zera = resetarEstadoPartida;
-  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); feito = false; return r; };
+  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); feito = false; avisouBonus = false; return r; };
   const novidades = n => Object.keys(DESBLOQUEIO_NORMAL).filter(k => DESBLOQUEIO_NORMAL[k] === n);
   atualizacoes.push(() => {
     if (feito) return;

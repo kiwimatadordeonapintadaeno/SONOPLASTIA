@@ -20,13 +20,15 @@
     { id: 'kid', nome: 'Anthony', cor: '#22c55e', foto: () => F().kidf, desc: 'Criança. Nem tudo que ele pede é pra fazer!' },
     { id: 'maromba', nome: 'Alessandro', cor: '#dc2626', foto: () => (typeof FOTO_MAROMBA !== 'undefined' ? FOTO_MAROMBA : ''), desc: 'Forte demais. Precisa de alguém contando a série dele.' },
     { id: 'manoel', nome: 'Seu Manoel', cor: '#a16207', camadas: () => (typeof FOTO_RECL !== 'undefined' ? [FOTO_RECL.corpo, FOTO_RECL.bracoE, FOTO_RECL.bracoD, FOTO_RECL.maxilar] : []), prop: () => (typeof FOTO_RECL !== 'undefined' ? FOTO_RECL.prop : 0.53), desc: 'Tem MUITA coisa pra reclamar. Paciência...' },
+    { id: 'cleu', nome: 'Irmã Cleusa', cor: '#2563eb', foto: () => F().cleu, desc: 'Pede os louvores junto com o Ancião Antônio (e às vezes o microfone).' },
+    { id: 'anto', nome: 'Irmã Antonina', cor: '#991b1b', foto: () => F().anto, desc: 'Sempre precisa de uma caneta emprestada. Pega no estojo!' },
     { id: 'juju', nome: 'Juju', cor: '#14b8a6', foto: () => F().juju, desc: 'Quer que você anote o número dela. Presta atenção quando ela fala!' },
     { id: 'mauricio', nome: 'Maurício', cor: '#334155', foto: () => F().mau, desc: 'Acha que entende de som. Não deixa ele chegar na cabine!' },
     { id: 'luiz', nome: 'Luis Augusto', cor: '#111827', foto: () => F().pose1, desc: 'O homem da janela. Não deixa ele entrar.' },
   ];
   const carta = id => CARTAS.find(c => c.id === id);
   // quem é quem (pessoa da tarefa → cartinha)
-  const DE_PESSOA = { diaconisa: 'josi', anunciadora: 'josi', anciao: 'eli', louvor: 'ant', diacono: 'fil', valdir: 'val', tia: 'sim', pastor: 'neu', pastorPd: 'neu', secretaria: 'bia', juju: 'juju' };
+  const DE_PESSOA = { diaconisa: 'josi', anunciadora: 'josi', anciao: 'eli', louvor: 'ant', diacono: 'fil', valdir: 'val', tia: 'sim', pastor: 'neu', pastorPd: 'neu', secretaria: 'bia', juju: 'juju', cantora: 'cleu', antonina: 'anto' };
 
   function imgHTML(c) {
     if (c.camadas) {

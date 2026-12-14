@@ -58,7 +58,7 @@ function soltaOracao() {
 
 function pedeCaneta() {
   if (pedidoCanetaNPC || estado !== 'jogando' || !vagaLivre()) return;
-  const pessoa = { nome: 'Irmão visitante', camisa: 0x477b9b, pele: 0xb9825c, cabelo: 0x30251d };
+  const pessoa = PESSOAS.antonina;
   const tarefa = { tipo: 'caneta', texto: 'Você pode me emprestar uma caneta, por favor?', chave: 'CANETA', feita: false };
   pedidoCanetaNPC = chamaNPC(pessoa, tarefa);
   aviso('✏️ Alguém está pedindo uma caneta. Vá até o estojo na mesa do computador.');
@@ -80,7 +80,7 @@ function entregaCaneta() {
   const npc = pedidoCanetaNPC;
   npc.tarefa.feita = true;
   dispensaNPC(npc, 'Muito obrigado!');
-  npc.tSair = 1.1; npc.agradeceAqui = true;   // agradece onde está (mesmo no meio da fila) e já sai
+  npc.tSair = 0.55; npc.agradeceAqui = true;   // agradece onde está (mesmo no meio da fila) e já sai
   pedidoCanetaNPC = null;
   ganha(2); okSom(); aviso('✏️ Caneta entregue!', false, true);
 }

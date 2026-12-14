@@ -82,7 +82,7 @@ registraImprevisto('telaAzul', () => window.telaAzulAtiva);
     anel.style.strokeDashoffset = CIRC * (1 - carga);
     if (segurando && Math.random() < dt * 8) bip(300 + carga * 500, 0.03, 0.04, 'sine');
     if (carga >= 1) {
-      segurando = false; reiniciando = 1.6;
+      segurando = false; reiniciando = 0.55;   // tela preta de "reiniciando" bem curtinha
       tela.classList.add('reiniciando');
       bip(90, 0.25, 0.2, 'triangle');
     }

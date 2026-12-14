@@ -207,5 +207,10 @@
   fim = v => { logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); if (ativo) { ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); } fimOrig(v); };
 
   window.chegaManoel = chega;
+  window._lucasManoel = {
+    grupo: () => (ativo && grupo.visible && fase !== 'fora' ? grupo : null),
+    some: () => { if (!ativo) return; ativo = false; window.reclamando = false; fase = 'fora'; grupo.visible = false; balao.classList.remove('visivel'); logo.classList.remove('ativo'); grupo.rotation.z = 0; grupo.scale.setScalar(1); proxVisita = minuto + intervaloVisita(); try { atualizaSetas(); } catch (e) {} },
+  };
+  window.mandaManoelEmbora = () => { if (!ativo || fase === 'saindo' || fase === 'fora') return false; fase = 'saindo'; t = 0; balao.classList.remove('visivel'); window.reclamando = false; return true; };
   window._reclamao = { chega, info: () => ({ ativo, fase, tFala, letras: txt.length,  larg: balao.getBoundingClientRect().width }) };
 })();

@@ -85,19 +85,32 @@
     tres.sort((a, b) => ordem.indexOf(a.onde) - ordem.indexOf(b.onde));
     const g = monta();
     g.position.set(ENTRADA[0], 0, ENTRADA[1]); scene.add(g);
+    // manda embora todo mundo que estava interagindo com você: fica só ele
+    let mandou = [];
+    try { if (window.mandaHalterEmbora && mandaHalterEmbora()) mandou.push('o Alessandro'); } catch (e) {}
+    try { if (window._crianca && _crianca.foge && _crianca.foge()) mandou.push('o Anthony'); } catch (e) {}
+    try { if (window.mandaManoelEmbora && mandaManoelEmbora()) mandou.push('o Seu Manoel'); } catch (e) {}
     const alvo = daFrente();
     m = { g, fase: alvo ? 'esbarra' : 'vem', t: 0, lista: tres, i: 0, feitos: [], alvo, caido: null };
     g.userData.balao('Opa! Dá licença, deixa que eu resolvo!');
     clicavel(g, 'mauricio', m);
     apresenta('mauricio', 'O MAURÍCIO acha que entende de som: se ele chegar na cabine, bagunça 3 coisas! Toque nele antes pra mandar ele embora.');
-    aviso('🔧 O Maurício veio "ajudar" com o som! Toque nele antes que ele mexa em tudo!', true);
+    aviso(mandou.length ? `🔧 O Maurício chegou e mandou ${mandou.join(', ')} embora! Agora é só ele...` : '🔧 O Maurício veio "ajudar" com o som! Toque nele antes que ele mexa em tudo!', true);
     try { bip(330, 0.08, 0.08, 'square'); setTimeout(() => bip(250, 0.1, 0.08, 'square'), 100); } catch (e) {}
     atualizaSetas();
     return true;
   }
+  // quem estava sendo atendido vai embora (o pedido some sem perder paciência)
+  function mandaEmbora(n) {
+    if (!n || n.saindo || !n.tarefa) return;
+    if (!n.tarefa.feita) { n.tarefa.feita = true; if (n.tarefa.tipo === 'pilha' && mics[n.tarefa.mic]) mics[n.tarefa.mic].pedido = false; }
+    if (typeof pedidoCanetaNPC !== 'undefined' && n === pedidoCanetaNPC) pedidoCanetaNPC = null;
+    try { dispensaNPC(n, 'Tá bom, Maurício... 😒'); } catch (e) {}
+    atualizaSetas();
+  }
   function tira() {
     if (!m) return;
-    if (m.caido && m.caido.npc.grupo) m.caido.npc.grupo.rotation.z = 0;
+    if (m.caido && m.caido.npc.grupo) { m.caido.npc.grupo.rotation.z = 0; mandaEmbora(m.caido.npc); }
     scene.remove(m.g);
     const i = clicaveis.indexOf(m.g); if (i >= 0) clicaveis.splice(i, 1);
     m = null; atualizaSetas();
@@ -126,7 +139,8 @@
     if (m.caido) {
       const c = m.caido, gr = c.npc.grupo;
       if (c.levanta == null) { c.k = Math.min(1, c.k + dt / 0.22); gr.rotation.z = c.lado * 1.45 * (c.k * c.k); }
-      else { c.levanta += dt; gr.rotation.z = c.lado * 1.45 * Math.max(0, 1 - c.levanta / 0.4); if (c.levanta >= 0.4) { gr.rotation.z = 0; m.caido = null; } }
+      else { c.levanta += dt; gr.rotation.z = c.lado * 1.45 * Math.max(0, 1 - c.levanta / 0.4); if (c.levanta >= 0.4) { gr.rotation.z = 0; m.caido = null; mandaEmbora(c.npc); } }
+      if (c.levanta == null && c.k >= 1) { c.chao = (c.chao || 0) + dt; if (c.chao > 0.9) c.levanta = 0; }   // fica um tiquinho no chão, levanta e vai embora
     }
     const andando = (x, z, vel) => {
       const dx = x - g.position.x, dz = z - g.position.z, d = Math.hypot(dx, dz), p = vel * dt;
@@ -143,7 +157,7 @@
         m.caido = { npc: n, lado: 1, k: 0, levanta: null };
         try { bip(110, 0.18, 0.25, 'square'); shakeCamera && shakeCamera(0.2); } catch (e) {}
         disparaPopup('ESBARROU! 💥', true);
-        aviso(`💥 O Maurício derrubou ${(n.pessoa && n.pessoa.nome) || 'quem estava pedindo'}! A fila espera ele terminar...`, true);
+        aviso(`💥 O Maurício derrubou ${(n.pessoa && n.pessoa.nome) || 'quem estava pedindo'} e mandou embora! Agora é só ele...`, true);
         m.fase = 'vem'; m.t = 0;
       }
       return;
@@ -189,7 +203,7 @@
   });
 
   window._mauricio = {
-    vem, ativo: () => !!m, estado: () => m && { fase: m.fase, i: m.i, lista: m.lista.map(b => b.id), feitos: m.feitos.slice() },
+    vem, grupo: () => m && m.fase !== 'sai' ? m.g : null, some: () => tira(), ativo: () => !!m, estado: () => m && { fase: m.fase, i: m.i, lista: m.lista.map(b => b.id), feitos: m.feitos.slice() },
     pos: () => m ? m.g.position : null, seta: () => m && (m.fase === 'vem' || m.fase === 'esbarra' || m.fase === 'mexe' || m.fase === 'anda') ? ['mauricio', '🔧'] : null,
   };
   function limpa() { tira(); }

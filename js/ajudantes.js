@@ -25,22 +25,21 @@
   const hash = s => { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
   const SENHA = '4rm3s9';
 
-  // ---------- LOJA: seção de ajudantes ----------
-  const tela = document.getElementById('loja');
-  const sec = document.createElement('div'); sec.id = 'ajudLoja';
-  const grade = document.getElementById('lojaGrade');
-  if (grade) grade.parentNode.insertBefore(sec, grade);
-  // a loja tem duas seções: MELHORIAS e PERSONAGENS (setinha no canto pra trocar)
-  const nav = document.createElement('div'); nav.className = 'lojaPags';
-  nav.innerHTML = `<button class="lojaSeta" data-pag="0" aria-label="Melhorias">◀<small>MELHORIAS</small></button><span class="lojaPagTit"></span><button class="lojaSeta" data-pag="1" aria-label="Personagens">▶<small>PERSONAGENS</small></button>`;
-  const topo = tela && tela.querySelector('.lojaTopo'); if (topo) topo.insertAdjacentElement('afterend', nav);
-  function pagina(k, som) {
-    if (!tela) return;
-    tela.classList.toggle('pagPers', k === 1);
-    nav.querySelector('.lojaPagTit').innerHTML = k === 1 ? '👥 PERSONAGENS <i>2/2</i>' : '⬆️ MELHORIAS <i>1/2</i>';
-    if (som) { try { bip(k ? 760 : 560, 0.05, 0.08, 'sine'); } catch (e) {} const c = tela.querySelector('.lojaCaixa'); if (c) { c.scrollTop = 0; (k ? sec : grade).animate([{ opacity: 0, transform: `translateX(${k ? 40 : -40}px)` }, { opacity: 1, transform: 'none' }], 260); } }
-  }
-  nav.addEventListener('click', e => { const b = e.target.closest('[data-pag]'); if (b) pagina(+b.dataset.pag, true); });
+  // ---------- TELA DOS AJUDANTES (botão ao lado da loja, no mapa) ----------
+  const tela = document.createElement('div'); tela.className = 'tela capa'; tela.id = 'ajudTela';
+  tela.innerHTML = `<div class="caixa ajudCaixa"><div id="ajudLoja"></div>
+    <div class="noitesRodape"><button id="ajudFecha" class="btnSecundario">← Voltar</button></div></div>`;
+  document.body.appendChild(tela);
+  const sec = tela.querySelector('#ajudLoja');
+  const btnAj = document.createElement('button'); btnAj.id = 'noitesAjud'; btnAj.className = 'mpLojaBtn mpAjudBtn';
+  btnAj.innerHTML = '👥 Ajudantes<small id="mpAjudEq"></small>';
+  const lojaBtn = document.getElementById('noitesLoja'); if (lojaBtn) lojaBtn.insertAdjacentElement('beforebegin', btnAj);
+  const contaEq = () => { const e = document.getElementById('mpAjudEq'); if (e) e.textContent = `${salvo.eq.length}/${MAX_EQ} na equipe`; };
+  function abreAjud() { desenhaLoja(); tela.classList.add('aberta'); try { bip(700, 0.05, 0.08, 'sine'); } catch (e) {} }
+  btnAj.addEventListener('click', e => { e.stopPropagation(); abreAjud(); });
+  tela.querySelector('#ajudFecha').addEventListener('click', () => { tela.classList.remove('aberta'); contaEq(); });
+  window.abreAjudantes = abreAjud;
+  setInterval(contaEq, 1000); contaEq();
   function desenhaLoja() {
     sec.innerHTML = `<div class="ajTit">👥 PERSONAGENS QUE TE AJUDAM <small>leve até ${MAX_EQ} por noite (${salvo.eq.length}/${MAX_EQ} equipados) · são seus pra sempre</small></div>
       <div class="ajGrade">${AJUDANTES.map(a => {
@@ -56,9 +55,7 @@
           <div class="ajBalao">${a.desc}</div></div>`;
       }).join('')}</div>`;
   }
-  if (tela) {
-    const abre = window.abreLoja;
-    window.abreLoja = function () { const r = abre.apply(this, arguments); desenhaLoja(); pagina(0); return r; };
+  {
     tela.addEventListener('click', e => {
       const d = e.target.closest('[data-ajdesc]');
       sec.querySelectorAll('.ajCard.desc').forEach(x => { if (!d || x !== d.parentNode) x.classList.remove('desc'); });
@@ -232,10 +229,29 @@
   const passinho = (g, t) => { g.position.y = Math.abs(Math.sin(t * 12)) * 0.06; g.userData.bracos.forEach((b, i) => { b.rotation.x = Math.sin(t * 12 + i * Math.PI) * 0.6; }); };
 
   // ---------- LUCAS: agarra quem está na mesa e arremessa longe ----------
+  // QUALQUER um que estiver te atrapalhando: Maurício, Seu Manoel, Alessandro, Anthony, quem está na frente da fila, quem pediu caneta
+  const okNPC = n => n && n.chegou && !n.saindo && !(n.tSair > 0) && n.tarefa && !n.tarefa.feita && n.grupo && n.grupo.parent;
+  function deFora(nome, api) {   // personagem que não é da fila: o Lucas leva uma cópia e o original some na hora
+    const o = api && api.grupo && api.grupo(); if (!o) return null;
+    return { nome, grupo: o, pega() {
+      o.updateMatrixWorld(true);
+      const c = o.clone(true); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.visible = true; c.rotation.x = c.rotation.z = 0;
+      try { api.some(); } catch (e) {}
+      scene.add(c); return c;
+    } };
+  }
   function alvoLucas() {
-    const n = vagas[0] && vagas[0].npc;
-    if (!n || !n.chegou || n.saindo || n.tSair > 0 || !n.tarefa || n.tarefa.feita) return null;
-    return n;   // qualquer pessoa: até quem pede caneta, pregação, ata...
+    const fora = deFora('o Maurício', window._mauricio) || deFora('o Seu Manoel', window._lucasManoel) || deFora('o Alessandro', window._lucasHalter) || deFora('o Anthony', window._crianca);
+    if (fora) return fora;
+    const n = okNPC(vagas[0] && vagas[0].npc) ? vagas[0].npc : (typeof pedidoCanetaNPC !== 'undefined' && pedidoCanetaNPC && pedidoCanetaNPC.chegou && !pedidoCanetaNPC.saindo && pedidoCanetaNPC.grupo.parent ? pedidoCanetaNPC : null);
+    if (!n) return null;
+    return { nome: n.pessoa.nome, grupo: n.grupo, npc: n, pega() {
+      const tf = n.tarefa;
+      if (tf) { tf.feita = true; if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false; }
+      if (typeof pedidoCanetaNPC !== 'undefined' && n === pedidoCanetaNPC) { try { pedidoCanetaNPC = null; } catch (e) {} }
+      tiraNPC(n); scene.add(n.grupo);
+      return n.grupo;
+    } };
   }
   // onde fica a pessoa carregada: deitada em cima das mãos dele (no espaço da foto, acompanha a inclinação)
   const _mao = new THREE.Vector3();
@@ -248,11 +264,14 @@
     n.grupo.rotation.set(-mola.rotation.x, g.rotation.y + mola.rotation.y, -Math.PI / 2, 'YXZ');
   }
   function chamaLucas() {
-    const n = alvoLucas(); if (!n) return;
+    const A = alvoLucas(); if (!A) return;
+    const n = { grupo: A.grupo, _alt: 1.7 };   // quem ele carrega (vira a cópia, se for alguém de fora da fila)
+    const _w = new THREE.Vector3();
+    const ondeAlvo = () => { if (A.grupo.parent) { A.grupo.getWorldPosition(_w); alvoX = _w.x; alvoZ = Math.max(-3.2, Math.min(-1.75, _w.z)); } };
     const g = fotoAjud('lucas', 1.78, '#f97316');
     g.userData.pose('lucas');   // a foto original já olha pra esquerda (ele chega andando pra esquerda)
     g.userData.mola.rotation.order = 'YXZ';   // inclinar pra frente/trás no plano da foto
-    const alvoX = n.grupo.position.x, alvoZ = n.grupo.position.z;
+    let alvoX = 0, alvoZ = -2.2; ondeAlvo();
     g.position.set(2.6, 0, -2.25); scene.add(g);
     aviso('💪 Lucas tá chegando!', false, true);
     let fase = 'vem', t = 0, voo = null;
@@ -271,7 +290,7 @@
       olhaCabine(g);
       const mola = g.userData.mola;
       if (fase === 'vem') {
-        pulinho(g, t);
+        pulinho(g, t); ondeAlvo();   // o alvo pode estar andando (Anthony, Maurício)
         if (andaPara(g, alvoX + 0.55, alvoZ, 6.5, dt)) { fase = 'pega'; t = 0; mola.position.y = 0; g.rotation.y = 0; olhaCabine(g); g.userData.pose('lucasb'); agarra(); }
         return;
       }
@@ -320,17 +339,14 @@
     }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
     function agarra() {
       // tira a pessoa do jogo (o pedido some sem perder paciência), mas o boneco fica com o Lucas
-      const tf = n.tarefa;
-      tf.feita = true;
-      if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false;
-      if (typeof pedidoCanetaNPC !== 'undefined' && n === pedidoCanetaNPC) { try { pedidoCanetaNPC = null; } catch (e) {} }
-      tiraNPC(n); scene.add(n.grupo);
+      n.grupo = A.pega();
+      const p0 = n.grupo.position; alvoX = p0.x; alvoZ = p0.z;
       n.grupo.rotation.set(0, 0, 0);
       try { const bb = new THREE.Box3().setFromObject(n.grupo); n._alt = Math.max(0.8, Math.min(2.1, bb.max.y - bb.min.y)); } catch (e) { n._alt = 1.7; }
       if (n.grupo.userData.mola) n.grupo.userData.mola.rotation.set(0, 0, 0);
       try { atualizaSetas(); } catch (e) {}
       try { bip(220, 0.08, 0.15, 'square'); setTimeout(() => bip(330, 0.08, 0.12, 'square'), 90); } catch (e) {}
-      aviso(`💪 O Lucas levantou ${n.pessoa.nome}!`, false, true);
+      aviso(`💪 O Lucas levantou ${A.nome}!`, false, true);
     }
   }
   function whoosh() {

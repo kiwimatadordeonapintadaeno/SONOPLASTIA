@@ -335,14 +335,33 @@ function tocaSilabaRara() {
   return s;
 }
 
+// o braço 3D do jogador: sai do canto da tela e estica até a cara do homem estranho em poucos frames
+function socoBraco3D(alvo) {
+  const pele = mat(0xd9a07a), manga = mat(0x334155);
+  const g = new THREE.Group(); scene.add(g);
+  const braco = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1), manga); g.add(braco);
+  const punho = new THREE.Group(); g.add(punho);
+  box(0.17, 0.15, 0.16, pele, 0, 0, 0, punho);
+  for (let i = 0; i < 4; i++) box(0.035, 0.04, 0.04, pele, -0.055 + i * 0.037, 0.04, -0.09, punho);
+  const ini = camera.localToWorld(new THREE.Vector3(0.32, -0.34, -0.2));
+  const fim = alvo.clone(), ponta = new THREE.Vector3();
+  const T_VAI = 0.09, T_FICA = 0.1, T_VOLTA = 0.18;
+  let t0 = performance.now();
+  (function passo() {
+    const t = (performance.now() - t0) / 1000;
+    let k = t < T_VAI ? t / T_VAI : t < T_VAI + T_FICA ? 1 : 1 - (t - T_VAI - T_FICA) / T_VOLTA;
+    if (k <= 0 && t > T_VAI) { scene.remove(g); return; }
+    k = Math.max(0.02, Math.min(1, k));
+    ini.copy(camera.localToWorld(new THREE.Vector3(0.32, -0.34, -0.2)));
+    ponta.copy(ini).lerp(fim, k < 1 ? 1 - Math.pow(1 - k, 2) : 1);
+    const L = ini.distanceTo(ponta);
+    braco.scale.z = Math.max(0.01, L);
+    braco.position.copy(ini).lerp(ponta, 0.5); braco.lookAt(ponta);
+    punho.position.copy(ponta); punho.lookAt(ini);
+    requestAnimationFrame(passo);
+  })();
+}
 function disparaAnimacaoSoco(x, y) {
-  const maoEl = document.getElementById('socoMao');
-  if (maoEl) {
-    maoEl.classList.remove('ativo');
-    void maoEl.offsetWidth;
-    maoEl.classList.add('ativo');
-    setTimeout(() => maoEl.classList.remove('ativo'), 450);
-  }
   const pow = document.createElement('div');
   pow.className = 'powBurst';
   pow.textContent = 'POW!';
@@ -422,6 +441,7 @@ function golpearStalker(clientX, clientY) {
   if (idx >= 0) clicaveis.splice(idx, 1);
   if (stalker.balao) stalker.balao.style.display = 'none';
 
+  { const cab = g.position.clone(); cab.y += 1.55; socoBraco3D(cab); }
   disparaAnimacaoSoco(clientX, clientY);
   combo++;
   ganha(4);
