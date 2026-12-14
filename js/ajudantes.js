@@ -113,7 +113,7 @@
     b.innerHTML = '<span class="ajbCara"></span><i class="ajbAnel"></i><b class="ajbTempo"></b><small class="ajbNome"></small>';
     document.body.appendChild(b); return b;
   });
-  const esperas = {}; let emCena = null;     // cooldown de cada um; o ajudante que está agindo
+  const esperas = {}; const cenas = {};     // cooldown de cada um (individual); quem está agindo agora (dá pra ter dois ao mesmo tempo)
   const equipe = () => salvo.eq.filter(id => tem(id) && def(id) && def(id).pronto).map(def);
   const atual = () => equipe()[0] || null;
   const jogavel = () => !modoTutorial && !window.modoCoop;
@@ -148,7 +148,7 @@
     const a = def(bola.dataset.aj || '');
     if (!a || !jogavel() || estado !== 'jogando') return;
     const espera = esperas[a.id] || 0;
-    if (emCena) { aviso('Espera: tem um ajudante agindo agora.'); return; }
+    if (cenas[a.id]) { aviso(`${a.nome} já está agindo!`); return; }
     if (espera > 0) { aviso(`⏱ ${a.nome} ainda tá descansando: ${Math.ceil(espera)}s`); try { bip(300, 0.06, 0.06, 'square'); } catch (er) {} return; }
     const motivo = podeAgora(a);
     if (motivo) { aviso(motivo); try { erroSom(); } catch (er) {} bola.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
@@ -164,7 +164,7 @@
       const a = eq[i];
       if (!a) { bola.className = 'ajBola'; bola.dataset.aj = ''; return; }
       const espera = esperas[a.id] || 0;
-      bola.className = 'ajBola on' + (espera > 0 || emCena ? ' espera' : '') + (!emCena && espera <= 0 && !podeAgora(a) ? ' pronto' : '');
+      bola.className = 'ajBola on' + (espera > 0 || cenas[a.id] ? ' espera' : '') + (!cenas[a.id] && espera <= 0 && !podeAgora(a) ? ' pronto' : '');
       if (bola.dataset.aj !== a.id) { bola.dataset.aj = a.id; bola.querySelector('.ajbCara').innerHTML = a.logo ? `<img src="${a.logo}" alt="">` : a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
       const fr = espera > 0 ? espera / a.cd : 0;
       bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
@@ -174,7 +174,7 @@
   setInterval(desenhaBola, 150);
   atualizacoes.push(dt => {
     for (const k in esperas) if (esperas[k] > 0) esperas[k] = Math.max(0, esperas[k] - dt);
-    if (emCena) emCena.passo(dt);
+    for (const k in cenas) cenas[k].passo(dt);
   });
 
   // ---------- bonecos: braços com pivô no ombro (pra levantar, socar, fazer joinha) ----------
@@ -243,13 +243,14 @@
   function chamaLucas() {
     const n = alvoLucas(); if (!n || n === 'protegido') return;
     const g = fotoAjud('lucas', 1.78, '#f97316');
-    g.userData.pose('lucas', true);   // chega andando pra esquerda: virado pra esquerda
+    g.userData.pose('lucas');   // a foto original já olha pra esquerda (ele chega andando pra esquerda)
+    g.userData.mola.rotation.order = 'YXZ';   // inclinar pra frente/trás no plano da foto
     const alvoX = n.grupo.position.x, alvoZ = n.grupo.position.z;
     g.position.set(2.6, 0, -2.25); scene.add(g);
     aviso('💪 Lucas tá chegando!', false, true);
     let fase = 'vem', t = 0, voo = null;
     const ini = { x: 0, y: 0, z: 0 };
-    emCena = { passo(dt) {
+    cenas.lucas = { passo(dt) {
       t += dt;
       olhaCabine(g);
       if (fase === 'vem') {
@@ -270,9 +271,14 @@
       if (fase === 'gira') {          // vira pra igreja e pega impulso
         const k = Math.min(1, t / 0.35);
         g.rotation.y = -Math.PI / 2 - Math.PI / 2 * k;      // vira de costas pra mesa, de frente pra igreja
-        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 1.6 + 0.1 * k, g.position.z + 0.18);
+        // antecipação: se inclina pra trás (pra cabine), agachadinho, levando a pessoa junto
+        const w = Math.max(0, Math.min(1, (t - 0.3) / 0.45)), we = w * w * (3 - 2 * w);
+        g.userData.mola.rotation.x = 0.34 * we;
+        g.userData.mola.scale.y = 1 - 0.07 * we;
+        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 1.6 + 0.1 * k - 0.14 * we, g.position.z + 0.18 + 0.4 * we);
         n.grupo.rotation.set(0, 0, -Math.PI / 2);
-        if (t >= 0.4) {
+        n.grupo.position.y += Math.sin(t * 30) * 0.02;
+        if (t >= 0.85) {
           fase = 'joga'; t = 0;
           ini.x = n.grupo.position.x; ini.y = n.grupo.position.y; ini.z = n.grupo.position.z;
           voo = { x: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5), z: -8.5 - Math.random() * 2 };
@@ -284,15 +290,20 @@
       if (fase === 'joga') {          // braços pra frente, a pessoa voa girando
         const k = Math.min(1, t / 1.25);
         g.userData.mola.position.y = Math.sin(Math.min(1, t / 0.25) * Math.PI) * 0.12;   // impulso
+        // joga o corpo pra frente de uma vez e balança (bounce) até endireitar
+        const ta = t - 0.08, mola = g.userData.mola;
+        mola.rotation.x = t < 0.08 ? 0.34 + (-0.5 - 0.34) * (t / 0.08) : -0.5 * Math.exp(-ta * 5) * Math.cos(ta * 13);
+        mola.scale.y = t < 0.08 ? 0.93 + 0.17 * (t / 0.08) : 1 + 0.1 * Math.exp(-ta * 6) * Math.cos(ta * 16);
         n.grupo.position.set(ini.x + (voo.x - ini.x) * k, ini.y + Math.sin(k * Math.PI) * 1.4 - k * 0.6, ini.z + (voo.z - ini.z) * k);
         n.grupo.rotation.z = -Math.PI / 2 + k * 9;   // sai rodopiando
         if (k >= 1) { scene.remove(n.grupo); fase = 'sai'; t = 0; try { bip(70, 0.3, 0.2, 'sine'); shakeCamera(0.15); } catch (e) {} }
         return;
       }
       if (fase === 'sai') {
-        g.userData.pose('lucas');
+        g.userData.pose('lucas', true);   // volta andando pra direita: espelhado
+        g.userData.mola.rotation.x = 0; g.userData.mola.scale.y = 1;
         pulinho(g, t);
-        if (andaPara(g, 2.6, -2.25, 4.2, dt)) { scene.remove(g); emCena = null; }
+        if (andaPara(g, 2.6, -2.25, 4.2, dt)) { scene.remove(g); delete cenas.lucas; }
       }
     }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
     function agarra() {
@@ -352,7 +363,7 @@
       const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '52px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👍', 32, 36);
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true })); sp.scale.setScalar(0.35); sp.position.set(0.45, 0.95, 0.1); sp.visible = false; g.userData.mola.add(sp); return sp;
     })();
-    emCena = { passo(dt) {
+    cenas.luizf = { passo(dt) {
       t += dt;
       olhaCabine(g);
       if (fase === 'sobe') {
@@ -385,17 +396,17 @@
       }
       if (fase === 'desce') {
         g.position.y = Y1 - Math.min(1, t / 0.5) * (Y1 - Y0); g.visible = g.position.y > VISIVEL;
-        if (t > 0.55) { J.jan.remove(g); emCena = null; }
+        if (t > 0.55) { J.jan.remove(g); delete cenas.luizf; }
       }
     }, limpa() { J.jan.remove(g); J.jan.remove(fumaca); J.trava(false); } };
   }
 
   // ---------- limpeza ----------
-  function limpa() { if (emCena && emCena.limpa) try { emCena.limpa(); } catch (e) {} emCena = null; for (const k in esperas) esperas[k] = 0; }
+  function limpa() { for (const k in cenas) { try { cenas[k].limpa && cenas[k].limpa(); } catch (e) {} delete cenas[k]; } for (const k in esperas) esperas[k] = 0; }
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = function () { const r = zera.apply(this, arguments); limpa(); return r; };
   (window.limpezas = window.limpezas || []).push(limpa);
 
-  window._ajudantes = { AJUDANTES, salvo, atual, equipe, espera: id => esperas[id || (atual() || {}).id] || 0, emCena: () => !!emCena, zeraEspera: () => { for (const k in esperas) esperas[k] = 0; }, desenhaLoja,
+  window._ajudantes = { AJUDANTES, salvo, atual, equipe, espera: id => esperas[id || (atual() || {}).id] || 0, emCena: () => Object.keys(cenas).length > 0, cenas: () => Object.keys(cenas), zeraEspera: () => { for (const k in esperas) esperas[k] = 0; }, desenhaLoja,
     daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: (...ids) => { salvo.eq = ids.slice(0, MAX_EQ); grava(); } };
 })();

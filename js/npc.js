@@ -114,6 +114,7 @@ function modeloPessoa(p) {
   box(0.28, 0.08, 0.26, mat(p.cabelo || 0x2a1d14), 0, 1.7, -0.02, g); // cabelo
   box(0.035, 0.035, 0.02, PRETO, -0.055, 1.6, 0.14, g);                // olhos
   box(0.035, 0.035, 0.02, PRETO, 0.055, 1.6, 0.14, g);
+  if (p.cabeloLongo) { box(0.32, 0.5, 0.1, mat(p.cabelo || 0x2a1d14), 0, 1.47, -0.14, g); box(0.06, 0.34, 0.2, mat(p.cabelo || 0x2a1d14), -0.16, 1.5, -0.04, g); box(0.06, 0.34, 0.2, mat(p.cabelo || 0x2a1d14), 0.16, 1.5, -0.04, g); }
   if (p.gravata) box(0.06, 0.35, 0.02, mat(0x8b1d1d), 0, 1.2, 0.125, g);
   return g;
 }

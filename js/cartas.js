@@ -20,18 +20,20 @@
     { id: 'kid', nome: 'Anthony', cor: '#22c55e', foto: () => F().kidf, desc: 'Criança. Nem tudo que ele pede é pra fazer!' },
     { id: 'maromba', nome: 'Alessandro', cor: '#dc2626', foto: () => (typeof FOTO_MAROMBA !== 'undefined' ? FOTO_MAROMBA : ''), desc: 'Forte demais. Precisa de alguém contando a série dele.' },
     { id: 'manoel', nome: 'Seu Manoel', cor: '#a16207', camadas: () => (typeof FOTO_RECL !== 'undefined' ? [FOTO_RECL.corpo, FOTO_RECL.bracoE, FOTO_RECL.bracoD, FOTO_RECL.maxilar] : []), prop: () => (typeof FOTO_RECL !== 'undefined' ? FOTO_RECL.prop : 0.53), desc: 'Tem MUITA coisa pra reclamar. Paciência...' },
+    { id: 'juju', nome: 'Juju', cor: '#f472b6', ic: '💁‍♀️', foto: () => '', desc: 'Quer que você anote o número dela. Presta atenção quando ela fala!' },
+    { id: 'mauricio', nome: 'Maurício', cor: '#0f766e', ic: '🔧', foto: () => '', desc: 'Acha que entende de som. Não deixa ele chegar na cabine!' },
     { id: 'luiz', nome: 'Luis Augusto', cor: '#111827', foto: () => F().pose1, desc: 'O homem da janela. Não deixa ele entrar.' },
   ];
   const carta = id => CARTAS.find(c => c.id === id);
   // quem é quem (pessoa da tarefa → cartinha)
-  const DE_PESSOA = { diaconisa: 'josi', anunciadora: 'josi', anciao: 'eli', louvor: 'ant', diacono: 'fil', valdir: 'val', tia: 'sim', pastor: 'neu', pastorPd: 'neu', secretaria: 'bia' };
+  const DE_PESSOA = { diaconisa: 'josi', anunciadora: 'josi', anciao: 'eli', louvor: 'ant', diacono: 'fil', valdir: 'val', tia: 'sim', pastor: 'neu', pastorPd: 'neu', secretaria: 'bia', juju: 'juju' };
 
   function imgHTML(c) {
     if (c.camadas) {
       const l = c.camadas(); if (!l.length) return '';
       return `<span class="ctCamadas" style="aspect-ratio:${c.prop()}">${l.map(u => `<img src="${u}" alt="">`).join('')}</span>`;
     }
-    const u = c.foto(); return u ? `<img src="${u}" alt="">` : '';
+    const u = c.foto(); return u ? `<img src="${u}" alt="">` : c.ic ? `<span class="ctIc">${c.ic}</span>` : '';
   }
 
   // ---------- aviso de cartinha nova ----------
@@ -62,6 +64,7 @@
     if (window.reclamando) libera('manoel');
     if (window.homemNaJanela) libera('luiz');
     if (window._crianca && _crianca.ativo && _crianca.ativo()) libera('kid');
+    if (window._mauricio && _mauricio.ativo()) libera('mauricio');
   });
 
   // ---------- tela das cartinhas ----------
@@ -71,7 +74,7 @@
     <h1>🃏 Personagens <small id="ctConta"></small></h1>
     <p class="ctSub">Interaja com alguém no culto pra liberar a cartinha dele.</p>
     <div class="ctGrade" id="ctGrade"></div>
-    <div class="noitesRodape"><button id="ctVoltar" class="btnSecundario">← Menu</button></div>
+    <div class="noitesRodape"><button id="ctVoltar" class="btnSecundario">← Voltar</button></div>
   </div>`;
   document.body.appendChild(tela);
   function desenha() {

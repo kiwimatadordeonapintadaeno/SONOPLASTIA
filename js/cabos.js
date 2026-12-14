@@ -215,16 +215,7 @@ let embaixoDaMesa = false;
     } else if (embaixoDaMesa) { camera.rotation.x = POS_BAIXO.rx; alvo = atual = 0; }
     btn.classList.toggle('visivel', !!caboProblema && !embaixoDaMesa && estado === 'jogando');
     if (window.modoCoop || modoTutorial) return;
-    if (!caboProblema && minuto >= proxCabo && minuto < 140 && liberado('cabo') && podeImprevisto('cabo')) {
-      const canal = sorteia(['pulpito', 'mic1', 'mic2', 'pc']);
-      caboProblema = { canal };
-      rodadas = window.maldicao && maldicao('cabos2') ? 2 : 1; feitas = 0;
-      sorteiaFios();
-      proxCabo = minuto + (38 + Math.random() * 30) * (1 + 0.2 * nivel('fita'));   // loja: Fita nos Cabos
-      erroSom();
-      aviso(`🔌 Deu problema nos cabos embaixo da mesa! ${NOME_CANAL[canal]} sem som. Aperte o ❗⬇`, true);
-      apresenta('cabo', 'Problema nos CABOS: aperte o botão ❗⬇' + (modoMobile() ? '' : ' (ou Q)') + ' pra descer embaixo da mesa e ligue cada cabo na entrada da MESMA COR.');
-    }
+    if (!caboProblema && minuto >= proxCabo && minuto < 140 && liberado('cabo') && podeImprevisto('cabo')) quebra();
     if (caboProblema) {
       perde(1.4 * dt, null, embaixoDaMesa ? null : btn);
       tAlarme -= dt;
@@ -240,5 +231,17 @@ let embaixoDaMesa = false;
   fim = (...a) => { const r = fimOrig(...a); caboProblema = null; sobe(true); btn.classList.remove('visivel'); return r; };
 
   (window._agenda = window._agenda || {}).cabo = m => { proxCabo = m; };
-  window._cabos = { forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
+  function quebra(canalQuer) {
+    if (caboProblema) return false;
+    const canal = canalQuer || sorteia(['pulpito', 'mic1', 'mic2', 'pc']);
+    caboProblema = { canal };
+    rodadas = window.maldicao && maldicao('cabos2') ? 2 : 1; feitas = 0;
+    sorteiaFios();
+    proxCabo = minuto + (38 + Math.random() * 30) * (1 + 0.2 * nivel('fita'));   // loja: Fita nos Cabos
+    erroSom();
+    aviso(`🔌 Deu problema nos cabos embaixo da mesa! ${NOME_CANAL[canal]} sem som. Aperte o ❗⬇`, true);
+    apresenta('cabo', 'Problema nos CABOS: aperte o botão ❗⬇' + (modoMobile() ? '' : ' (ou Q)') + ' pra descer embaixo da mesa e ligue cada cabo na entrada da MESMA COR.');
+    return true;
+  }
+  window._cabos = { quebra, forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
 })();

@@ -32,6 +32,7 @@ const DESBLOQUEIO = {
   anuncios: 5, npcRaro: 5,
   telaAzul: 6, frequencia: [6, 60],
   pendrive: 2,
+  juju: [3, 30], mauricio: [5, 40],
   caos: 7,
   impaciente: 4, crianca: 4, duplo: 5, blecaute: 5, anciao: 6, retaFinal: 7,
 };
@@ -40,6 +41,7 @@ const DESBLOQUEIO_NORMAL = {
   microfonia: 2, telaAzul: 3, pendrive: 4, janela: 5, cabo: 6, interferencia: 7, halter: 8, reclamao: 9, projetor: 10,
   disparo: 11, ata: 12, anuncios: 13, impaciente: 14, npcRaro: 14, crianca: 15, frequencia: 16, blecaute: 17,
   anciao: 18, duplo: 19, caos: 20, retaFinal: 20,
+  juju: 7, mauricio: 10,
 };
 // tabela de ritmo por noite (índice = noite, da 8 em diante fica igual à 7)
 const RITMO_NOITE = {
@@ -166,6 +168,8 @@ const PESSOAS = {
   // na foto ela é achatada um pouco pra ficar baixinha
   // noite 6+: a criança que pede PEGADINHA (não é pra obedecer)
   crianca:   { nome: 'Anthony (criança)', camisa: 0x22c55e, baixinha: true, pele: 0xd9a06f, cabelo: 0x3b2414 },
+  // pede pra você anotar o número dela no celular
+  juju:      { nome: 'Juju', camisa: 0xf472b6, saia: true, pele: 0xe0ac80, cabelo: 0x3b2414, cabeloLongo: true },
   secretaria: { nome: 'Bia (secretária)', foto: 'bia', altFoto: 1.32, largFoto: 1.6 * PROP_HOMEM.bia },
 };
 
@@ -525,6 +529,7 @@ const TAG_NOMES = {
   emergencia: 'Urgente',
   pilha: 'Pilha',
   falso: 'Criança',
+  telefone: 'Celular',
 };
 
 function atualizaHUD() {
@@ -675,6 +680,7 @@ function usaObjeto(e) {
   else if (a === 'estojo') pegaCaneta();
   else if (a === 'frequencia') { if (typeof clicaFrequencia === 'function') clicaFrequencia(); }
   else if (a === 'crianca') { if (typeof clicaCrianca === 'function') clicaCrianca(); }
+  else if (a === 'mauricio') { if (typeof clicaMauricio === 'function') clicaMauricio(); }
   else if (a === 'usb') { if (typeof clicaUSB === 'function') clicaUSB(); }
   else if (a === 'janela') { if (typeof clicaJanela === 'function') clicaJanela(); }
   else if (a === 'stalker') { if (typeof golpearStalker === 'function') golpearStalker(e.clientX, e.clientY); }

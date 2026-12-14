@@ -22,6 +22,8 @@
     blecaute: a => a.blecaute && a.blecaute(),
     anciao: a => a.anciao && a.anciao(),
     caos: a => a.caos && a.caos(8),
+    juju: a => a.juju && a.juju(M + 2),
+    mauricio: a => a.mauricio && a.mauricio(M + 6),
   };
   let feito = true;
   const zera = resetarEstadoPartida;
