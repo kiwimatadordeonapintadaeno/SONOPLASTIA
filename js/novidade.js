@@ -37,5 +37,7 @@
   // o aviso gigante da pausa pra oração congela o jogo
   const congAntes = window.jogoCongelado;
   window.jogoCongelado = () => !!letreiroOracao.congela || !!(congAntes && congAntes());
-  window._novidade = { novidades, M };   // pra testes
+  window._novidade = { novidades, M };
+  // segurar o dedo em cima de algo no celular não abre o menu de "salvar imagem/copiar"
+  addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });   // pra testes
 })();

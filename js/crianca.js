@@ -154,6 +154,8 @@
   window.clicaCrianca = function () {
     if (!k) return;
     if (k.fase === 'foge') return;
+    // chegou na mesa: agora não adianta mais, ele vai aumentar o volume
+    if (k.fase === 'fuca') { aviso('Tarde demais! O Anthony já está mexendo na mesa. 😜', true); return; }
     foge(true);
   };
 
@@ -201,13 +203,13 @@
       g.position.y = Math.abs(Math.sin(k.t * 14)) * 0.03;
       animaFuca(k.fuca, k.t);
       if (Math.random() < dt * 6) try { bip(600 + Math.random() * 900, 0.03, 0.04, 'square'); } catch (e) {}
-      if (k.t >= T_FUCA * (nd() >= 7 ? 0.85 : 1)) { sabota(); foge(false); }
+      if (k.t >= 1) { sabota(); foge(false); }   // mexe na mesa por 1 segundo e aumenta tudo
     }
   });
 
   window._crianca = {
     vem, ativo: () => !!k || estourado,
-    seta: () => k && k.fase === 'fuca' ? ['pedrinho', '😜'] : k && k.fase === 'corre' ? ['pedrinho', '😜'] : estourado ? ['mixer', '🔊'] : null,
+    seta: () => k && k.fase === 'fuca' ? null : k && k.fase === 'corre' ? ['pedrinho', '😜'] : estourado ? ['mixer', '🔊'] : null,
     pos: () => k ? k.g.position : null, estado: () => ({ fase: k && k.fase, estourado }),
   };
   function limpa() { tira(); estourado = false; }
