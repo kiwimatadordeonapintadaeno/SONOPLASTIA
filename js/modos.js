@@ -234,6 +234,7 @@
           <b>Noite ${n} · ${aberta ? titulo : '???'}</b>
           <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque no cadeado pra ver uma pista 🔍`}</span>
           <small>⏱ ${segNoite(n)}s + final</small>
+          ${window.ajudDaNoite ? ajudDaNoite(n, feita) : ''}
         </div>
         ${atual && bandeiraOn() ? bandeira(x, y, ladoTxt) : ''}
         ${quem.length ? `<div class="mpBons ${ladoTxt === 'dir' ? 'esq' : 'dir'}${aberta && !quem.includes('ellen') ? '' : ' sombra'}" style="left:${bonX}px;top:${y}px">${quem.map(boneco).join('')}</div>` : ''}`;

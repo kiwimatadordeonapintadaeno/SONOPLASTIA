@@ -195,6 +195,12 @@
       k.foto.rotation.z = Math.sin(k.t * 16) * 0.06;
       return;
     }
+    if (k.fase === 'susto') {   // a Nycoly gargalhou: ele leva um susto e sai correndo
+      k.foto.rotation.z = Math.sin(k.t * 40) * 0.05; k.foto.position.x = Math.sin(k.t * 55) * 0.03;
+      g.position.y = Math.max(0, Math.sin(Math.min(1, k.t / 0.25) * Math.PI) * 0.18);
+      if (k.t >= 0.8) { k.foto.rotation.z = 0; k.foto.position.x = 0; g.position.y = 0; foge(true); }
+      return;
+    }
     if (k.fase === 'fuca') {
       // mãos na mesa, mexendo rápido, embolado na fumaça de desenho
       viraFoto(0, 0);
@@ -203,11 +209,13 @@
       g.position.y = Math.abs(Math.sin(k.t * 14)) * 0.03;
       animaFuca(k.fuca, k.t);
       if (Math.random() < dt * 6) try { bip(600 + Math.random() * 900, 0.03, 0.04, 'square'); } catch (e) {}
-      if (k.t >= 1) { sabota(); foge(false); }   // mexe na mesa por 1 segundo e aumenta tudo
+      if (k.t >= 2.5) { sabota(); foge(false); }   // mexe na mesa por 2,5 segundos e aumenta tudo
     }
   });
 
   window._crianca = {
+    fucando: () => !!k && k.fase === 'fuca',
+    assusta: () => { if (!k || k.fase !== 'fuca') return false; mostraFuca(false); k.fase = 'susto'; k.t = 0; poe('kids', 1); try { bip(900, 0.12, 0.12, 'square'); } catch (e) {} return true; },
     vem, grupo: () => k && k.fase !== 'foge' ? k.g : null, some: () => tira(), ativo: () => !!k || estourado, foge: () => { if (k && k.fase !== 'foge') { foge(false); return true; } return false; },
     seta: () => k && k.fase === 'fuca' ? null : k && k.fase === 'corre' ? ['pedrinho', '😜'] : estourado ? ['mixer', '🔊'] : null,
     pos: () => k ? k.g.position : null, estado: () => ({ fase: k && k.fase, estourado }),

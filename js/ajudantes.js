@@ -5,13 +5,14 @@
 (function () {
   const LS = 'sono_ajudantes';
   const AJUDANTES = [
-    { id: 'lucas', nome: 'Lucas', ic: '💪', logo: LOGOS_AJUD.lucas, cor: '#f97316', cd: 15, pronto: true,
+    { id: 'lucas', nome: 'Lucas', ic: '💪', logo: LOGOS_AJUD.lucas, cor: '#f97316', cd: 15, pronto: true, noite: 5,
       desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
-    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', logo: LOGOS_AJUD.luizf, cor: '#ef4444', cd: 15, pronto: true,
+    { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', logo: LOGOS_AJUD.luizf, cor: '#ef4444', cd: 15, pronto: true, noite: 10,
       desc: 'Chame quando o Luis Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luis Augusto volta de olho roxo e aparece metade das vezes na noite.' },
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
-    { id: 'nycoly', nome: 'Nycoly', ic: '🙋‍♀️', cor: '#ec4899', desc: 'Habilidade em breve.' },
+    { id: 'nycoly', nome: 'Nycoly', ic: '😂', logo: LOGOS_AJUD.nycoly, cor: '#ec4899', cd: 15, pronto: true, noite: 15,
+      desc: 'Só funciona quando o Anthony está MEXENDO NA MESA: ela aparece, solta uma gargalhada, o Anthony leva um susto e vai embora sem bagunçar.' },
   ];
   const MAX_EQ = 3;
   let salvo = { tem: [], eq: [] };
@@ -19,7 +20,24 @@
   if (!Array.isArray(salvo.eq)) salvo.eq = salvo.eq ? [salvo.eq] : [];   // antes era só 1
   const equipado = id => salvo.eq.includes(id);
   const grava = () => { try { localStorage.setItem(LS, JSON.stringify(salvo)); } catch (e) {} };
-  const tem = id => salvo.tem.includes(id);
+  // a cada 5 noites do modo normal vencidas, um ajudante novo fica liberado (sem comprar nada)
+  const maxN = () => (typeof noiteMax !== 'undefined' ? noiteMax : 1);
+  const liberouNoite = a => a.noite && maxN() > a.noite;
+  const tem = id => salvo.tem.includes(id) || liberouNoite(def(id) || {});
+  function checaLiberados() {
+    AJUDANTES.forEach(a => {
+      if (!a.pronto || !liberouNoite(a) || (salvo.vistos || []).includes(a.id)) return;
+      (salvo.vistos = salvo.vistos || []).push(a.id);
+      if (!salvo.tem.includes(a.id)) salvo.tem.push(a.id);
+      if (salvo.eq.length < MAX_EQ && !salvo.eq.includes(a.id)) salvo.eq.push(a.id);
+      grava();
+      try { aviso(`🎁 Ajudante novo liberado: ${a.nome}! Já está na sua equipe.`, false, true); } catch (e) {}
+    });
+  }
+  window.ajudDaNoite = (n, feita) => {
+    const a = AJUDANTES.find(x => x.noite === n); if (!a) return '';
+    return `<em class="mpAjudLib${feita ? ' ok' : ''}">${feita ? '✅' : '🎁'} ${feita ? 'Liberou' : 'Vença e libere'} o ajudante <b>${a.nome}</b></em>`;
+  };
   const def = id => AJUDANTES.find(a => a.id === id);
   // senha de testes (guardada só como hash)
   const hash = s => { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); };
@@ -39,13 +57,13 @@
   btnAj.addEventListener('click', e => { e.stopPropagation(); abreAjud(); });
   tela.querySelector('#ajudFecha').addEventListener('click', () => { tela.classList.remove('aberta'); contaEq(); });
   window.abreAjudantes = abreAjud;
-  setInterval(contaEq, 1000); contaEq();
+  setInterval(() => { checaLiberados(); contaEq(); }, 1000); contaEq();
   function desenhaLoja() {
     sec.innerHTML = `<div class="ajTit">👥 PERSONAGENS QUE TE AJUDAM <small>leve até ${MAX_EQ} por noite (${salvo.eq.length}/${MAX_EQ} equipados) · são seus pra sempre</small></div>
       <div class="ajGrade">${AJUDANTES.map(a => {
         const t = tem(a.id), eq = equipado(a.id);
         const bt = !a.pronto ? '<button disabled>EM BREVE</button>'
-          : !t ? `<button data-ajcompra="${a.id}">GRÁTIS 🔒</button>`
+          : !t ? `<button data-ajcompra="${a.id}">🔒 ${a.noite ? 'Vença a noite ' + a.noite : 'Bloqueado'}</button>`
           : eq ? `<button data-ajeq="${a.id}" class="ajEq">✔ EQUIPADO</button>` : `<button data-ajeq="${a.id}">EQUIPAR</button>`;
         return `<div class="ajCard${t ? ' tem' : ''}${eq ? ' eq' : ''}${a.pronto ? '' : ' breve'}" data-aj="${a.id}">
           <button class="ajVerDesc" data-ajdesc="${a.id}" aria-label="Ver descrição">ℹ️</button>
@@ -137,6 +155,10 @@
       if (!J || !J.ativo()) return 'Só dá pra chamar o Luiz Felipe quando o Luis Augusto estiver na janela.';
       return null;
     }
+    if (a.id === 'nycoly') {
+      if (!window._crianca || !_crianca.fucando()) return 'Só dá pra chamar a Nycoly quando o Anthony estiver MEXENDO NA MESA.';
+      return null;
+    }
     return 'Esse ajudante ainda não tem habilidade.';
   }
   bolas.forEach(bola => bola.addEventListener('pointerdown', e => {
@@ -151,7 +173,7 @@
     assobio();
     esperas[a.id] = a.cd;
     bola.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
-    if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF();
+    if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF(); else if (a.id === 'nycoly') chamaNycoly();
   }));
   function desenhaBola() {
     // com a mesa, o computador ou qualquer tela aberta, as bolinhas somem (pra não tampar os botões)
@@ -170,7 +192,7 @@
   setInterval(desenhaBola, 150);
   atualizacoes.push(dt => {
     for (const k in esperas) if (esperas[k] > 0) esperas[k] = Math.max(0, esperas[k] - dt);
-    for (const k in cenas) cenas[k].passo(dt);
+    for (const k in cenas) { try { cenas[k].passo(dt); } catch (e) { console.error(e); try { cenas[k].limpa && cenas[k].limpa(); } catch (e2) {} delete cenas[k]; } }   // um erro num ajudante nunca trava o jogo
   });
 
   // ---------- bonecos: braços com pivô no ombro (pra levantar, socar, fazer joinha) ----------
@@ -228,6 +250,35 @@
   };
   const passinho = (g, t) => { g.position.y = Math.abs(Math.sin(t * 12)) * 0.06; g.userData.bracos.forEach((b, i) => { b.rotation.x = Math.sin(t * 12 + i * Math.PI) * 0.6; }); };
 
+  // ---------- NYCOLY: aparece do lado do Anthony e solta uma gargalhada; ele se assusta e foge ----------
+  function gargalhada() {
+    try {
+      [0, 1, 2, 3, 4, 5].forEach(i => setTimeout(() => { bip(780 - i * 45 + Math.random() * 40, 0.09, 0.14, 'triangle'); bip(1560 - i * 90, 0.05, 0.05, 'sine'); }, i * 130));
+    } catch (e) {}
+  }
+  function chamaNycoly() {
+    const p = _crianca.pos(); if (!p) return;
+    const g = fotoAjud('nycf', 1.62, '#ec4899');
+    g.position.set(p.x + 0.7, 0, p.z - 0.55); g.scale.setScalar(0.01); scene.add(g);
+    let t = 0, assustou = false;
+    cenas.nycoly = { passo(dt) {
+      t += dt; olhaCabine(g);
+      const mola = g.userData.mola;
+      if (t < 0.18) { const k = t / 0.18; g.scale.setScalar(0.01 + k * 1.05); return; }   // surge do nada
+      if (t < 0.3) { g.scale.setScalar(1.06 - (t - 0.18) / 0.12 * 0.06); return; }
+      g.scale.setScalar(1);
+      if (!assustou) {
+        assustou = true; g.userData.pose('nycr'); gargalhada();
+        disparaPopup('HAHAHAHA! 😂');
+        setTimeout(() => { try { _crianca.assusta(); } catch (e) {} }, 250);
+      }
+      if (t > 1.0 && t < 1.05) g.userData.pose('nycm');
+      mola.position.y = t < 1.9 ? Math.abs(Math.sin(t * 18)) * 0.05 : 0;   // chacoalhando de rir
+      mola.rotation.x = t < 1.9 ? -0.12 + Math.sin(t * 9) * 0.05 : 0;
+      if (t > 1.9) { const k = Math.min(1, (t - 1.9) / 0.25); g.scale.setScalar(1 - k * 0.99); if (k >= 1) { scene.remove(g); delete cenas.nycoly; } }
+    }, limpa() { scene.remove(g); } };
+  }
+
   // ---------- LUCAS: agarra quem está na mesa e arremessa longe ----------
   // QUALQUER um que estiver te atrapalhando: Maurício, Seu Manoel, Alessandro, Anthony, quem está na frente da fila, quem pediu caneta
   const okNPC = n => n && n.chegou && !n.saindo && !(n.tSair > 0) && n.tarefa && !n.tarefa.feita && n.grupo && n.grupo.parent;
@@ -235,7 +286,10 @@
     const o = api && api.grupo && api.grupo(); if (!o) return null;
     return { nome, grupo: o, pega() {
       o.updateMatrixWorld(true);
-      const c = o.clone(true); o.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.visible = true; c.rotation.x = c.rotation.z = 0;
+      // o userData das fotos aponta pra pedaços do próprio modelo (mola, foto): o clone do three tenta virar isso em JSON e estoura a pilha
+      const dados = []; o.traverse(x => { dados.push([x, x.userData]); x.userData = {}; });
+      let c; try { c = o.clone(true); } finally { dados.forEach(([x, u]) => { x.userData = u; }); }
+      o.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.visible = true; c.rotation.x = c.rotation.z = 0;
       try { api.some(); } catch (e) {}
       scene.add(c); return c;
     } };

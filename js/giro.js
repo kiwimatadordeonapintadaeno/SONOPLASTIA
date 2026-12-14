@@ -56,8 +56,13 @@ function loop() {
   camera.rotation.y = atual;
   camera.updateMatrixWorld();
   // congelado (ex.: copiando o pendrive): nada anda, nem o relógio
-  if (estado === 'jogando' && !(window.jogoCongelado && window.jogoCongelado())) atualizacoes.forEach(f => { if (!modoAta || f.naAta) f(dt); });
-  renderer.render(scene, camera);
+  // o próximo quadro é pedido ANTES de tudo: um erro em qualquer parte nunca para o jogo
   requestAnimationFrame(loop);
+  if (estado === 'jogando' && !(window.jogoCongelado && window.jogoCongelado())) atualizacoes.forEach(f => {
+    if (modoAta && !f.naAta) return;
+    try { f(dt); } catch (e) { if (!f._avisou) { f._avisou = true; console.error('erro num quadro:', e); } }
+  });
+  else if (estado === 'contagem') (window.visualInicial || []).forEach(f => { try { f(); } catch (e) {} });   // na contagem: nada da noite passada aparece
+  try { renderer.render(scene, camera); } catch (e) { console.error(e); }
 }
 loop();
