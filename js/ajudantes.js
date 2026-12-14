@@ -261,7 +261,7 @@
         const k = Math.min(1, t / 0.55);
         g.userData.mola.scale.y = 1 - Math.sin(Math.min(1, t / 0.3) * Math.PI) * 0.06;   // agacha um pouco e levanta
         // a pessoa vai deitando e sobe atravessada em cima das mãos dele (que nem levantar um tronco)
-        n.grupo.position.set(alvoX + (0.5 - 0.85 - alvoX + alvoX) * k, k * 2.0, alvoZ + 0.08 * k);
+        n.grupo.position.set(alvoX + (0.5 - 0.85 - alvoX + alvoX) * k, k * 1.6, alvoZ + 0.18 * k);   // deitada por cima das mãos dele (tampando)
         n.grupo.rotation.z = -k * Math.PI / 2;
         n.grupo.position.y += Math.sin(t * 30) * 0.03 * k;   // esperneando
         if (t > 0.9) { fase = 'gira'; t = 0; try { bip(140, 0.18, 0.18, 'sawtooth'); } catch (e) {} }
@@ -270,7 +270,7 @@
       if (fase === 'gira') {          // vira pra igreja e pega impulso
         const k = Math.min(1, t / 0.35);
         g.rotation.y = -Math.PI / 2 - Math.PI / 2 * k;      // vira de costas pra mesa, de frente pra igreja
-        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 2.0 + 0.15 * k, g.position.z + 0.08 - 0.3 * k);
+        n.grupo.position.set(g.position.x - 0.85 * (1 - k) - 0.85 * k * 0.2, 1.6 + 0.1 * k, g.position.z + 0.18);
         n.grupo.rotation.set(0, 0, -Math.PI / 2);
         if (t >= 0.4) {
           fase = 'joga'; t = 0;
