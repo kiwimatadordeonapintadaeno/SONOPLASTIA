@@ -71,6 +71,8 @@
   const estrelasDe = pac => pac >= 85 ? 3 : pac >= 40 ? 2 : 1;
   const leEstrelas = () => { try { return JSON.parse(localStorage.getItem('sono_n_estrelas') || '{}') || {}; } catch (e) { return {}; } };
   const estrelasHTML = (n, cls = '') => `<span class="estrelas ${cls}">${[1, 2, 3].map(i => `<i class="${i <= n ? 'cheia' : 'vazia'}">★</i>`).join('')}</span>`;
+  // anel da noite: 1 estrela verde, 2 roxo, 3 dourado com um brilho passando de tempos em tempos
+  const anelHTML = (est, pct) => `<svg class="mpAnel${est ? ' verde est' + est : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/>${est === 3 ? `<circle cx="50" cy="50" r="45" class="brilho" style="animation-delay:-${(Math.random() * 3.5).toFixed(2)}s"/>` : ''}</svg>`;
   const lePct = () => { try { return JSON.parse(localStorage.getItem('sono_n_prog') || '{}') || {}; } catch (e) { return {}; } };
   const gravaPct = o => { try { localStorage.setItem('sono_n_prog', JSON.stringify(o)); } catch (e) {} };
   // quanto da noite (tempo de verdade) já tinha passado
@@ -217,7 +219,7 @@
       const txtX = ladoTxt === 'dir' ? x + 48 : x - 48 - lw;
       const bonX = ladoTxt === 'dir' ? x - 40 : x + 40;
       const pct = feita ? 1 : atual && prog[n] ? prog[n] : 0;   // concluída: anel cheio (verde)
-      const anel = pct ? `<svg class="mpAnel${feita ? ' verde' : ''}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:${(pct * 282.7).toFixed(1)} 400"/></svg>` : '';
+      const anel = pct ? anelHTML(feita ? estr[n] || 1 : 0, pct) : '';
       return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
           ${anel}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
@@ -356,7 +358,7 @@
       bola.classList.add('feita', 'confere');
       const ok = document.createElement('i'); ok.className = 'mpOk grande'; ok.textContent = '✓'; bola.appendChild(ok);
       bola.querySelectorAll('.mpAnel').forEach(a => a.remove());
-      bola.insertAdjacentHTML('afterbegin', '<svg class="mpAnel verde" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" class="fundo"/><circle cx="50" cy="50" r="45" class="cheio" style="stroke-dasharray:0 400"/></svg>');
+      bola.insertAdjacentHTML('afterbegin', anelHTML(leEstrelas()[n] || 1, 0));
       const cc = bola.querySelector('.mpAnel .cheio');
       requestAnimationFrame(() => requestAnimationFrame(() => { cc.style.transition = 'stroke-dasharray .6s ease-out'; cc.style.strokeDasharray = '282.7 400'; }));
       particulas(posicoes[n - 1].x, posicoes[n - 1].y, ['#4ade80', '#bbf7d0', '#fff'], 16);
@@ -474,6 +476,7 @@
           es[i].className = 'cheia acende';
           try { bip([784, 988, 1319][i], 0.14, 0.11, 'triangle'); } catch (e) {}
         }
+        bv.classList.add('est' + est);
       };
       rel.insertAdjacentElement('afterbegin', bv);
       if (jogada >= NOITES_NORMAL) rel.insertAdjacentHTML('afterbegin', '<div class="fmZerou">🏆 VOCÊ ZEROU O MODO NORMAL! 🏆<small>Sobreviveu às 20 noites.</small></div>');
