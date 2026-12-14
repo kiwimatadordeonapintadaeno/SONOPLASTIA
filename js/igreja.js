@@ -118,12 +118,13 @@
   let t = 0, tFala = 0;
   atualizacoes.push(dt => {
     t += dt; tFala -= dt;
-    const mal = !!(microfonia || interferencia || projetorFalhando || motivoQueixa);
+    const disparo = typeof disparoAtivo !== 'undefined' && !!disparoAtivo;
+    const mal = !!(microfonia || interferencia || projetorFalhando || motivoQueixa || disparo);
     const raiva = Math.min(1, (100-paciencia)/100 + (mal ? .5 : 0));
     const canta = tocando && !mutados.pc && niveis.pc >= 30 && !mal;
     fieis.forEach((p,i) => {
       p.g.visible = paciencia > 50 || p.brio < .35 + paciencia/80;
-      const bravo = p.brio < raiva && !pausaOracaoAtiva;
+      const bravo = (p.brio < raiva || disparo) && !pausaOracaoAtiva;   // música sozinha: todo mundo olha pra trás
       let vira = p.ry;
       if (bravo) {   // vira o rosto direto pro player
         vira = Math.atan2(-(camera.position.x - p.g.position.x), -(camera.position.z - p.g.position.z));
@@ -145,7 +146,7 @@
     luzes[0].intensity = mal ? .72 + (Math.random() < .08 ? -.22 : 0) : .84;
     luzes[1].intensity = .36;
     if (tFala <= 0) {
-      const l = motivoQueixa ? [motivoQueixa] : microfonia ? ['Ai, meu ouvido!','Esse apito de novo?!']
+      const l = disparo ? ['Quem colocou essa música?!', 'Ninguém pediu música agora!', 'Desliga isso aí!'] : motivoQueixa ? [motivoQueixa] : microfonia ? ['Ai, meu ouvido!','Esse apito de novo?!']
         : interferencia ? ['Tá chiando tudo…'] : projetorFalhando ? ['Sumiu a letra!','Cadê o telão?']
         : paciencia < 40 ? ['Quem tá no som hoje?','Chama o ancião…'] : canta ? ['Amém!','Que hino lindo'] : ['*cof cof*','…'];
       fala.textContent = '💬 ' + l[Math.floor(Math.random()*l.length)];

@@ -176,7 +176,8 @@
   // tela de fim: cada toque adianta só o passo atual (a espera ou o número subindo), não pula tudo
   let toques = 0, acorda = [];
   const toca = () => { toques++; const a = acorda; acorda = []; a.forEach(f => f()); };
-  const esperaT = ms => new Promise(ok => { const t = setTimeout(ok, ms); acorda.push(() => { clearTimeout(t); ok(); }); });
+  let pula = false;   // derrota: botão de pular tudo
+  const esperaT = ms => pula ? Promise.resolve() : new Promise(ok => { const t = setTimeout(ok, ms); acorda.push(() => { clearTimeout(t); ok(); }); });
   // número subindo (pega o primeiro número do texto e conta até ele)
   function sobeNumero(el, de) {
     const txt = el.textContent, m = txt.match(/-?\d+(?:[.,]\d+)?/);
@@ -221,7 +222,13 @@
     if (venceu) { try { okSom(); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => bip(f, 0.16, 0.12, 'triangle'), 120 + k * 110)); } catch (e) {} }
     else { try { erroSom(); bip(110, 0.6, 0.18, 'sawtooth'); } catch (e) {} if (typeof shakeCamera === 'function') shakeCamera(0.5); }
     requestAnimationFrame(() => tit.classList.add('on'));
-    acorda = [];
+    acorda = []; pula = false;
+    tela.querySelectorAll('.fimPula').forEach(e => e.remove());
+    if (!venceu) {
+      const bp = document.createElement('button'); bp.className = 'fimPula'; bp.innerHTML = '⏭ Pular tudo';
+      bp.addEventListener('click', () => { if (id !== cineId) return; pula = true; toca(); bp.remove(); try { bip(700, 0.05, 0.07, 'triangle'); } catch (e) {} });
+      tela.appendChild(bp);
+    }
     if (tela._toque) tela.removeEventListener('pointerdown', tela._toque);
     tela._toque = e => { if (id !== cineId || (e.target.closest && e.target.closest('button, a, input'))) return; toca(); };
     tela.addEventListener('pointerdown', tela._toque);
@@ -232,6 +239,11 @@
       if (id !== cineId) return;
       if (!el || getComputedStyle(el).display === 'none') continue;
       el.classList.add('cineVis');
+      if (pula) {   // pulou: mostra tudo de uma vez (as animações terminam sozinhas)
+        if (el.classList.contains('ptsBloco')) animaPontos(el, () => id !== cineId);
+        else if (el._anima) el._anima(esperaT);
+        continue;
+      }
       // números subindo: métricas, pontos, ofertas
       if (el.classList.contains('metrica')) { const b = el.querySelector('b'); if (b) sobeNumero(b); }
       else if (el.classList.contains('ptsBloco')) { await animaPontos(el, () => id !== cineId); }
@@ -250,6 +262,8 @@
         if (d > 0) caixa.scrollTo({ top: caixa.scrollTop + d, behavior: 'smooth' }); }
       await esperaT(el.classList.contains('metrica') ? 260 : 420);
     }
+    tela.querySelectorAll('.fimPula').forEach(e => e.remove());
+    if (pula && id === cineId) caixa.scrollTo({ top: caixa.scrollHeight, behavior: 'smooth' });
     // Modo Normal: mostrou tudo, aparece o botão de ir pro mapa
     if (soToque && id === cineId) {
       const bt = document.createElement('button'); bt.className = 'fimToqueMapa fimBtnMapa cineVis'; bt.innerHTML = '🗺️ Ir para o mapa';

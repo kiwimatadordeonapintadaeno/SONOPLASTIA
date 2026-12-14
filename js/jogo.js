@@ -572,7 +572,7 @@ function atualizaHUD() {
     if (!t.visto) {
       return `<div class="novo"><span class="tag ${tagCls}">${tagLbl}</span> ❗ Alguém te chamando na frente</div>`;
     }
-    return `<div><span class="tag ${tagCls}">${tagLbl}</span> <span>${t.texto}</span>${t.prazo !== Infinity ? `<small>${Math.max(0, Math.ceil(t.prazo * SEG_POR_MIN))}s</small>` : ''}</div>`;
+    return `<div><span class="tag ${tagCls}">${tagLbl}</span> <span>${t.texto}</span>${t.prazo !== Infinity ? `<small>${Math.max(0, Math.ceil(t.prazo * SEG_POR_MIN))}s</small>` : ''}${t.tipo === 'pregacao' && window.passosHTML ? passosHTML(t) : ''}</div>`;
   }).join('') : '';
   if ($('tarefas').dataset.h !== htmlTarefas) $('tarefas').innerHTML = $('tarefas').dataset.h = htmlTarefas;
 
@@ -581,6 +581,7 @@ function atualizaHUD() {
   if (interferencia) alertas.push(`⚡ INTERFERÊNCIA no ${interferencia.canal.toUpperCase()}! MUTE e LIGUE de novo`);
   if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
   if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
+  if (disparoAtivo) alertas.push('🎵 MÚSICA TOCANDO SOZINHA! Computador → Músicas → ■ Parar');
   if (window.telaAzulAtiva) alertas.push('💻 TELA AZUL! Abra o computador e segure o botão de ligar');
   const janelaAvisa = !!window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa());
   if (janelaAvisa) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
@@ -954,11 +955,13 @@ atualizacoes.push(dt => {
       mutados.pc = false;
       if (niveis.pc < 45) niveis.pc = 65;
       tocaPlayback(hAleat.id, { acidental: true }); disparoAtivo = hAleat.id;
-      aviso(`⚠️ "${hAleat.titulo}" disparou sozinho no PC! Pare a música!`, true);
+      aviso(`⚠️ "${hAleat.titulo}" disparou sozinho! Abra o computador → 🎵 Músicas → ■ Parar`, true);
       erroSom();
     }
     proxDisparoAcidental = minuto + proxCooldownImprevisto() + 16;
   }
+  // música tocando sem ninguém pedir: a igreja inteira vira pra trás e a paciência cai
+  if (disparoAtivo) perde((nd() >= 7 ? 1.6 : 1.3) * dt);
 
   const emPregacaoOuOracao = (telaoAtual === 'sermao' || telaoAtual === 'oracao') && !projetorFalhando;
   const algumLouvorPedido = tarefas.some(t => !t.feita && t.hinoAlvo);

@@ -47,7 +47,7 @@ function letreiroOracao() {
   try { [392, 494, 587].forEach((f, k) => setTimeout(() => bip(f, 0.5, 0.06, 'sine'), k * 160)); } catch (e) {}
   // o jogo congela de verdade enquanto o aviso está na tela (o tempo parado não conta pras tarefas)
   if (!window.modoCoop) { letreiroOracao.congela = performance.now(); el.classList.add('trava'); }
-  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => { el.classList.remove('on', 'trava'); soltaOracao(); }, 1600);
+  clearTimeout(letreiroOracao.t); letreiroOracao.t = setTimeout(() => { el.classList.remove('on', 'trava'); soltaOracao(); }, 800);
 }
 function soltaOracao() {
   if (!letreiroOracao.congela) return;
@@ -80,6 +80,7 @@ function entregaCaneta() {
   const npc = pedidoCanetaNPC;
   npc.tarefa.feita = true;
   dispensaNPC(npc, 'Muito obrigado!');
+  npc.tSair = 1.1; npc.agradeceAqui = true;   // agradece onde está (mesmo no meio da fila) e já sai
   pedidoCanetaNPC = null;
   ganha(2); okSom(); aviso('✏️ Caneta entregue!', false, true);
 }

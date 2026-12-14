@@ -47,6 +47,29 @@ let canetaNaMao = false;
     aviso('✏️ Pegou a caneta! Agora clique em quem pediu pra entregar.', false, true);
     atualizaSetas();
   };
+  // a pessoa estende o braço direito pra frente e pega a caneta com a mão (antes a caneta entrava no peito)
+  const bracos = [];
+  function estendeBraco(npc) {
+    const g = npc.grupo, base = g.userData.mola || g, p = npc.pessoa || {};
+    // no boneco de caixinhas, esconde o braço direito parado (o novo, com ombro, entra no lugar)
+    if (!p.foto) g.children.forEach(m => { if (m.isMesh && Math.abs(m.position.x - 0.27) < 0.01 && (Math.abs(m.position.y - 1.1) < 0.01 || Math.abs(m.position.y - 0.78) < 0.01)) m.visible = false; });
+    const ombro = new THREE.Group(); ombro.position.set(p.foto ? 0.2 : 0.27, p.foto ? (p.altFoto || 1.7) * 0.72 : 1.37, p.foto ? 0.08 : 0);
+    box(0.1, 0.55, 0.12, mat(p.camisa || 0x477b9b), 0, -0.275, 0, ombro);
+    const mao = new THREE.Group(); mao.position.set(0, -0.59, 0); ombro.add(mao);
+    box(0.08, 0.1, 0.1, mat(p.pele || 0xc68a5e), 0, 0, 0, mao);
+    base.add(ombro);
+    const b = { npc, ombro, mao, t: 0, fase: 'sobe' };
+    bracos.push(b);
+    // onde a mão vai estar com o braço esticado (pra caneta voar até lá)
+    ombro.rotation.x = -1.35; ombro.updateMatrixWorld(true);
+    const alvo = new THREE.Vector3(); mao.getWorldPosition(alvo);
+    ombro.rotation.x = 0; ombro.updateMatrixWorld(true);
+    return { b, alvo };
+  }
+  function pegouCaneta(b) {
+    const c = modeloCaneta(0.9); c.position.set(0, -0.03, 0.04); c.rotation.set(0, 0, 1.4); b.mao.add(c);
+    b.fase = 'segura'; b.t = 0;
+  }
   // clique na pessoa
   const clica = clicaNPC;
   clicaNPC = function (npc) {
@@ -56,7 +79,8 @@ let canetaNaMao = false;
       if (pausaOracaoAtiva) { aviso('Ele está orando agora. Entregue a caneta depois do amém.'); return; }
       if (npc.saindo) return;
       canetaNaMao = false;
-      voa(posMao(), posNPC(npc), false, () => { canetaMesa.visible = true; entregaCaneta(); atualizaSetas(); });
+      const { b, alvo } = estendeBraco(npc);
+      voa(posMao(), alvo, false, () => { pegouCaneta(b); canetaMesa.visible = true; entregaCaneta(); atualizaSetas(); });
       atualizaSetas();
       return;
     }
@@ -74,6 +98,13 @@ let canetaNaMao = false;
       const balanco = Math.sin(performance.now() / 460 + 1) * 0.008;
       mao3d.position.set(LOCAL.x, LOCAL.y - (1 - entra) * 0.25 + balanco, LOCAL.z);
     }
+    // braço: sobe até ficar esticado pra frente; depois de pegar, abaixa segurando a caneta
+    for (let i = bracos.length - 1; i >= 0; i--) {
+      const b = bracos[i]; b.t += dt;
+      if (!b.npc.grupo.parent) { bracos.splice(i, 1); continue; }
+      if (b.fase === 'sobe') b.ombro.rotation.x = -1.35 * Math.min(1, b.t / 0.3);
+      else if (b.fase === 'segura') { const k = Math.min(1, Math.max(0, b.t - 0.35) / 0.4); b.ombro.rotation.x = -1.35 + k * 1.05; }
+    }
     for (let i = voando.length - 1; i >= 0; i--) {
       const v = voando[i];
       v.t = Math.min(1, v.t + dt / 0.4);
@@ -86,6 +117,6 @@ let canetaNaMao = false;
     }
   });
   const zera = resetarEstadoPartida;
-  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); canetaNaMao = false; canetaMesa.visible = true; voando.forEach(v => scene.remove(v.p)); voando.length = 0; mao3d.visible = false; return r; };
+  resetarEstadoPartida = function () { const r = zera.apply(this, arguments); canetaNaMao = false; canetaMesa.visible = true; voando.forEach(v => scene.remove(v.p)); voando.length = 0; bracos.length = 0; mao3d.visible = false; return r; };
   (window.limpezas = window.limpezas || []).push(() => { canetaNaMao = false; canetaMesa.visible = true; });
 })();

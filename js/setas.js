@@ -38,6 +38,7 @@
       if (t.feita || !t.npc || !t.npc.chegou || !naVez(t.npc) || t.falso) continue;   // só quem está na vez
       if (t.tipo === 'pendrive') { const sp = window._pendriveSeta && _pendriveSeta(); if (sp) l.push(sp); continue; }
       if (categoriaPedido(t) === 'mesa') l.push(['mixer', '🎤']);
+      else if (t.tipo === 'pregacao' && telaoAtual === t.telao) l.push(['mixer', '🎚️']);   // telão pronto: agora é na mesa
       else l.push(['monitor', '🖥️']);
     }
     return l;

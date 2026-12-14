@@ -288,7 +288,7 @@ function atualizaNPCs(dt) {
     }
     // balão de fala
     if (n.mic && !naVez(n) && !n.tarefa.feita) { n.mic.visible = false; n.tMic = 0; }
-    const mostra = n.chegou && !n.saindo && naVez(n) && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
+    const mostra = n.chegou && !n.saindo && (naVez(n) || (n.agradeceAqui && n.tSair > 0)) && passos === 0 && Math.abs(alvo - atual) < 0.05 && !telaAberta;
     n.balao.style.display = mostra ? 'block' : 'none';
     if (mostra) {
       _cab.set(g.position.x, (n.chao || 0) + (n.altBalao || 1.95 * n.escala + .05), g.position.z);
