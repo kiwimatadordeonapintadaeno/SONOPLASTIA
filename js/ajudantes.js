@@ -270,20 +270,21 @@
   // as 2 primeiras pessoas da fila (quem está te pedindo algo agora)
   const daFrente = () => vagas.slice(0, 2).map(v => v.npc).filter(okNPC);
   function chamaNycoly() {
-    const kid = window._crianca && _crianca.fucando() ? _crianca.pos() : null;
-    const fr = daFrente(), _w = new THREE.Vector3();
-    const p = kid || (fr[0] ? fr[0].grupo.getWorldPosition(_w) : _w.set(0, 0, -2.2));
+    // sobe de trás da mesa de som (igual o Alessandro), gargalha e desce
     const g = fotoAjud('nycf', 1.62, '#ec4899');
-    g.position.set(p.x + 0.7, 0, p.z - 0.55); g.scale.setScalar(0.01); scene.add(g);
-    let t = 0, assustou = false;
+    const Y0 = -1.7;
+    g.position.set(-0.55, Y0, -2.0); scene.add(g);
+    let t = 0, riu = false;
     cenas.nycoly = { passo(dt) {
       t += dt; olhaCabine(g);
       const mola = g.userData.mola;
-      if (t < 0.18) { const k = t / 0.18; g.scale.setScalar(0.01 + k * 1.05); return; }   // surge do nada
-      if (t < 0.3) { g.scale.setScalar(1.06 - (t - 0.18) / 0.12 * 0.06); return; }
-      g.scale.setScalar(1);
-      if (!assustou) {
-        assustou = true; g.userData.pose('nycr'); gargalhada();
+      if (t < 0.4) {   // subindo, com um pulinho no fim
+        const k = t / 0.4, e = 1 - Math.pow(1 - k, 3);
+        g.position.y = Y0 + (0 - Y0) * e + Math.sin(k * Math.PI) * 0.12;
+        return;
+      }
+      if (!riu) {
+        riu = true; g.position.y = 0; g.userData.pose('nycr'); gargalhada();
         disparaPopup('HAHAHAHA! 😂');
         setTimeout(() => {
           try { if (_crianca.fucando()) _crianca.assusta(); } catch (e) {}
@@ -295,10 +296,16 @@
           });
         }, 250);
       }
-      if (t > 1.0 && t < 1.05) g.userData.pose('nycm');
-      mola.position.y = t < 1.9 ? Math.abs(Math.sin(t * 18)) * 0.05 : 0;   // chacoalhando de rir
-      mola.rotation.x = t < 1.9 ? -0.12 + Math.sin(t * 9) * 0.05 : 0;
-      if (t > 1.9) { const k = Math.min(1, (t - 1.9) / 0.25); g.scale.setScalar(1 - k * 0.99); if (k >= 1) { scene.remove(g); delete cenas.nycoly; } }
+      if (t > 1.2 && t < 1.25) g.userData.pose('nycm');
+      if (t < 2.0) {   // chacoalhando de rir
+        mola.position.y = Math.abs(Math.sin(t * 18)) * 0.05;
+        mola.rotation.x = -0.12 + Math.sin(t * 9) * 0.05;
+        return;
+      }
+      mola.position.y = 0; mola.rotation.x = 0;
+      const k = Math.min(1, (t - 2.0) / 0.4);   // desce de volta pra trás da mesa
+      g.position.y = Y0 * k * k;
+      if (k >= 1) { scene.remove(g); delete cenas.nycoly; }
     }, limpa() { scene.remove(g); } };
   }
 
