@@ -83,7 +83,7 @@ registraImprevisto('halter', () => halterAtivo);
     const r = renderer.domElement.getBoundingClientRect();
     _pt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     _ray.setFromCamera(_pt, camera);
-    if (_ray.intersectObject(marombeiro, true).length) { resetaHalter(); try { bip(500, 0.05, 0.08, 'sine'); } catch (er) {} }
+    if (_ray.intersectObject(marombeiro, true).length && t < 1.1) { t = 1.1; try { bip(500, 0.05, 0.08, 'sine'); } catch (er) {} }
   });
   // pro Lucas: quem está aparecendo atrás da mesa (e tirar ele de cena)
   window._lucasHalter = { grupo: () => (halterAtivo && marombeiro.visible && marombeiro.position.y > -0.6 ? marombeiro : null), some: () => { window.resetaHalter && resetaHalter(); } };
@@ -149,7 +149,7 @@ registraImprevisto('halter', () => halterAtivo);
       barraTempo.style.background = f > .5 ? '#22c55e' : f > .25 ? '#f59e0b' : '#ef4444';
       if (tempo <= 0) acaba(false);
     } else if (fase === 'descendo') {
-      if (t > 1.1) marombeiro.position.y -= dt * 3.4;
+      if (t >= 1.1) marombeiro.position.y -= dt * 3.4;   // tocou nele: pula a espera e já desce
       if (marombeiro.position.y < -1.6) { resetaHalter(); }
     }
     // a foto "posa": se inclina pra você no começo e depois bombeia o muque no ritmo da série
