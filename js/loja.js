@@ -58,7 +58,7 @@
         ${it.usos ? `<span>${it.ef(n)}</span>` : (n ? it.ef(n) : it.ef(1)) ? `<span>${n ? it.ef(n) : it.ef(1)}</span>` : ''}
         ${n && !cheio && !it.usos ? `<small class="lojaProx">Próximo nível: ${it.ef(n + 1)}</small>` : ''}</div>
       ${cheio ? `<button disabled class="lojaMax">${it.max > 1 ? '✔ MÁXIMO' : '✔ TEM'}</button>`
-              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${it.usos ? '+1' : n ? '⬆' : ''} <i class="moedaIc"></i> ${p}</button>`}
+              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${it.usos ? '' : n ? '⬆' : ''} <i class="moedaIc"></i> ${p}</button>`}
     </div>`;
   }
   function desenhaLoja() {
@@ -90,6 +90,10 @@
       desenhaLoja();
       const card = tela.querySelector(`.lojaItem[data-id="${it.id}"]`);
       card.animate([{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], 260);
+      if (it.usos) {   // comprou mais um: um "+1" sobe rapidinho e some
+        const m = document.createElement('div'); m.className = 'lojaMais1'; m.textContent = '+1'; card.appendChild(m);
+        m.animate([{ opacity: 1, transform: 'translate(-50%,0) scale(.7)' }, { opacity: 1, transform: 'translate(-50%,-22px) scale(1.15)', offset: .35 }, { opacity: 0, transform: 'translate(-50%,-44px) scale(1)' }], 750).onfinish = () => m.remove();
+      }
       const bola = card.querySelectorAll('.lojaNiveis i')[n];
       if (bola) bola.animate([{ transform: 'scale(2)', boxShadow: '0 0 14px #4ade80' }, { transform: 'scale(1)' }], 420);
       return;
