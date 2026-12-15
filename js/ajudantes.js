@@ -250,6 +250,17 @@
   };
   const passinho = (g, t) => { g.position.y = Math.abs(Math.sin(t * 12)) * 0.06; g.userData.bracos.forEach((b, i) => { b.rotation.x = Math.sin(t * 12 + i * Math.PI) * 0.6; }); };
 
+  // quem já foi atendido e está indo embora: tocou, sai na hora (não fica enrolando na frente)
+  const _clicaAntes = clicaNPC;
+  clicaNPC = function (npc) {
+    if (npc && npc.grupo && npc.grupo.parent && !npc.pulpito && (npc.saindo || npc.tSair > 0 || (npc.tarefa && npc.tarefa.feita))) {
+      if (typeof pedidoCanetaNPC !== 'undefined' && pedidoCanetaNPC === npc) { try { pedidoCanetaNPC = null; } catch (e) {} }
+      tiraNPC(npc); try { bip(500, 0.05, 0.08, 'sine'); } catch (e) {}
+      return;
+    }
+    return _clicaAntes.apply(this, arguments);
+  };
+
   // ---------- NYCOLY: aparece do lado do Anthony e solta uma gargalhada; ele se assusta e foge ----------
   function gargalhada() {
     try {

@@ -204,7 +204,7 @@ function tiraNPC(n) {
   scene.remove(n.grupo);
   n.balao.remove();
   const k = clicaveis.indexOf(n.grupo); if (k >= 0) clicaveis.splice(k, 1);
-  if (n.vaga.npc === n) n.vaga.npc = null;
+  if (n.vaga && n.vaga.npc === n) n.vaga.npc = null;
   if (n.assento) assentosUsados.delete(n.assento[0] + ',' + n.assento[1]);
   const i = npcs.indexOf(n); if (i >= 0) npcs.splice(i, 1);
 }
