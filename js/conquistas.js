@@ -105,7 +105,7 @@
       }
       if (moedas >= 1000) conquista('rico');
       if (window._loja) {
-        const it = window._loja.ITENS.filter(i => i.max > 1);
+        const it = window._loja.ITENS.filter(i => i.max > 1 && !i.usos);
         if (it.some(i => nivel(i.id) >= i.max)) conquista('nivelMax');
         if (it.every(i => nivel(i.id) >= i.max)) conquista('tudoMax');
       }

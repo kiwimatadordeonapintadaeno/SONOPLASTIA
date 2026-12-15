@@ -29,10 +29,10 @@
     { id: 'fita', icone: '🩹', nome: 'Fita nos Cabos', base: 120, max: 6, ef: n => `Os <b>cabos embaixo da mesa</b> demoram <b>${fx(1 + 0.2 * n)}×</b> mais pra soltar.` },
     { id: 'cafe', icone: '🧃', nome: 'Suquinho da Recepção', base: 220, max: 6, ef: n => `As pessoas esperam <b>${8 * n}% mais</b> antes de desistir do pedido.` },
     { id: 'dizimo', icone: '💰', nome: 'Cofre do Dízimo', base: 260, max: 5, ef: n => `Você ganha <b>+${6 * n}%</b> de ofertas no fim de cada noite.` },
-    { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', precos: [850], max: 1, ef: () => 'O Seu Manoel <b>não consegue nem falar</b>: o Anti-Manoel aparece e manda ele embora girando.' },
+    { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', base: 283, usos: true, max: 999, ef: n => `Cada um é <b>1 uso</b>: o Seu Manoel <b>nem consegue falar</b>, o Anti-Manoel manda ele embora girando. Compre quantos quiser. Você tem <b>${n}</b>.` },
     { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [2250], max: 1, ef: () => '' },
   ];
-  const preco = (it, n) => it.precos ? it.precos[n] : Math.round(it.base * MULT[n] / 10) * 10;   // n = nível que vai comprar - 1
+  const preco = (it, n) => it.usos ? it.base : it.precos ? it.precos[n] : Math.round(it.base * MULT[n] / 10) * 10;   // n = nível que vai comprar - 1
 
   // ---------- tela da loja ----------
   const tela = document.createElement('div');
@@ -51,14 +51,14 @@
 
   function cardHTML(it) {
     const n = Math.min(it.max, nivel(it.id)), cheio = n >= it.max, p = cheio ? 0 : preco(it, n), pode = moedas >= p;
-    const bolas = Array.from({ length: it.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
+    const bolas = it.usos ? '' : Array.from({ length: it.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
     return `<div class="lojaItem${n ? ' comprado' : ''}${cheio ? ' maximo' : ''}${it.id === 'totem' ? ' itemTotem' : ''}" data-id="${it.id}">
       <div class="lojaIcone">${it.icone}</div>
-      <div class="lojaInfo"><b>${it.nome}</b>${it.max > 1 ? `<span class="lojaNivelLinha"><span class="lojaNiveis" title="Nível ${n} de ${it.max}">${bolas}</span><em class="lojaNv${n >= it.max ? ' max' : ''}">NV ${n}</em></span>` : ''}
-        ${(n ? it.ef(n) : it.ef(1)) ? `<span>${n ? it.ef(n) : it.ef(1)}</span>` : ''}
-        ${n && !cheio ? `<small class="lojaProx">Próximo nível: ${it.ef(n + 1)}</small>` : ''}</div>
+      <div class="lojaInfo"><b>${it.nome}</b>${it.usos ? `<span class="lojaNivelLinha"><em class="lojaNv">× ${n}</em></span>` : it.max > 1 ? `<span class="lojaNivelLinha"><span class="lojaNiveis" title="Nível ${n} de ${it.max}">${bolas}</span><em class="lojaNv${n >= it.max ? ' max' : ''}">NV ${n}</em></span>` : ''}
+        ${it.usos ? `<span>${it.ef(n)}</span>` : (n ? it.ef(n) : it.ef(1)) ? `<span>${n ? it.ef(n) : it.ef(1)}</span>` : ''}
+        ${n && !cheio && !it.usos ? `<small class="lojaProx">Próximo nível: ${it.ef(n + 1)}</small>` : ''}</div>
       ${cheio ? `<button disabled class="lojaMax">${it.max > 1 ? '✔ MÁXIMO' : '✔ TEM'}</button>`
-              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${n ? '⬆' : ''} <i class="moedaIc"></i> ${p}</button>`}
+              : `<button data-comprar="${it.id}" ${!pode ? 'disabled' : ''}>${it.usos ? '+1' : n ? '⬆' : ''} <i class="moedaIc"></i> ${p}</button>`}
     </div>`;
   }
   function desenhaLoja() {

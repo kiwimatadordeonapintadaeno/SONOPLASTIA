@@ -291,7 +291,13 @@
       let c; try { c = o.clone(true); } finally { dados.forEach(([x, u]) => { x.userData = u; }); }
       o.matrixWorld.decompose(c.position, c.quaternion, c.scale); c.visible = true; c.rotation.x = c.rotation.z = 0;
       try { api.some(); } catch (e) {}
-      scene.add(c); return c;
+      // cada personagem tem o ponto de origem num lugar (o Seu Manoel é no meio do corpo):
+      // embrulha num grupo com a origem nos pés, no centro, pra ele ficar certinho nas mãos do Lucas
+      const box = new THREE.Box3().setFromObject(c), ctr = box.getCenter(new THREE.Vector3());
+      const w = new THREE.Group(); w.position.set(ctr.x, box.min.y, ctr.z);
+      c.position.sub(w.position); w.add(c);
+      const alt = box.max.y - box.min.y; if (alt > 1.9) w.scale.setScalar(1.75 / alt);   // gente grande demais (Seu Manoel) fica do tamanho de uma pessoa
+      scene.add(w); return w;
     } };
   }
   function alvoLucas() {
@@ -321,7 +327,7 @@
     const A = alvoLucas(); if (!A) return;
     const n = { grupo: A.grupo, _alt: 1.7 };   // quem ele carrega (vira a cópia, se for alguém de fora da fila)
     const _w = new THREE.Vector3();
-    const ondeAlvo = () => { if (A.grupo.parent) { A.grupo.getWorldPosition(_w); alvoX = _w.x; alvoZ = Math.max(-3.2, Math.min(-1.75, _w.z)); } };
+    const ondeAlvo = () => { if (A.grupo.parent) { A.grupo.getWorldPosition(_w); alvoX = _w.x; alvoZ = Math.max(-3.2, Math.min(-2.35, _w.z)); } };
     const g = fotoAjud('lucas', 1.78, '#f97316');
     g.userData.pose('lucas');   // a foto original já olha pra esquerda (ele chega andando pra esquerda)
     g.userData.mola.rotation.order = 'YXZ';   // inclinar pra frente/trás no plano da foto
@@ -388,7 +394,7 @@
         g.userData.pose('lucas', true);   // volta andando pra direita: espelhado
         mola.rotation.x = 0; mola.scale.y = 1;
         pulinho(g, t);
-        if (andaPara(g, 2.6, -2.25, 6.5, dt) && !voo) { scene.remove(g); delete cenas.lucas; }
+        if (andaPara(g, 7, -2.25, 6.5, dt) && !voo) { scene.remove(g); delete cenas.lucas; }   // só some bem fora da visão
       }
     }, limpa() { scene.remove(g); if (n) scene.remove(n.grupo); } };
     function agarra() {

@@ -78,13 +78,14 @@
   const convidado = () => window.modoCoop && window.souConvidado;
   const preso = () => !(window.ehAndarilho && ehAndarilho());   // quem anda pela igreja não fica preso nele
   function chega(antiRede) {
-    anti = antiRede != null ? !!antiRede : temItem('antiManoel') && !(nd() >= 7 && antiUsado);
-    if (anti && nd() >= 7) antiUsado = true;
+    // o Anti-Manoel agora é por USOS: cada vez que ele aparece gasta um (perdendo, ganhando ou saindo da partida)
+    anti = antiRede != null ? !!antiRede : temItem('antiManoel');
+    if (anti && antiRede == null) { compras.antiManoel = Math.max(0, nivel('antiManoel') - 1); try { salvaLoja(); } catch (e) {} }
     ativo = true; window.reclamando = true; fase = 'entrando'; t = 0; tFala = 0; idx = Math.floor(Math.random() * 3); txt = ''; tLetra = 0; pos = 0;
     if (preso()) { try { fechaTelas(); } catch (e) {} passos = 0; alvo = 0; try { atualizaSetas(); } catch (e) {} }
     grupo.position.set(X_FORA, Y, Z); grupo.visible = true;
     balao.textContent = ''; balao.style.maxWidth = '230px';
-    if (!convidado()) aviso(anti ? '😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL!' : temItem('antiManoel') ? '😩 O Seu Manoel VOLTOU... e o Anti-Manoel já foi usado hoje!' : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', !anti && temItem('antiManoel'), !(!anti && temItem('antiManoel')));
+    if (!convidado()) aviso(anti ? `😩 Lá vem o Irmão Seu Manoel... mas você tem o 🚫 ANTI-MANOEL! (restam ${nivel('antiManoel')})` : '😩 Lá vem o Irmão Seu Manoel... vai ter que ouvir.', false, !!anti);
     if (window.modoCoop && !convidado() && window.coopApi) coopApi.manda({ t: 'manoel', anti });
   }
   function vaiEmbora() {

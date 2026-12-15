@@ -601,7 +601,8 @@ function atualizaHUD() {
   const janelaAvisa = !!window.homemNaJanela && !(window.janelaSilenciosa && janelaSilenciosa());
   if (janelaAvisa) alertas.push('👁️ TEM ALGUÉM NA JANELA! Vire pra direita e feche a janela');
   mics.forEach(m => { if (m.bateria <= 0) alertas.push(`🔇 ${m.nome} sem pilha! Pegue uma e clique no receptor`); });
-  $('alerta').innerHTML = alertas.join('<br>');
+  // com a mesa, o computador ou qualquer tela aberta (ou no pause), o aviso some pra não tampar os botões
+  $('alerta').innerHTML = telaAberta || estado !== 'jogando' ? '' : alertas.join('<br>');
 
   const chamaFrente = pend.some(t => !t.visto) || (pend.some(t => t.tipo === 'pilha') && mao) || !!microfonia || !!interferencia;
   const chamaEsquerda = !!projetorFalhando || !!window.telaAzulAtiva;

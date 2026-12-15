@@ -36,7 +36,7 @@
       pc.querySelectorAll('[data-slide]').forEach(b => marca(b, precisaSlide && abaPC === 'aberturas' && b.dataset.slide === t.telao, '👈 Este'));
       // pedidos do computador no canto
       const meus = tarefas.filter(x => !x.feita && x.visto && x.npc && naVez(x.npc) && categoriaPedido(x) === 'pc' && !x.falso);
-      const h = meus.length || disparo ? `<b>📋 Pedidos</b>${disparo ? '<div class="urg">🎵 Música tocando sozinha: ■ Parar!</div>' : ''}${meus.map(x => `<div><span>${x.tipo === 'pregacao' ? '🙏' : x.tipo === 'video' ? '🎬' : x.tipo === 'louvor' ? '🎵' : '📽️'} ${x.texto}</span>${x.tipo === 'pregacao' ? passosHTML(x) : ''}</div>`).join('')}` : '';
+      const h = meus.length || disparo ? `<b>📋 Pedidos</b>${disparo ? '<div class="urg">🎵 Música tocando sozinha: ■ Parar!</div>' : ''}${meus.map(x => `<div><span>${x.tipo === 'pregacao' ? '🙏' : x.tipo === 'video' ? '🎬' : x.tipo === 'louvor' ? '🎵' : '📽️'} ${x.texto}</span>${x.prazo !== Infinity ? ` <small class="pcTempo${x.prazo * SEG_POR_MIN < 6 ? ' urg' : ''}">⏱ ${Math.max(0, Math.ceil(x.prazo * SEG_POR_MIN))}s</small>` : ''}${x.tipo === 'pregacao' ? passosHTML(x) : ''}</div>`).join('')}` : '';
       if (painel.dataset.h !== h) painel.innerHTML = painel.dataset.h = h;
     } else if (painel.dataset.h) { painel.innerHTML = painel.dataset.h = ''; }
     // ----- mesa de som -----

@@ -127,7 +127,7 @@ function renderPauseConteudo() {
 function alternaPause() {
   if (estado === 'jogando') {
     if (telaAberta && telaAberta !== 'pauseMenu') fechaTelas();
-    estado = 'pausado';
+    estado = 'pausado'; try { document.getElementById('alerta').innerHTML = ''; } catch (e) {}
     if (ctxAudio && ctxAudio.state === 'running') ctxAudio.suspend();
     subTelaPause = 'menu';
     renderPauseConteudo();
