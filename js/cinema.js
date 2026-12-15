@@ -224,9 +224,10 @@
     requestAnimationFrame(() => tit.classList.add('on'));
     acorda = []; pula = false;
     tela.querySelectorAll('.fimPula').forEach(e => e.remove());
-    if (!venceu) {
+    window._pulaFim = false;
+    {   // ganhando ou perdendo: dá pra pular tudo
       const bp = document.createElement('button'); bp.className = 'fimPula'; bp.innerHTML = '⏭ Pular tudo';
-      bp.addEventListener('click', () => { if (id !== cineId) return; pula = true; toca(); bp.remove(); try { bip(700, 0.05, 0.07, 'triangle'); } catch (e) {} });
+      bp.addEventListener('click', () => { if (id !== cineId) return; try { bip(700, 0.05, 0.07, 'triangle'); } catch (e) {} pula = true; window._pulaFim = true; toca(); bp.remove(); });
       tela.appendChild(bp);
     }
     if (tela._toque) tela.removeEventListener('pointerdown', tela._toque);
@@ -368,4 +369,13 @@
     await esperaT(400);
   }
   window._cine = { abreInfinito, menu, intro };
+})();
+
+// pulou o fim da noite: os números aparecem de uma vez SEM o monte de bipes que ficavam tocando depois
+(function () {
+  const bipOrig = bip;
+  const calado = () => window._pulaFim && typeof estado !== 'undefined' && estado === 'fim';
+  bip = function () { if (calado()) return; return bipOrig.apply(this, arguments); };
+  const ruidoOrig = ruido;
+  ruido = function () { if (calado()) return; return ruidoOrig.apply(this, arguments); };
 })();

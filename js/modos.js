@@ -557,6 +557,8 @@
     iniciaContagemRegressiva(false);
   }
   tela.addEventListener('click', e => {
+    // a loja abre na hora, mesmo com a animação do mapa ainda rodando
+    if (e.target.closest('#noitesLoja')) { carregaModo('normal'); abreLoja('noites'); return; }
     if (animando) return;
     const item = e.target.closest('.noiteItem');   // a descrição é só texto: não clica
     if (item) {
