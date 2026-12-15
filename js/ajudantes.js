@@ -5,14 +5,14 @@
 (function () {
   const LS = 'sono_ajudantes';
   const AJUDANTES = [
-    { id: 'lucas', nome: 'Lucas', ic: '💪', logo: LOGOS_AJUD.lucas, cor: '#f97316', cd: 15, pronto: true, noite: 5,
-      desc: 'Chame quando alguém estiver te pedindo algo na mesa: ele agarra a pessoa, levanta e ARREMESSA pra longe. O pedido some sem perder paciência.' },
+    { id: 'lucas', nome: 'Lucas', ic: '🔧', logo: LOGOS_AJUD.lucas, cor: '#f97316', cd: 20, pronto: true, noite: 5,
+      desc: 'Chame quando o som estiver dando problema: ele vem, mexe na mesa e CONSERTA até 2 problemas de uma vez (microfonia, interferência, cabo, frequência, projetor, tela azul, pilha acabando).' },
     { id: 'luizf', nome: 'Luiz Felipe', ic: '🥊', logo: LOGOS_AJUD.luizf, cor: '#ef4444', cd: 15, pronto: true, noite: 10,
       desc: 'Chame quando o Luis Augusto estiver na janela: ele aparece atrás e dá uma surra nele. O Luis Augusto volta de olho roxo e aparece metade das vezes na noite.' },
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
     { id: 'nycoly', nome: 'Nycoly', ic: '😂', logo: LOGOS_AJUD.nycoly, cor: '#ec4899', cd: 15, pronto: true, noite: 15,
-      desc: 'Ela aparece e solta uma GARGALHADA: as 2 primeiras pessoas da fila levam um susto e vão embora (o pedido some sem perder paciência). Se o Anthony estiver mexendo na mesa, ele foge também.' },
+      desc: 'Ela aparece e solta uma GARGALHADA: a primeira pessoa da fila leva um susto e vai embora (o pedido some sem perder paciência). Se o Anthony estiver mexendo na mesa, ele foge também.' },
   ];
   const MAX_EQ = 3;
   let salvo = { tem: [], eq: [] };
@@ -146,8 +146,7 @@
   }
   function podeAgora(a) {
     if (a.id === 'lucas') {
-      const n = alvoLucas();
-      if (!n) return 'Só dá pra chamar o Lucas quando tiver alguém te pedindo algo na mesa.';
+      if (!problemasSom().length) return 'Só dá pra chamar o Lucas quando tiver algum problema no som pra consertar.';
       return null;
     }
     if (a.id === 'luizf') {
@@ -156,7 +155,7 @@
       return null;
     }
     if (a.id === 'nycoly') {
-      if (!(window._crianca && _crianca.fucando()) && !daFrente().length) return 'Só dá pra chamar a Nycoly quando tiver gente na frente da fila (ou o Anthony mexendo na mesa).';
+      if (!(window._crianca && _crianca.fucando()) && !daFrente().length) return 'Só dá pra chamar a Nycoly quando tiver alguém na frente da fila (ou o Anthony mexendo na mesa).';
       return null;
     }
     return 'Esse ajudante ainda não tem habilidade.';
@@ -173,7 +172,7 @@
     assobio();
     esperas[a.id] = a.cd;
     bola.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
-    if (a.id === 'lucas') chamaLucas(); else if (a.id === 'luizf') chamaLuizF(); else if (a.id === 'nycoly') chamaNycoly();
+    if (a.id === 'lucas') chamaLucasConserta(); else if (a.id === 'luizf') chamaLuizF(); else if (a.id === 'nycoly') chamaNycoly();
   }));
   function desenhaBola() {
     // com a mesa, o computador ou qualquer tela aberta, as bolinhas somem (pra não tampar os botões)
@@ -261,6 +260,60 @@
     return _clicaAntes.apply(this, arguments);
   };
 
+  // ---------- LUCAS: vem e CONSERTA 2 problemas do som (igual o Maurício, mas arrumando) ----------
+  const PROBLEMAS = [
+    { id: 'microfonia', nome: 'a microfonia', onde: 'mesa', tem: () => !!microfonia, arruma: () => { niveis[microfonia.canal] = 55; try { atualizaMixerUI(); } catch (e) {} } },
+    { id: 'interferencia', nome: 'a interferência', onde: 'mesa', tem: () => !!interferencia, arruma: () => { mutados[interferencia.canal] = false; interferencia.cortou = true; } },
+    { id: 'cabo', nome: 'o cabo', onde: 'cabo', tem: () => !!(window._cabos && _cabos.estado().caboProblema), arruma: () => _cabos.resolve() },
+    { id: 'frequencia', nome: 'a frequência', onde: 'mesa', tem: () => !!(window._freq && _freq.ativo()), arruma: () => _freq.estabiliza() },
+    { id: 'projetor', nome: 'o projetor', onde: 'pc', tem: () => !!projetorFalhando, arruma: () => resolveFalhaProjetor() },
+    { id: 'telaAzul', nome: 'a tela azul', onde: 'pc', tem: () => !!window.telaAzulAtiva && !!window._telaAzulVoltou, arruma: () => _telaAzulVoltou() },
+    { id: 'pilha', nome: 'a pilha', onde: 'mesa', tem: () => mics.some(m => m.bateria < 25), arruma: () => { mics.forEach(m => { if (m.bateria < 25) { m.bateria = 100; m.temPilha = true; m.pedido = false; } }); } },
+  ];
+  const problemasSom = () => PROBLEMAS.filter(p => { try { return p.tem(); } catch (e) { return false; } });
+  const LUGAR_L = { mesa: [0.45, -2.0], cabo: [-0.2, -2.0], pc: [-1.0, -1.95] };
+  function chamaLucasConserta() {
+    const lista = problemasSom().slice(0, 2); if (!lista.length) return;
+    const g = fotoAjud('lucas', 1.78, '#f97316');
+    g.userData.pose('lucas');
+    g.position.set(4.5, 0, -2.25); scene.add(g);
+    aviso('🔧 Lucas tá chegando pra consertar!', false, true);
+    let fase = 'vai', t = 0, i = 0;
+    cenas.lucas = { passo(dt) {
+      t += dt; olhaCabine(g);
+      const mola = g.userData.mola, p = lista[i];
+      if (fase === 'vai') {
+        const [x, z] = LUGAR_L[p.onde];
+        g.userData.pose('lucas', x > g.position.x);
+        pulinho(g, t);
+        if (andaPara(g, x, z, 7, dt)) { fase = 'mexe'; t = 0; mola.position.y = 0; }
+        return;
+      }
+      if (fase === 'mexe') {   // abaixa e mexe rápido (cabo: agacha embaixo da mesa)
+        const baixo = p.onde === 'cabo' ? -0.45 : -0.12;
+        mola.position.y = baixo * Math.min(1, t / 0.12) + Math.abs(Math.sin(t * 26)) * 0.03;
+        mola.rotation.z = Math.sin(t * 30) * 0.04;
+        if (Math.random() < dt * 8) try { bip(500 + Math.random() * 700, 0.03, 0.05, 'triangle'); } catch (e) {}
+        if (t >= 0.6) {
+          mola.rotation.z = 0; mola.position.y = 0;
+          try { if (p.tem()) p.arruma(); } catch (e) { console.error(e); }
+          try { okSom(); } catch (e) {}
+          disparaPopup(`🔧 Lucas arrumou ${p.nome}!`);
+          i++; t = 0;
+          // o próximo problema que ainda existir
+          while (i < lista.length && !lista[i].tem()) i++;
+          fase = i < lista.length ? 'vai' : 'sai';
+        }
+        return;
+      }
+      if (fase === 'sai') {
+        g.userData.pose('lucas', true);   // vai embora pela direita, até sair da visão
+        pulinho(g, t);
+        if (andaPara(g, 7, -2.25, 7, dt)) { scene.remove(g); delete cenas.lucas; }
+      }
+    }, limpa() { scene.remove(g); } };
+  }
+
   // ---------- NYCOLY: aparece do lado do Anthony e solta uma gargalhada; ele se assusta e foge ----------
   function gargalhada() {
     try {
@@ -268,7 +321,7 @@
     } catch (e) {}
   }
   // as 2 primeiras pessoas da fila (quem está te pedindo algo agora)
-  const daFrente = () => vagas.slice(0, 2).map(v => v.npc).filter(okNPC);
+  const daFrente = () => vagas.slice(0, 1).map(v => v.npc).filter(okNPC);   // ela espanta só 1
   function chamaNycoly() {
     // sobe de trás da mesa de som (igual o Alessandro), gargalha e desce
     const g = fotoAjud('nycf', 1.62, '#ec4899');
