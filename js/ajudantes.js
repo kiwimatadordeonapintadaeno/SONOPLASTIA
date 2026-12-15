@@ -12,7 +12,7 @@
     { id: 'mateus', nome: 'Mateus', ic: '🎚️', cor: '#22c55e', desc: 'Habilidade em breve.' },
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
     { id: 'nycoly', nome: 'Nycoly', ic: '😂', logo: LOGOS_AJUD.nycoly, cor: '#ec4899', cd: 15, pronto: true, noite: 15,
-      desc: 'Só funciona quando o Anthony está MEXENDO NA MESA: ela aparece, solta uma gargalhada, o Anthony leva um susto e vai embora sem bagunçar.' },
+      desc: 'Ela aparece e solta uma GARGALHADA: as 2 primeiras pessoas da fila levam um susto e vão embora (o pedido some sem perder paciência). Se o Anthony estiver mexendo na mesa, ele foge também.' },
   ];
   const MAX_EQ = 3;
   let salvo = { tem: [], eq: [] };
@@ -156,7 +156,7 @@
       return null;
     }
     if (a.id === 'nycoly') {
-      if (!window._crianca || !_crianca.fucando()) return 'Só dá pra chamar a Nycoly quando o Anthony estiver MEXENDO NA MESA.';
+      if (!(window._crianca && _crianca.fucando()) && !daFrente().length) return 'Só dá pra chamar a Nycoly quando tiver gente na frente da fila (ou o Anthony mexendo na mesa).';
       return null;
     }
     return 'Esse ajudante ainda não tem habilidade.';
@@ -267,8 +267,12 @@
       [0, 1, 2, 3, 4, 5].forEach(i => setTimeout(() => { bip(780 - i * 45 + Math.random() * 40, 0.09, 0.14, 'triangle'); bip(1560 - i * 90, 0.05, 0.05, 'sine'); }, i * 130));
     } catch (e) {}
   }
+  // as 2 primeiras pessoas da fila (quem está te pedindo algo agora)
+  const daFrente = () => vagas.slice(0, 2).map(v => v.npc).filter(okNPC);
   function chamaNycoly() {
-    const p = _crianca.pos(); if (!p) return;
+    const kid = window._crianca && _crianca.fucando() ? _crianca.pos() : null;
+    const fr = daFrente(), _w = new THREE.Vector3();
+    const p = kid || (fr[0] ? fr[0].grupo.getWorldPosition(_w) : _w.set(0, 0, -2.2));
     const g = fotoAjud('nycf', 1.62, '#ec4899');
     g.position.set(p.x + 0.7, 0, p.z - 0.55); g.scale.setScalar(0.01); scene.add(g);
     let t = 0, assustou = false;
@@ -281,7 +285,15 @@
       if (!assustou) {
         assustou = true; g.userData.pose('nycr'); gargalhada();
         disparaPopup('HAHAHAHA! 😂');
-        setTimeout(() => { try { _crianca.assusta(); } catch (e) {} }, 250);
+        setTimeout(() => {
+          try { if (_crianca.fucando()) _crianca.assusta(); } catch (e) {}
+          // as 2 da frente da fila levam um susto e vão embora (o pedido some sem perder paciência)
+          daFrente().forEach(n => {
+            const tf = n.tarefa; if (tf) { tf.feita = true; if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false; }
+            if (typeof pedidoCanetaNPC !== 'undefined' && n === pedidoCanetaNPC) { try { pedidoCanetaNPC = null; } catch (e) {} }
+            dispensaNPC(n, 'Que susto! 😳'); n.tSair = 0.3;
+          });
+        }, 250);
       }
       if (t > 1.0 && t < 1.05) g.userData.pose('nycm');
       mola.position.y = t < 1.9 ? Math.abs(Math.sin(t * 18)) * 0.05 : 0;   // chacoalhando de rir
