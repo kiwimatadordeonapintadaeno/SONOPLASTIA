@@ -119,6 +119,10 @@ function renderPauseConteudo() {
         <span>↕️ Inverter eixo Y <small>(olhar pra cima e pra baixo)</small></span>
         <button class="btnMute ${inverteY ? 'ativo' : 'neutro'}" id="cfgInvY">${inverteY ? 'INVERTIDO' : 'NORMAL'}</button>
       </div>` : ''}
+      ${configMenu ? `<div class="cfgLinha">
+        <span>☁️ Transferir progresso <small>(pro app ou outro aparelho)</small></span>
+        <button class="btnMute ativo" id="cfgTransfBtn">ABRIR</button>
+      </div>` : ''}
       <button class="menuBtn" data-voltar-pause style="margin-top:6px">${configMenu ? '← Voltar ao menu' : configOnline ? '▶ Voltar ao jogo' : '← Voltar ao Pause'}</button>
     `;
   }
