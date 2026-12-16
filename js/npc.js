@@ -251,11 +251,12 @@ function atualizaNPCs(dt) {
     const oracao = pausaOracaoAtiva && !n.saindo && n.tSair <= 0 && !n.pulpito;
     if (oracao && !n.orando) {
       n.orando = true; n.chegou = false;
-      const [kx, kz] = LUGARES_ORACAO[npcs.indexOf(n) % LUGARES_ORACAO.length];
-      n.rota = [[0.5, Math.min(g.position.z, -2.25)], [0.5, kz], [kx, kz]];
+      // volta pro PRÓPRIO banco e ajoelha ali (antes ficavam ajoelhados no corredor, na frente da cabine)
+      if (n.assento) { n.rota = caminhoVolta(n.assento).slice(0, 2); }
+      else { const [kx, kz] = LUGARES_ORACAO[npcs.indexOf(n) % LUGARES_ORACAO.length]; n.rota = [[0.5, Math.min(g.position.z, -2.25)], [0.5, kz], [kx, kz]]; }
     } else if (!oracao && n.orando) {
       n.orando = false;
-      n.rota = n.saindo ? caminhoVolta(n.assento) : [[0.5, g.position.z], [n.vaga.x, n.vaga.z]];
+      n.rota = n.saindo ? caminhoVolta(n.assento) : n.assento ? caminhoIda(n.assento, n.vaga).slice(1) : [[0.5, g.position.z], [n.vaga.x, n.vaga.z]];
     }
     if (n.rota && n.rota.length) { andaRota(n, dt); n.balao.style.display = 'none'; continue; }
     if (n.voltando) {   // chegou no banco: senta e some no meio do povo
