@@ -27,8 +27,11 @@
     if (S.fase < 1 || id !== (S.destaque || 'josi')) { giros = 0; return; }
     if (cartaGiro !== id) { cartaGiro = id; giros = 0; }
     giros++;
-    if (giros >= 7) { giros = 0; mostraPista(); }
+    if (giros >= 7) { giros = 0; S.pista = true; grava(); try { document.getElementById('cartas').classList.remove('aberta'); document.getElementById('inicio').classList.add('aberta'); } catch (e) {} mostraPista(); }
   };
+  // depois de achar a pista, a lista de personagens vira só a pista (até liberar a Ellen)
+  window._ellenPistaFixa = () => !!S.pista && S.fase === 1;
+  window._ellenMostraPista = () => mostraPista();
   function mostraPista() {
     const d = document.createElement('div'); d.className = 'elPista';
     d.innerHTML = `<div class="elPistaCx"><i>✦</i><p>5 dígitos, 5 noites, 5 folhas.</p><b>${S.noites.join(' · ')}</b><button>OK</button></div>`;

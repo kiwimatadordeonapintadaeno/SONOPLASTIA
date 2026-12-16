@@ -92,6 +92,7 @@
     }).join('');
   }
   window.abreCartas = () => {
+    if (window._ellenPistaFixa && _ellenPistaFixa()) { _ellenMostraPista(); return; }   // segredo da Ellen
     $c('inicio').classList.remove('aberta');
     tela.classList.add('aberta'); desenha();
     try { bip(660, 0.05, 0.08, 'sine'); } catch (e) {}
