@@ -54,7 +54,7 @@ elPause.innerHTML = `
   </div>`;
 
 // tela cheia (no iPhone o Safari não deixa: aí a opção nem aparece)
-const podeTelaCheia = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+const podeTelaCheia = () => !/SonoplastiaApp/.test(navigator.userAgent) && !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 const emTelaCheia = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 function alternaTelaCheia() {
   try {

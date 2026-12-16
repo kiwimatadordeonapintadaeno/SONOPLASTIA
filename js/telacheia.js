@@ -14,6 +14,7 @@
   const congAntes = window.jogoCongelado;
   window.jogoCongelado = () => aberta || !!(congAntes && congAntes());
   function abre() {
+    if (/SonoplastiaApp/.test(navigator.userAgent)) return;   // no app já é tela cheia
     aberta = true; ultimo = performance.now(); caixa.className = 'on';
     try { bip(520, 0.06, 0.07, 'sine'); } catch (e) {}
   }

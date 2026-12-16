@@ -34,7 +34,10 @@ addEventListener('resize', aplicaModoDispositivo);
 addEventListener('orientationchange', () => setTimeout(aplicaModoDispositivo, 150));
 
 // Tela cheia + tela deitada no celular ao começar (esconde a barra do navegador)
+// no app de Android o jogo já abre em tela cheia
+const ehApp = /SonoplastiaApp/.test(navigator.userAgent);
 function entraTelaCheia() {
+  if (ehApp) return;
   if (!ehToque || document.fullscreenElement) return;
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;

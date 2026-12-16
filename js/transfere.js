@@ -70,7 +70,7 @@
       <button class="trBtn" data-acao="envia">📤 Gerar código <small>neste aparelho (o que já tem progresso)</small></button>
       <button class="trBtn" data-acao="recebe">📥 Usar um código <small>no aparelho novo</small></button>
     </div>
-    <div class="trPasso" data-p="codigo"><p>Digite este código no outro aparelho<br><small>(Configurações → Transferir progresso → Usar um código)</small></p><b class="trCod"></b><p class="trObs">Vale por 7 dias e só pode ser usado uma vez.</p></div>
+    <div class="trPasso" data-p="codigo"><p>Digite este código no outro aparelho<br><small>(Configurações → Transferir progresso → Usar um código)</small></p><b class="trCod"></b><button class="trCopia" data-acao="copia">📋 Copiar código</button><p class="trObs">Vale por 7 dias e só pode ser usado uma vez.</p></div>
     <div class="trPasso" data-p="digita"><p>Digite o código que apareceu no outro aparelho:</p>
       <input class="trIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
       <p class="trAviso">⚠️ O progresso <b>deste</b> aparelho vai ser substituído.</p>
@@ -88,6 +88,15 @@
     if (e.target === tela || e.target.closest('.trX')) { if (!ocupado) tela.classList.remove('aberta'); return; }
     const a = e.target.closest('[data-acao]'); if (!a || ocupado) return;
     try { bip(660, 0.04, 0.08, 'sine'); } catch (er) {}
+    if (a.dataset.acao === 'copia') {
+      const txt = tela.querySelector('.trCod').textContent;
+      let ok = false;
+      try { await navigator.clipboard.writeText(txt); ok = true; } catch (er) {}
+      if (!ok) { try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove(); } catch (er) {} }
+      a.textContent = ok ? '✅ Copiado!' : '❌ Não deu, anote o código'; a.classList.toggle('feito', ok);
+      setTimeout(() => { a.textContent = '📋 Copiar código'; a.classList.remove('feito'); }, 1800);
+      return;
+    }
     if (a.dataset.acao === 'recebe') { inp.value = ''; passo('digita'); setTimeout(() => inp.focus(), 50); return; }
     if (a.dataset.acao === 'envia') {
       ocupado = true; msg('⏳ Gerando código…');
