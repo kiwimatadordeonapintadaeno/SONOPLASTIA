@@ -75,6 +75,9 @@
       <input class="trIn" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123">
       <p class="trAviso">⚠️ O progresso <b>deste</b> aparelho vai ser substituído.</p>
       <button class="trBtn ok" data-acao="confirma">Trazer meu progresso</button></div>
+    <div class="trPasso" data-p="nick"><p>Qual nick você quer usar?</p>
+      <button class="trBtn" data-acao="nickNovo">🆕 Usar <b class="trNickNovo"></b> <small>o nick do outro aparelho</small></button>
+      <button class="trBtn" data-acao="nickAtual">📌 Manter <b class="trNickAtual"></b> <small>o nick deste aparelho</small></button></div>
     <div class="trPasso" data-p="msg"><p class="trMsg"></p></div>
   </div>`;
   document.body.appendChild(tela);
@@ -83,7 +86,12 @@
   const inp = tela.querySelector('.trIn');
   inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6); });
   inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') tela.querySelector('[data-acao="confirma"]').click(); });
-  let ocupado = false;
+  let ocupado = false, pendente = null;
+  function termina(o) {
+    aplica(o);
+    msg('✅ Progresso trazido! Abrindo o jogo de novo…'); try { okSom(); } catch (er) {}
+    setTimeout(() => location.reload(), 1400);
+  }
   tela.addEventListener('click', async e => {
     if (e.target === tela || e.target.closest('.trX')) { if (!ocupado) tela.classList.remove('aberta'); return; }
     const a = e.target.closest('[data-acao]'); if (!a || ocupado) return;
@@ -110,9 +118,22 @@
       let o = null; try { o = await busca(inp.value); } catch (er) {}
       ocupado = false;
       if (!o) { msg('😕 Código não encontrado (ou já usado / vencido). Gere outro no aparelho antigo.'); return; }
-      aplica(o);
-      msg('✅ Progresso trazido! Abrindo o jogo de novo…'); try { okSom(); } catch (er) {}
-      setTimeout(() => location.reload(), 1400);
+      const novo = (o.d.sono_nick || '').trim(), atual = (localStorage.getItem('sono_nick') || '').trim();
+      if (novo && atual && novo !== atual) {   // os dois têm nick diferente: pergunta qual fica
+        pendente = o;
+        tela.querySelector('.trNickNovo').textContent = novo; tela.querySelector('.trNickAtual').textContent = atual;
+        passo('nick'); return;
+      }
+      if (!novo && atual) { o.d.sono_nick = atual; if (localStorage.getItem('sono_id')) o.d.sono_id = localStorage.getItem('sono_id'); }
+      termina(o);
+    }
+    if (a.dataset.acao === 'nickNovo' || a.dataset.acao === 'nickAtual') {
+      const o = pendente; if (!o) return; pendente = null;
+      if (a.dataset.acao === 'nickAtual') {   // mantém o nick (e a vaga no ranking) deste aparelho
+        o.d.sono_nick = localStorage.getItem('sono_nick');
+        const id = localStorage.getItem('sono_id'); if (id) o.d.sono_id = id;
+      }
+      termina(o);
     }
   });
   window.abreTransfere = () => { passo('ini'); tela.classList.add('aberta'); };
