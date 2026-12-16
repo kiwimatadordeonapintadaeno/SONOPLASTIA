@@ -94,6 +94,7 @@
     return new Promise(r => { const t = setInterval(() => { el.textContent = txt.slice(0, ++i); if (i % 2) try { bip(300 + Math.random() * 80, 0.03, 0.03, 'sine'); } catch (e) {} if (i >= txt.length) { clearInterval(t); r(); } }, vel); });
   }
   function entra() {
+    try { iniciaAudio(); } catch (e) {}   // quem chega pelo mapa (ou saiu pausado) vinha com o som desligado
     if (dentro) return; dentro = true;
     S.fase = Math.max(1, S.fase); grava();
     try { resetarEstadoPartida(); } catch (e) {}
@@ -133,6 +134,7 @@
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') confere(); });
   tela.querySelector('.elOk').addEventListener('click', confere);
   function confere() {
+    try { iniciaAudio(); } catch (e) {}
     if (inp.value.length < 5) return;
     if (inp.value !== S.code) {
       try { erroSom(); } catch (e) {}
@@ -187,7 +189,7 @@
       el.parentNode._pula = pula;
       const tick = () => {
         i++; el.textContent = txt.slice(0, i);
-        if (i % 2 === 0 && txt[i - 1] !== ' ') { try { bip(520 + Math.random() * 160, 0.03, 0.03, 'triangle'); } catch (e) {} }
+        if (i % 2 === 0 && txt[i - 1] !== ' ') SFX.letra();
         if (i < txt.length) setTimeout(tick, 38); else { el.parentNode._pula = null; el.parentNode.classList.add('pronta'); res(); }
       };
       tick();
@@ -199,12 +201,74 @@
       setTimeout(() => document.addEventListener('pointerdown', f, true), 120);
     });
   }
+  // ---------- sons da cutscene (gerados na hora) ----------
+  const SFX = (() => {
+    const ok = () => { try { iniciaAudio(); } catch (e) {} return ctxAudio && master && ctxAudio.state !== 'closed' ? ctxAudio : null; };
+    let ruidoBuf = null;
+    const buf = c => { if (!ruidoBuf) { ruidoBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = ruidoBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return ruidoBuf; };
+    function tom(f, dur, vol, tipo = 'sine', f2, atraso = 0, ataque = 0.01) {
+      const c = ok(); if (!c) return; const t = c.currentTime + atraso;
+      const o = c.createOscillator(), g = c.createGain(); o.type = tipo;
+      o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    function chiado(dur, vol, tipo = 'lowpass', fA = 800, fB, atraso = 0, ataque = 0.01) {
+      const c = ok(); if (!c) return; const t = c.currentTime + atraso;
+      const s = c.createBufferSource(); s.buffer = buf(c); s.loop = true;
+      const f = c.createBiquadFilter(); f.type = tipo; f.frequency.setValueAtTime(fA, t); if (fB) f.frequency.exponentialRampToValueAtTime(fB, t + dur);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.05);
+    }
+    // som contínuo que dá pra desligar com fade
+    function camada(montar) {
+      const c = ok(); if (!c) return { para() {} };
+      const g = c.createGain(); g.gain.value = 0.0001; g.connect(master);
+      const nos = montar(c, g);
+      return {
+        vol(v, seg = 0.5) { const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(Math.max(0.0001, v), t + seg); },
+        para(seg = 0.6) { this.vol(0.0001, seg); setTimeout(() => { nos.forEach(n => { try { n.stop(); } catch (e) {} }); try { g.disconnect(); } catch (e) {} }, seg * 1000 + 100); },
+        nos,
+      };
+    }
+    return {
+      ok,
+      certo() { [523, 659, 784, 1047, 1319].forEach((f, i) => tom(f, 0.5, 0.12, 'triangle', null, i * 0.07)); tom(2093, 0.9, 0.05, 'sine', null, 0.35); chiado(0.6, 0.05, 'highpass', 6000, null, 0.3, 0.05); },
+      // zumbido grave e estranho enquanto tudo está congelado
+      drone() { return camada((c, g) => { const a = c.createOscillator(), b = c.createOscillator(); a.frequency.value = 55; b.frequency.value = 55.7; a.type = b.type = 'sine'; const f = c.createOscillator(), fg = c.createGain(); f.frequency.value = 0.3; fg.gain.value = 0.3; a.connect(g); b.connect(g); a.start(); b.start(); return [a, b]; }); },
+      // ronco subindo enquanto a tela treme
+      ronco() { return camada((c, g) => { const s = c.createBufferSource(); s.buffer = buf(c); s.loop = true; const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(120, c.currentTime); f.frequency.exponentialRampToValueAtTime(1400, c.currentTime + 3); s.connect(f); f.connect(g); const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(35, c.currentTime); o.frequency.exponentialRampToValueAtTime(160, c.currentTime + 3); const og = c.createGain(); og.gain.value = 0.25; o.connect(og); og.connect(g); s.start(); o.start(); return [s, o]; }); },
+      estouro() { chiado(1.6, 0.5, 'lowpass', 3000, 80, 0, 0.005); tom(140, 1.4, 0.45, 'sine', 28); tom(70, 1.0, 0.25, 'square', 30); for (let i = 0; i < 9; i++) tom(400 + Math.random() * 2600, 0.05, 0.06, 'square', null, 0.05 + i * 0.06); chiado(0.3, 0.15, 'bandpass', 2500, 500, 0.15); },
+      // clima estranho enquanto ela está ali (meio fora da linha do tempo)
+      clima() { return camada((c, g) => { const ns = [220, 277.2, 329.6, 221.2].map((f, i) => { const o = c.createOscillator(); o.type = i === 3 ? 'triangle' : 'sine'; o.frequency.value = f; const og = c.createGain(); og.gain.value = 0.22; const l = c.createOscillator(); l.frequency.value = 0.2 + i * 0.13; const lg = c.createGain(); lg.gain.value = 0.12; l.connect(lg); lg.connect(og.gain); o.connect(og); og.connect(g); o.start(); l.start(); return [o, l]; }); return ns.flat(); }); },
+      glitch() { for (let i = 0; i < 4; i++) tom(900 + Math.random() * 2400, 0.04, 0.05, 'square', null, i * 0.035); chiado(0.12, 0.06, 'highpass', 3000); },
+      letra() { tom(600 + Math.random() * 140, 0.05, 0.035, 'sine', 500); },
+      pose() { tom(330, 0.12, 0.07, 'sine', 620); chiado(0.08, 0.03, 'highpass', 4000); },
+      comemora() { [523, 659, 784, 1047].forEach((f, i) => tom(f, 0.3, 0.09, 'triangle', null, i * 0.08)); chiado(0.5, 0.05, 'highpass', 5000, null, 0.2, 0.05); },
+      duvida() { tom(392, 0.25, 0.06, 'sine', 330); tom(330, 0.35, 0.06, 'sine', 294, 0.22); },
+      some() { tom(1200, 0.7, 0.12, 'sine', 90); chiado(0.6, 0.18, 'bandpass', 4000, 200); for (let i = 0; i < 6; i++) tom(500 + Math.random() * 3000, 0.04, 0.05, 'square', null, i * 0.05); },
+      volta() { tom(196, 1.2, 0.06, 'sine', null, 0, 0.3); tom(294, 1.2, 0.05, 'sine', null, 0.1, 0.3); },
+      // a viagem: vento subindo + motor + estrondo no fim
+      viagem() {
+        chiado(4.2, 0.35, 'bandpass', 200, 6000, 0, 2.6);
+        tom(40, 4.0, 0.25, 'sawtooth', 220, 0, 2.5);
+        tom(80, 4.0, 0.12, 'square', 440, 0, 2.8);
+        chiado(1.8, 0.4, 'lowpass', 8000, 300, 3.9, 0.01);
+        tom(60, 2.2, 0.4, 'sine', 30, 3.9, 0.01);
+      },
+      acorde() { [261.6, 329.6, 392, 523.3, 659.3].forEach((f, i) => { tom(f, 3.2, 0.09, 'sine', null, i * 0.04, 0.15); tom(f * 2, 2.4, 0.025, 'triangle', null, 0.2 + i * 0.04, 0.3); }); chiado(2.5, 0.06, 'highpass', 6000, null, 0, 0.4); },
+      palavra(i) { tom(98 * (1 + i * 0.25), 0.6, 0.3, 'sine', 50); chiado(0.25, 0.15, 'lowpass', 2000, 200); tom(523 * (1 + i * 0.25), 0.7, 0.1, 'triangle'); },
+      foto() { [523.3, 659.3, 784, 1046.5, 1318.5, 1568].forEach((f, i) => tom(f, 1.6, 0.07, 'sine', null, i * 0.09, 0.05)); chiado(1.5, 0.07, 'highpass', 7000, null, 0.1, 0.3); },
+    };
+  })();
+
   let louisy = null;
   async function cutscene() {
+    SFX.ok();
     tela.classList.remove('cod'); tela.classList.add('cena');
     const p = tela.querySelector('.elTxt');
     p.innerHTML = '<span class="elCerto">CÓDIGO CORRETO!</span>';
-    try { okSom(); } catch (e) {}
+    SFX.certo();
     await espera(1800);
     // volta a igreja, tudo congelado, sem HUD
     p.textContent = '';
@@ -212,25 +276,39 @@
     if (estrelas) { scene.remove(estrelas); estrelas = null; }
     if (guardado) { scene.background = guardado.bg; scene.fog = guardado.fog; guardado = null; }
     const flash = document.createElement('div'); flash.className = 'elFlash'; document.body.appendChild(flash);
+    const drone = SFX.drone(); drone.vol(0.18, 2.5);
     await espera(5000);
     // começa a tremer, cada vez mais
     const t0 = performance.now();
-    try { for (let i = 0; i < 14; i++) setTimeout(() => ruido(0.25, 0.04 + i * 0.012, 300 + i * 60), i * 200); } catch (e) {}
+    const ronco = SFX.ronco(); ronco.vol(0.45, 2.8);
     await new Promise(res => { const tr = () => { const k = (performance.now() - t0) / 3000; shakeForca = Math.max(shakeForca, 0.05 + k * k * 0.9); if (k < 1) requestAnimationFrame(tr); else res(); }; tr(); });
     // PÁ! glitch e ela aparece
-    try { ruido(0.6, 0.35, 900); bip(70, 0.7, 0.3, 'sawtooth'); bip(45, 0.9, 0.3, 'square'); } catch (e) {}
+    ronco.para(0.08); drone.para(0.3);
+    SFX.estouro();
     shakeForca = 1.2;
     flash.classList.add('pa'); document.body.classList.add('elGlitchTudo');
     const g = modeloPessoa({ foto: 'lou', altFoto: 1.75 });
-    const m = g.userData.foto; m.material.map = texL('lou'); m.material.needsUpdate = true;
+    const m = g.userData.foto, mola = g.userData.mola || m; m.material.map = texL('lou'); m.material.needsUpdate = true;
     g.position.set(0, 0.12, -2.05); g.rotation.y = 0; scene.add(g); louisy = g;
-    const pose = id => { m.material.map = texL(id); m.material.needsUpdate = true; m.scale.x = PROP_HOMEM[id] / PROP_HOMEM.lou; };
+    // respirando parada + squash and stretch a cada pose nova
+    let tSq = 9, tR = 0;
+    const vive = () => {
+      if (!louisy) return; requestAnimationFrame(vive);
+      tR += 1 / 60; tSq += 1 / 60;
+      const resp = Math.sin(tR * 2.1) * 0.012;
+      let sx = 1 - resp * 0.6, sy = 1 + resp;
+      if (tSq < 0.45) { const k = tSq / 0.45, amp = Math.exp(-k * 4) * Math.cos(k * Math.PI * 3); sx += amp * 0.09; sy -= amp * 0.09; }
+      mola.scale.set(sx, sy, 1);
+    };
+    vive();
+    const pose = id => { m.material.map = texL(id); m.material.needsUpdate = true; m.scale.x = PROP_HOMEM[id] / PROP_HOMEM.lou; tSq = 0; };
     let forca = 1;
     window._renderEspecial = () => render3D(forca);
+    const clima = SFX.clima(); clima.vol(0.06, 3);
     // os glitchzinhos dela a cada 2 segundos
     const gl = setInterval(() => {
       let n = 0; const j = setInterval(() => { g.position.x = (Math.random() - 0.5) * 0.12; g.visible = Math.random() > 0.25; m.scale.y = 1 + (Math.random() - 0.5) * 0.08; if (++n > 5) { clearInterval(j); g.position.x = 0; g.position.y = 0.12; g.visible = true; m.scale.y = 1; } }, 40);
-      try { bip(1800 + Math.random() * 800, 0.03, 0.03, 'square'); } catch (e) {}
+      SFX.glitch();
     }, 2000);
     setTimeout(() => { flash.classList.remove('pa'); document.body.classList.remove('elGlitchTudo'); }, 500);
     const dec = setInterval(() => { forca = Math.max(0, forca - 0.1); }, 80);
@@ -247,9 +325,11 @@
       bal.style.top = Math.max(8, y - bal.offsetHeight - 16) + 'px';
     };
     segue();
+    let antes = '';
     for (const [ps, txt] of FALAS) {
-      pose(ps);
-      if (ps === 'loue') { try { [523, 659, 784].forEach((f, k) => setTimeout(() => bip(f, 0.15, 0.06, 'triangle'), k * 80)); } catch (e) {} }
+      if (ps !== antes) { pose(ps); SFX.pose(); antes = ps; }
+      if (ps === 'loue') SFX.comemora();
+      if (ps === 'louc') SFX.duvida();
       const fim = escreveFala(bal.querySelector('p'), txt);
       // clicar enquanto escreve mostra a frase inteira
       const corta = e => { if (bal._pula) { e.stopPropagation(); e.preventDefault(); bal._pula(); } };
@@ -257,20 +337,21 @@
       await fim;
       document.removeEventListener('pointerdown', corta, true);
       await esperaClique(bal);
+      try { bip(880, 0.03, 0.04, 'sine'); } catch (e) {}
     }
     bal.remove();
     // ela some num glitch e o fundo volta ao normal
     clearInterval(gl); clearInterval(dec);
-    flash.classList.add('pa'); try { ruido(0.3, 0.2, 1500); } catch (e) {}
+    clima.para(0.8);
+    flash.classList.add('pa'); SFX.some();
     let n = 0; await new Promise(res => { const j = setInterval(() => { g.visible = !g.visible; g.position.x = (Math.random() - 0.5) * 0.2; if (++n > 10) { clearInterval(j); res(); } }, 45); });
     scene.remove(g); louisy = null; window._renderEspecial = null;
     setTimeout(() => flash.classList.remove('pa'), 250);
+    SFX.volta();
     await espera(3000);
     flash.remove();
     hiperespaco();
   }
-
-  // ---------- código certo: viagem nas estrelas e a revelação ----------
   function hiperespaco() {
     tela.classList.remove('cod');
     const cvs = document.createElement('canvas'); cvs.id = 'elWarp'; document.body.appendChild(cvs);
@@ -278,11 +359,12 @@
     const c = cvs.getContext('2d');
     const st = Array.from({ length: 500 }, () => ({ x: (Math.random() - 0.5) * W, y: (Math.random() - 0.5) * H, z: Math.random() * W }));
     const t0 = performance.now();
-    try { for (let i = 0; i < 18; i++) setTimeout(() => bip(120 + i * 45, 0.18, 0.05, 'sawtooth'), i * 120); } catch (e) {}
+    SFX.viagem();
+    cvs.style.opacity = '0'; cvs.style.transition = 'opacity 1.6s ease-in'; requestAnimationFrame(() => requestAnimationFrame(() => { cvs.style.opacity = '1'; }));
     const anda = () => {
       const t = (performance.now() - t0) / 1000;
-      const vel = Math.min(90, 4 + t * t * 26);
-      c.fillStyle = `rgba(0,0,0,${t < 2.6 ? 0.35 : 0.18})`; c.fillRect(0, 0, W, H);
+      const vel = Math.min(120, 2.5 * Math.exp(t * 1.25));   // acelera exponencialmente
+      c.fillStyle = `rgba(0,0,0,${t < 3.3 ? 0.35 : 0.18})`; c.fillRect(0, 0, W, H);
       st.forEach(s => {
         const px = s.x / s.z * W * 0.5 + W / 2, py = s.y / s.z * W * 0.5 + H / 2;
         s.z -= vel * 6;
@@ -291,8 +373,8 @@
         c.strokeStyle = `rgba(${200 + Math.random() * 55},${220},255,${Math.min(1, 0.3 + vel / 40)})`; c.lineWidth = Math.max(1, 3 - s.z / W * 3);
         c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke();
       });
-      if (t > 2.6) { c.fillStyle = `rgba(255,255,255,${Math.min(1, (t - 2.6) / 0.6)})`; c.fillRect(0, 0, W, H); }
-      if (t < 3.3) requestAnimationFrame(anda); else revela(cvs);
+      if (t > 3.4) { c.fillStyle = `rgba(255,255,255,${Math.min(1, (t - 3.4) / 0.6)})`; c.fillRect(0, 0, W, H); }
+      if (t < 4.1) requestAnimationFrame(anda); else revela(cvs);
     };
     anda();
   }
@@ -302,10 +384,10 @@
     d.innerHTML = `<h2>AJUDANTE DESBLOQUEADA!</h2><div class="elNome"><span>ELLEN</span> <span>G</span> <span>WHITE!</span></div><img src="${FOTO_ELLEN_GRANDE}" alt=""><button>Continuar</button>`;
     document.body.appendChild(d);
     cvs.remove();
-    try { okSom(); } catch (e) {}
+    SFX.acorde();
     setTimeout(() => d.querySelector('h2').classList.add('on'), 200);
-    d.querySelectorAll('.elNome span').forEach((s, i) => setTimeout(() => { s.classList.add('on'); try { bip(392 * (1 + i * 0.25), 0.3, 0.12, 'triangle'); } catch (e) {} }, 1300 + i * 750));
-    setTimeout(() => d.querySelector('img').classList.add('on'), 1300 + 3 * 750);
+    d.querySelectorAll('.elNome span').forEach((s, i) => setTimeout(() => { s.classList.add('on'); SFX.palavra(i); }, 1300 + i * 750));
+    setTimeout(() => { d.querySelector('img').classList.add('on'); SFX.foto(); }, 1300 + 3 * 750);
     setTimeout(() => d.querySelector('button').classList.add('on'), 1300 + 3 * 750 + 900);
     d.querySelector('button').addEventListener('click', () => { d.remove(); if (window.abreNoites) abreNoites(); });
   }
@@ -319,7 +401,7 @@
       setTimeout(() => {
         if (estado !== 'fim') return;
         const f = document.getElementById('fim'); f.classList.add('elGlitch');
-        try { for (let i = 0; i < 8; i++) setTimeout(() => { bip(60 + Math.random() * 900, 0.07, 0.12, 'square'); ruido(0.08, 0.2, 2000); }, i * 110); } catch (e) {}
+        for (let i = 0; i < 10; i++) setTimeout(() => SFX.glitch(), i * 120); setTimeout(() => SFX.some(), 1100);
         setTimeout(entra, 1300);
       }, 1900);
     }
