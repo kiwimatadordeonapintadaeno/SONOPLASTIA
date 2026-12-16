@@ -391,19 +391,8 @@
     try { window._mauricio && _mauricio.some(); } catch (e) {}
     try { window._janelaRede && _janelaRede.some && _janelaRede.some(); } catch (e) {}
   }
-  function impactoEllen() {   // PÁ! impacto grave + brilho
-    try {
-      const c = ctxAudio; if (!c || c.state !== 'running') return; const t = c.currentTime;
-      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
-      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.9);
-      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
-      o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.2);
-      const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(150, t + 0.5);
-      const ng = c.createGain(); ng.gain.value = 0.5; n.buffer = b; n.connect(f); f.connect(ng); ng.connect(master); n.start(t);
-      [1047, 1319, 1568, 2093].forEach((fr, i) => { const s = c.createOscillator(), sg = c.createGain(); s.frequency.value = fr; sg.gain.setValueAtTime(0.0001, t + 0.05 + i * 0.05); sg.gain.exponentialRampToValueAtTime(0.06, t + 0.08 + i * 0.05); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); s.connect(sg); sg.connect(master); s.start(t); s.stop(t + 1.3); });
-    } catch (e) {}
+  function impactoEllen() {   // o mesmo impacto (com eco) dos 15 minutos finais
+    try { window._ult10 && _ult10.impacto(0.99); } catch (e) {}
     try { shakeCamera(0.35); } catch (e) {}
   }
   function chamaEllen() {
