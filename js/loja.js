@@ -29,7 +29,7 @@
     { id: 'fita', icone: '🩹', nome: 'Fita nos Cabos', base: 120, max: 6, ef: n => `Os <b>cabos embaixo da mesa</b> demoram <b>${fx(1 + 0.2 * n)}×</b> mais pra soltar.` },
     { id: 'cafe', icone: '🧃', nome: 'Suquinho da Recepção', base: 220, max: 6, ef: n => `As pessoas esperam <b>${8 * n}% mais</b> antes de desistir do pedido.` },
     { id: 'dizimo', icone: '💰', nome: 'Cofre do Dízimo', base: 260, max: 5, ef: n => `Você ganha <b>+${6 * n}%</b> de ofertas no fim de cada noite.` },
-    { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', base: 283, usos: true, max: 999, ef: n => `Cada um é <b>1 uso</b>: o Seu Manoel <b>nem consegue falar</b>, o Anti-Manoel manda ele embora girando. Compre quantos quiser. Você tem <b>${n}</b>.` },
+    { id: 'antiManoel', icone: '<i class="icoAntiM"></i>', nome: 'Anti-Manoel', precos: [850], max: 1, ef: () => 'Compra única, <b>pra sempre</b>: o Seu Manoel <b>não consegue nem falar</b>, o Anti-Manoel aparece toda vez e manda ele embora girando.' },
     { id: 'totem', icone: ICO_TOTEM, nome: 'Totem Lendário', precos: [2250], max: 1, ef: () => '' },
   ];
   const preco = (it, n) => it.usos ? it.base : it.precos ? it.precos[n] : Math.round(it.base * MULT[n] / 10) * 10;   // n = nível que vai comprar - 1

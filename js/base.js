@@ -31,6 +31,7 @@ function carregaModo(m) {
   try {
     moedas = +localStorage.getItem(K('moedas')) || 0; compras = JSON.parse(localStorage.getItem(K('loja')) || '{}') || {};
     equipados = JSON.parse(localStorage.getItem(K('equip')) || '[]') || [];
+    if (compras.antiManoel > 1) compras.antiManoel = 1;   // o Anti-Manoel voltou a ser compra única (quem tinha usos fica com ele pra sempre)
     noiteMax = +localStorage.getItem(K('noiteMax')) || +localStorage.getItem(K('noite')) || 1;
     sequencia = +localStorage.getItem(K('seq')) || 0; recordeSequencia = +localStorage.getItem(K('recSeq')) || 0;
     // loja antiga (sem níveis): o que já tinha sido comprado vira o nível que dá o mesmo efeito de antes
