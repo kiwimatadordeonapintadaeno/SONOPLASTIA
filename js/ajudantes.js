@@ -275,9 +275,21 @@
     { id: 'pilha', nome: 'a pilha', onde: 'mesa', tem: () => mics.some(m => m.bateria < 25), arruma: () => { mics.forEach(m => { if (m.bateria < 25) { m.bateria = 100; m.temPilha = true; m.pedido = false; } }); } },
   ];
   const problemasSom = () => PROBLEMAS.filter(p => { try { return p.tem(); } catch (e) { return false; } });
+  // o Lucas, quando vai na mesa, arruma TUDO o que tiver de errado nela (microfonia + interferência + pilha...)
+  function passosLucas() {
+    const ps = problemasSom(), mesa = () => problemasSom().filter(q => q.onde === 'mesa');
+    const out = []; let jaMesa = false;
+    ps.forEach(p => {
+      if (p.onde !== 'mesa') { out.push(p); return; }
+      if (jaMesa) return; jaMesa = true;
+      const n = ps.filter(q => q.onde === 'mesa').length;
+      out.push({ id: 'mesa', onde: 'mesa', nome: n > 1 ? 'a mesa inteira' : p.nome, tem: () => mesa().length > 0, arruma: () => mesa().forEach(q => { try { if (q.tem()) q.arruma(); } catch (e) { console.error(e); } }) });
+    });
+    return out;
+  }
   const LUGAR_L = { mesa: [0.45, -2.0], cabo: [-0.2, -2.0], pc: [-1.0, -1.95] };
   function chamaLucasConserta() {
-    const lista = problemasSom().slice(0, 2); if (!lista.length) return;
+    const lista = passosLucas().slice(0, 2); if (!lista.length) return;
     const g = fotoAjud('lucas', 1.78, '#f97316');
     g.userData.pose('lucas');
     g.position.set(4.5, 0, -2.25); scene.add(g);
@@ -372,8 +384,16 @@
   const perdeEl = perde;
   perde = function (qtd, msg) { if (pacInf()) { paciencia = 100; return; } return perdeEl.apply(this, arguments); };
   const zeraEl = resetarEstadoPartida;
-  resetarEstadoPartida = function () { window._pacInfAte = 0; document.body.classList.remove('pacInf'); return zeraEl.apply(this, arguments); };
+  resetarEstadoPartida = function () { window._pacInfAte = 0; window._ellenLimpaAte = 0; document.body.classList.remove('pacInf'); return zeraEl.apply(this, arguments); };
+  window._ellenLimpaAte = 0;
+  function ellenLimpa() {   // resolve tudo o que tiver (e o que aparecer nos 5s seguintes)
+    problemasSom().forEach(p => { try { if (p.tem()) p.arruma(); } catch (e) { console.error(e); } });
+    try { mics.forEach(m => { if (m.bateria < 100) { m.bateria = 100; m.temPilha = true; m.pedido = false; } }); } catch (e) {}   // pilha descarregando volta a carregar
+    try { if (window._blecaute && _blecaute.ativo()) _blecaute.acende(); } catch (e) {}   // o escuro some
+    todosEmbora();
+  }
   atualizacoes.push(() => {
+    if (performance.now() < window._ellenLimpaAte) ellenLimpa();
     const on = pacInf();
     if (on) paciencia = 100;
     document.body.classList.toggle('pacInf', on);
@@ -408,7 +428,7 @@
       if (!foi) {
         foi = true; g.position.y = 0;
         todosEmbora();
-        problemasSom().forEach(p => { try { p.arruma(); } catch (e) { console.error(e); } });   // e todos os problemas se resolvem
+        ellenLimpa(); window._ellenLimpaAte = performance.now() + 5000;   // e tudo se resolve (inclusive o que aparecer nos próximos 5s)
         try { atualizaSetas(); } catch (e) {}
         window._pacInfAte = performance.now() + 10000;
         paciencia = 100;

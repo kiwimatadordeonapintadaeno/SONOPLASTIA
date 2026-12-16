@@ -109,6 +109,10 @@
     blec = 0; escuro.classList.remove('on');
     try { bip(420, 0.08, 0.08, 'triangle'); setTimeout(() => bip(620, 0.08, 0.08, 'triangle'), 90); } catch (e) {}
   }
+  window._blecaute = {   // pra Ellen: a luz volta na hora
+    ativo: () => blec > 0 || piscando > 0 || escuro.classList.contains('on'),
+    acende: () => { const era = blec > 0 || escuro.classList.contains('on'); piscando = 0; document.body.classList.remove('piscaLuz'); if (era) acende(); },
+  };
 
   // =================== ANCIÃO DE OLHO (noite 6+) ===================
   const anc = document.createElement('div'); anc.id = 'anciaoOlho';
