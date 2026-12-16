@@ -13,6 +13,8 @@
     { id: 'joaop', nome: 'João Pedro', ic: '🛡️', cor: '#3b82f6', desc: 'Habilidade em breve.' },
     { id: 'nycoly', nome: 'Nycoly', ic: '😂', logo: LOGOS_AJUD.nycoly, cor: '#ec4899', cd: 15, pronto: true, noite: 15,
       desc: 'Ela aparece e solta uma GARGALHADA: a primeira pessoa da fila leva um susto e vai embora (o pedido some sem perder paciência). Se o Anthony estiver mexendo na mesa, ele foge também.' },
+    { id: 'ellen', nome: 'Ellen G. White', ic: '✨', logo: LOGOS_AJUD.ellen, cor: '#facc15', cd: 25, pronto: true, secreto: true,
+      desc: 'Ajudante SECRETA. Quando ela aparece, TODO MUNDO vai embora (fila, Seu Manoel, Alessandro, Anthony, Maurício...) e a paciência da igreja fica INFINITA por 10 segundos.' },
   ];
   const MAX_EQ = 3;
   let salvo = { tem: [], eq: [] };
@@ -60,7 +62,7 @@
   setInterval(() => { checaLiberados(); contaEq(); }, 1000); contaEq();
   function desenhaLoja() {
     sec.innerHTML = `<div class="ajTit">👥 PERSONAGENS QUE TE AJUDAM <small>leve até ${MAX_EQ} por noite (${salvo.eq.length}/${MAX_EQ} equipados) · são seus pra sempre</small></div>
-      <div class="ajGrade">${AJUDANTES.map(a => {
+      <div class="ajGrade">${AJUDANTES.filter(a => !a.secreto || tem(a.id)).map(a => {
         const t = tem(a.id), eq = equipado(a.id);
         const bt = !a.pronto ? '<button disabled>EM BREVE</button>'
           : !t ? `<button data-ajcompra="${a.id}">🔒 ${a.noite ? 'Vença a noite ' + a.noite : 'Bloqueado'}</button>`
@@ -158,6 +160,7 @@
       if (!(window._crianca && _crianca.fucando()) && !daFrente().length) return 'Só dá pra chamar a Nycoly quando tiver alguém na frente da fila (ou o Anthony mexendo na mesa).';
       return null;
     }
+    if (a.id === 'ellen') return null;
     return 'Esse ajudante ainda não tem habilidade.';
   }
   bolas.forEach(bola => bola.addEventListener('pointerdown', e => {
@@ -168,11 +171,12 @@
     if (cenas[a.id]) { aviso(`${a.nome} já está agindo!`); return; }
     if (espera > 0) { aviso(`⏱ ${a.nome} ainda tá descansando: ${Math.ceil(espera)}s`); try { bip(300, 0.06, 0.06, 'square'); } catch (er) {} return; }
     const motivo = podeAgora(a);
+    if (motivo && a.id === 'lucas') return;   // sem problema no som, o Lucas nem deixa clicar
     if (motivo) { aviso(motivo); try { erroSom(); } catch (er) {} bola.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 220); return; }
     assobio();
     esperas[a.id] = a.cd;
     bola.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 300);
-    if (a.id === 'lucas') chamaLucasConserta(); else if (a.id === 'luizf') chamaLuizF(); else if (a.id === 'nycoly') chamaNycoly();
+    if (a.id === 'lucas') chamaLucasConserta(); else if (a.id === 'luizf') chamaLuizF(); else if (a.id === 'nycoly') chamaNycoly(); else if (a.id === 'ellen') chamaEllen();
   }));
   function desenhaBola() {
     // com a mesa, o computador ou qualquer tela aberta, as bolinhas somem (pra não tampar os botões)
@@ -181,7 +185,7 @@
       const a = eq[i];
       if (!a) { bola.className = 'ajBola'; bola.dataset.aj = ''; return; }
       const espera = esperas[a.id] || 0;
-      bola.className = 'ajBola on' + (espera > 0 || cenas[a.id] ? ' espera' : '') + (!cenas[a.id] && espera <= 0 && !podeAgora(a) ? ' pronto' : '');
+      bola.className = 'ajBola on' + (espera > 0 || cenas[a.id] ? ' espera' : '') + (!cenas[a.id] && espera <= 0 && !podeAgora(a) ? ' pronto' : '') + (!cenas[a.id] && espera <= 0 && a.id === 'lucas' && podeAgora(a) ? ' bloq' : '');
       if (bola.dataset.aj !== a.id) { bola.dataset.aj = a.id; bola.querySelector('.ajbCara').innerHTML = a.logo ? `<img src="${a.logo}" alt="">` : a.ic; bola.style.setProperty('--c', a.cor); bola.querySelector('.ajbNome').textContent = a.nome; }
       const fr = espera > 0 ? espera / a.cd : 0;
       bola.querySelector('.ajbAnel').style.setProperty('--p', (fr * 100).toFixed(1) + '%');
@@ -262,8 +266,8 @@
 
   // ---------- LUCAS: vem e CONSERTA 2 problemas do som (igual o Maurício, mas arrumando) ----------
   const PROBLEMAS = [
-    { id: 'microfonia', nome: 'a microfonia', onde: 'mesa', tem: () => !!microfonia, arruma: () => { niveis[microfonia.canal] = 55; try { atualizaMixerUI(); } catch (e) {} } },
-    { id: 'interferencia', nome: 'a interferência', onde: 'mesa', tem: () => !!interferencia, arruma: () => { mutados[interferencia.canal] = false; interferencia.cortou = true; } },
+    { id: 'microfonia', nome: 'a microfonia', onde: 'mesa', tem: () => !!microfonia, arruma: () => { try { niveis[microfonia.canal] = 55; atualizaMixerUI(); } catch (e) {} microfonia = null; try { microfoniaSom(false); proxMicrofonia = Math.max(proxMicrofonia, minuto + 6); } catch (e) {} } },
+    { id: 'interferencia', nome: 'a interferência', onde: 'mesa', tem: () => !!interferencia, arruma: () => { try { mutados[interferencia.canal] = false; atualizaMixerUI(); } catch (e) {} interferencia = null; try { interferenciaSom(false); proxInterferencia = Math.max(proxInterferencia, minuto + 6); } catch (e) {} } },
     { id: 'cabo', nome: 'o cabo', onde: 'cabo', tem: () => !!(window._cabos && _cabos.estado().caboProblema), arruma: () => _cabos.resolve() },
     { id: 'frequencia', nome: 'a frequência', onde: 'mesa', tem: () => !!(window._freq && _freq.ativo()), arruma: () => _freq.estabiliza() },
     { id: 'projetor', nome: 'o projetor', onde: 'pc', tem: () => !!projetorFalhando, arruma: () => resolveFalhaProjetor() },
@@ -360,6 +364,59 @@
       g.position.y = Y0 * k * k;
       if (k >= 1) { scene.remove(g); delete cenas.nycoly; }
     }, limpa() { scene.remove(g); } };
+  }
+
+  // ---------- ELLEN G. WHITE (secreta): todo mundo vai embora + paciência infinita por 10s ----------
+  window._pacInfAte = 0;
+  const pacInf = () => performance.now() < window._pacInfAte && estado === 'jogando';
+  const perdeEl = perde;
+  perde = function (qtd, msg) { if (pacInf()) { paciencia = 100; return; } return perdeEl.apply(this, arguments); };
+  const zeraEl = resetarEstadoPartida;
+  resetarEstadoPartida = function () { window._pacInfAte = 0; document.body.classList.remove('pacInf'); return zeraEl.apply(this, arguments); };
+  atualizacoes.push(() => {
+    const on = pacInf();
+    if (on) paciencia = 100;
+    document.body.classList.toggle('pacInf', on);
+  });
+  function todosEmbora() {
+    npcs.slice().forEach(n => {
+      if (!n || n.pulpito || n.saindo || n.tSair > 0) return;
+      const tf = n.tarefa; if (tf) { tf.feita = true; if (tf.tipo === 'pilha' && mics[tf.mic]) mics[tf.mic].pedido = false; }
+      try { dispensaNPC(n, '🙏'); n.tSair = 0.2 + Math.random() * 0.4; } catch (e) {}
+    });
+    try { if (typeof pedidoCanetaNPC !== 'undefined') pedidoCanetaNPC = null; } catch (e) {}
+    try { window.mandaManoelEmbora && mandaManoelEmbora(); } catch (e) {}
+    try { window.mandaHalterEmbora && mandaHalterEmbora(); } catch (e) {}
+    try { window._crianca && _crianca.foge && _crianca.foge(true); } catch (e) {}
+    try { window._mauricio && _mauricio.some(); } catch (e) {}
+    try { window._janelaRede && _janelaRede.some && _janelaRede.some(); } catch (e) {}
+  }
+  function chamaEllen() {
+    const g = fotoAjud('ellen', 1.62, '#facc15');
+    const Y0 = -1.7;
+    g.position.set(0.2, Y0, -2.0); scene.add(g);
+    const luz = new THREE.PointLight(0xfff3b0, 0, 4); luz.position.set(0.2, 1.2, -1.6); scene.add(luz);
+    let t = 0, foi = false;
+    try { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => bip(f, 0.25, 0.07, 'sine'), i * 90)); } catch (e) {}
+    cenas.ellen = { passo(dt) {
+      t += dt; olhaCabine(g);
+      if (t < 0.5) { const k = t / 0.5, e = 1 - Math.pow(1 - k, 3); g.position.y = Y0 * (1 - e); luz.intensity = k * 3; return; }
+      if (!foi) {
+        foi = true; g.position.y = 0;
+        todosEmbora();
+        window._pacInfAte = performance.now() + 10000;
+        paciencia = 100;
+        disparaPopup('✨ PAZ NA IGREJA! ✨');
+        aviso('✨ Ellen G. White: todo mundo foi embora e a paciência tá INFINITA por 10s!', false, true);
+        try { shakeCamera(0.08); } catch (e) {}
+      }
+      g.userData.mola.position.y = Math.sin(t * 3) * 0.03;
+      luz.intensity = 2.2 + Math.sin(t * 6) * 0.6;
+      if (t < 2.6) return;
+      const k = Math.min(1, (t - 2.6) / 0.5);
+      g.position.y = Y0 * k * k; luz.intensity = 3 * (1 - k);
+      if (k >= 1) { scene.remove(g); scene.remove(luz); delete cenas.ellen; }
+    }, limpa() { scene.remove(g); scene.remove(luz); } };
   }
 
   // ---------- LUCAS: agarra quem está na mesa e arremessa longe ----------
@@ -582,5 +639,6 @@
   (window.limpezas = window.limpezas || []).push(limpa);
 
   window._ajudantes = { AJUDANTES, salvo, atual, equipe, espera: id => esperas[id || (atual() || {}).id] || 0, emCena: () => Object.keys(cenas).length > 0, cenas: () => Object.keys(cenas), zeraEspera: () => { for (const k in esperas) esperas[k] = 0; }, desenhaLoja,
-    daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: (...ids) => { salvo.eq = ids.slice(0, MAX_EQ); grava(); } };
+    daTodos: () => { salvo.tem = AJUDANTES.filter(a => a.pronto).map(a => a.id); grava(); }, equipa: (...ids) => { salvo.eq = ids.slice(0, MAX_EQ); grava(); },
+    libera: id => { if (!salvo.tem.includes(id)) salvo.tem.push(id); if (salvo.eq.length < MAX_EQ && !salvo.eq.includes(id)) salvo.eq.push(id); grava(); try { contaEq(); } catch (e) {} } };
 })();

@@ -216,6 +216,7 @@
     // o holofote cai em alguém da fileira da frente (que ninguém tampa)
     const frente = ['manoel', 'josi', 'neuber', 'kid'].map(id => P.findIndex(p => p.id === id)).filter(i => i >= 0);
     fica = frente[Math.floor(Math.random() * frente.length)];
+    try { window._ellenDestaque && _ellenDestaque(P[fica].id); } catch (er) {}   // o segredo da Ellen lembra quem brilhou
     P.forEach(p => { p.atraso = Math.random() * 0.25; p.giro = (Math.random() - 0.5) * 2; });
     saindo = performance.now();
     el.classList.add('saindo');

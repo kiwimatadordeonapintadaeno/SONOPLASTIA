@@ -549,6 +549,7 @@
   window._mapa = { estrelasDe, leEstrelas, desenha, animaVitoria, mostraPista, fracNoite, lePct };   // pra testes
 
   function jogaNoite(n) {
+    if (n === NOITES_NORMAL && window._ellen && _ellen.travado()) { carregaModo('normal'); noite = n; tela.classList.remove('aberta'); _ellen.entra(); return; }   // o enigma da Ellen
     carregaModo('normal');
     noite = n; salvaNoite();
     try { localStorage.setItem('sono_jogou', '1'); } catch (e) {}

@@ -243,5 +243,5 @@ let embaixoDaMesa = false;
     apresenta('cabo', 'Problema nos CABOS: aperte o botão ❗⬇' + (modoMobile() ? '' : ' (ou Q)') + ' pra descer embaixo da mesa e ligue cada cabo na entrada da MESMA COR.');
     return true;
   }
-  window._cabos = { quebra, forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
+  window._cabos = { quebra, forca: () => { proxCabo = 0; }, desce, sobe, estado: () => ({ caboProblema, embaixoDaMesa, esq, dir, liga, n }), resolve: () => { feitas = Math.max(feitas, rodadas - 1); resolvido = false; liga = esq.map(c => dir.indexOf(c)); desenha(); confere(); }, liga: (i, j) => { liga[i] = j; desenha(); confere(); } };
 })();

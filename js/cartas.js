@@ -98,7 +98,7 @@
   };
   tela.addEventListener('click', e => {
     const k = e.target.closest('.ctCarta.ok');
-    if (k) { k.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg) scale(1.05)' }, { transform: 'rotateY(360deg)' }], { duration: 600, easing: 'ease-in-out' }); try { bip(880, 0.05, 0.06, 'triangle'); } catch (er) {} return; }
+    if (k) { try { window._ellenGiro && _ellenGiro(k.dataset.id); } catch (er) {} k.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg) scale(1.05)' }, { transform: 'rotateY(360deg)' }], { duration: 600, easing: 'ease-in-out' }); try { bip(880, 0.05, 0.06, 'triangle'); } catch (er) {} return; }
     if (e.target.id !== 'ctVoltar') return;
     tela.classList.remove('aberta'); try { atualizaMenu(); } catch (er) {} $c('inicio').classList.add('aberta');
   });
