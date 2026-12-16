@@ -123,7 +123,8 @@
     if (estrelas) { scene.remove(estrelas); estrelas = null; }
     if (guardado) { scene.background = guardado.bg; scene.fog = guardado.fog; guardado = null; }
     document.body.classList.remove('ellenSegOn');
-    tela.classList.remove('on', 'cod');
+    tela.classList.remove('on', 'cod', 'cena');
+    if (louisy) { scene.remove(louisy); louisy = null; } window._renderEspecial = null;
     estado = 'inicio';
     if (paraMapa && window.abreNoites) abreNoites();
   }
@@ -140,6 +141,132 @@
     }
     S.fase = 2; grava();
     try { window._ajudantes && _ajudantes.libera('ellen'); } catch (e) {}
+    cutscene();
+  }
+
+  // ---------- código certo: a cutscene da Louisy ----------
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const FALAS = [
+    ['loum', 'Eu consegui?'],
+    ['loue', 'EU CONSEGUI!'],
+    ['loua', 'Você conseguiu!'],
+    ['lou', 'Você decifrou o código e me trouxe de volta pra essa linha do tempo!'],
+    ['lou', 'Esqueci de falar que eu vim de outra época, né?'],
+    ['louc', 'É uma longa história.'],
+    ['loua', 'O importante é que deu tudo certo!'],
+    ['lou', 'Muito obrigada. Eu já vou indo.'],
+  ];
+  const _texL = {};
+  const texL = id => { let t = _texL[id]; if (!t) { t = _texL[id] = new THREE.TextureLoader().load(FOTOS_HOMEM[id]); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; } return t; };
+  // fundo com efeito de óculos 3D (vermelho/azul), mas a mesa e a Louisy ficam normais
+  let rt = null, quad = null;
+  function render3D(forca) {
+    const W = renderer.domElement.width, H = renderer.domElement.height;
+    if (!rt || rt.width !== W || rt.height !== H) { if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(W, H); }
+    if (!quad) {
+      quad = { cena: new THREE.Scene(), cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
+      quad.mat = new THREE.ShaderMaterial({ uniforms: { tex: { value: null }, off: { value: 0.006 }, esc: { value: 0.32 } }, depthTest: false, depthWrite: false,
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: 'uniform sampler2D tex; uniform float off; uniform float esc; varying vec2 vUv; void main(){ float r = texture2D(tex, vUv + vec2(off, 0.0)).r; vec2 gb = texture2D(tex, vUv - vec2(off, 0.0)).gb; vec3 c = vec3(r * 1.15, gb.x * 0.75, gb.y * 1.2) * esc; gl_FragColor = vec4(c, 1.0); }' });
+      quad.cena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), quad.mat));
+    }
+    quad.mat.uniforms.off.value = 0.004 + 0.004 * forca + (Math.random() < 0.04 ? 0.02 : 0);
+    quad.mat.uniforms.tex.value = rt.texture;
+    renderer.setRenderTarget(rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    renderer.render(quad.cena, quad.cam);
+    // por cima: só o que está perto da cabine (mesa, Louisy), sem efeito
+    const bg = scene.background; scene.background = null;
+    renderer.autoClear = false; renderer.clearDepth();
+    renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 0, 1), 2.35)];
+    try { renderer.render(scene, camera); } finally { renderer.clippingPlanes = []; renderer.autoClear = true; scene.background = bg; }
+  }
+  function escreveFala(el, txt) {
+    return new Promise(res => {
+      let i = 0; el.textContent = ''; el.parentNode.classList.remove('pronta');
+      const pula = () => { i = txt.length; };
+      el.parentNode._pula = pula;
+      const tick = () => {
+        i++; el.textContent = txt.slice(0, i);
+        if (i % 2 === 0 && txt[i - 1] !== ' ') { try { bip(520 + Math.random() * 160, 0.03, 0.03, 'triangle'); } catch (e) {} }
+        if (i < txt.length) setTimeout(tick, 38); else { el.parentNode._pula = null; el.parentNode.classList.add('pronta'); res(); }
+      };
+      tick();
+    });
+  }
+  function esperaClique(bal) {
+    return new Promise(res => {
+      const f = e => { e.preventDefault(); e.stopPropagation(); document.removeEventListener('pointerdown', f, true); res(); };
+      setTimeout(() => document.addEventListener('pointerdown', f, true), 120);
+    });
+  }
+  let louisy = null;
+  async function cutscene() {
+    tela.classList.remove('cod'); tela.classList.add('cena');
+    const p = tela.querySelector('.elTxt');
+    p.innerHTML = '<span class="elCerto">CÓDIGO CORRETO!</span>';
+    try { okSom(); } catch (e) {}
+    await espera(1800);
+    // volta a igreja, tudo congelado, sem HUD
+    p.textContent = '';
+    cancelAnimationFrame(rafE);
+    if (estrelas) { scene.remove(estrelas); estrelas = null; }
+    if (guardado) { scene.background = guardado.bg; scene.fog = guardado.fog; guardado = null; }
+    const flash = document.createElement('div'); flash.className = 'elFlash'; document.body.appendChild(flash);
+    await espera(5000);
+    // começa a tremer, cada vez mais
+    const t0 = performance.now();
+    try { for (let i = 0; i < 14; i++) setTimeout(() => ruido(0.25, 0.04 + i * 0.012, 300 + i * 60), i * 200); } catch (e) {}
+    await new Promise(res => { const tr = () => { const k = (performance.now() - t0) / 3000; shakeForca = Math.max(shakeForca, 0.05 + k * k * 0.9); if (k < 1) requestAnimationFrame(tr); else res(); }; tr(); });
+    // PÁ! glitch e ela aparece
+    try { ruido(0.6, 0.35, 900); bip(70, 0.7, 0.3, 'sawtooth'); bip(45, 0.9, 0.3, 'square'); } catch (e) {}
+    shakeForca = 1.2;
+    flash.classList.add('pa'); document.body.classList.add('elGlitchTudo');
+    const g = modeloPessoa({ foto: 'lou', altFoto: 1.75 });
+    const m = g.userData.foto; m.material.map = texL('lou'); m.material.needsUpdate = true;
+    g.position.set(0, 0.12, -2.05); g.rotation.y = 0; scene.add(g); louisy = g;
+    const pose = id => { m.material.map = texL(id); m.material.needsUpdate = true; m.scale.x = PROP_HOMEM[id] / PROP_HOMEM.lou; };
+    let forca = 1;
+    window._renderEspecial = () => render3D(forca);
+    // os glitchzinhos dela a cada 2 segundos
+    const gl = setInterval(() => {
+      let n = 0; const j = setInterval(() => { g.position.x = (Math.random() - 0.5) * 0.12; g.visible = Math.random() > 0.25; m.scale.y = 1 + (Math.random() - 0.5) * 0.08; if (++n > 5) { clearInterval(j); g.position.x = 0; g.position.y = 0.12; g.visible = true; m.scale.y = 1; } }, 40);
+      try { bip(1800 + Math.random() * 800, 0.03, 0.03, 'square'); } catch (e) {}
+    }, 2000);
+    setTimeout(() => { flash.classList.remove('pa'); document.body.classList.remove('elGlitchTudo'); }, 500);
+    const dec = setInterval(() => { forca = Math.max(0, forca - 0.1); }, 80);
+    await espera(1400);
+    // as falas, no balão, letra por letra, e só passa clicando
+    const bal = document.createElement('div'); bal.className = 'elBalao'; bal.innerHTML = '<b>LOUISY</b><p></p><i>▶ toque pra continuar</i>';
+    document.body.appendChild(bal);
+    // o balão fica logo acima da cabeça dela
+    const cab = new THREE.Vector3();
+    const segue = () => {
+      if (!bal.isConnected) return; requestAnimationFrame(segue);
+      cab.set(0, 0.12 + 1.75 + 0.06, -2.05).project(camera);
+      const y = (1 - cab.y) / 2 * innerHeight;
+      bal.style.top = Math.max(8, y - bal.offsetHeight - 16) + 'px';
+    };
+    segue();
+    for (const [ps, txt] of FALAS) {
+      pose(ps);
+      if (ps === 'loue') { try { [523, 659, 784].forEach((f, k) => setTimeout(() => bip(f, 0.15, 0.06, 'triangle'), k * 80)); } catch (e) {} }
+      const fim = escreveFala(bal.querySelector('p'), txt);
+      // clicar enquanto escreve mostra a frase inteira
+      const corta = e => { if (bal._pula) { e.stopPropagation(); e.preventDefault(); bal._pula(); } };
+      document.addEventListener('pointerdown', corta, true);
+      await fim;
+      document.removeEventListener('pointerdown', corta, true);
+      await esperaClique(bal);
+    }
+    bal.remove();
+    // ela some num glitch e o fundo volta ao normal
+    clearInterval(gl); clearInterval(dec);
+    flash.classList.add('pa'); try { ruido(0.3, 0.2, 1500); } catch (e) {}
+    let n = 0; await new Promise(res => { const j = setInterval(() => { g.visible = !g.visible; g.position.x = (Math.random() - 0.5) * 0.2; if (++n > 10) { clearInterval(j); res(); } }, 45); });
+    scene.remove(g); louisy = null; window._renderEspecial = null;
+    setTimeout(() => flash.classList.remove('pa'), 250);
+    await espera(3000);
+    flash.remove();
     hiperespaco();
   }
 
@@ -199,5 +326,16 @@
     return r;
   };
   // noite 20 com o enigma aberto: não precisa jogar, vai direto pra tela preta do código
+  // o mamateuzzz (e só ele) já começa com a noite 20 vencida: só falta o enigma
+  function contaEspecial() {
+    try {
+      if ((localStorage.getItem('sono_nick') || '').trim().toLowerCase() !== 'mamateuzzz' || S.fase >= 1) return;
+      localStorage.setItem('sono_n_noiteMax', String(Math.max(NOITES_NORMAL, +localStorage.getItem('sono_n_noiteMax') || 1)));
+      localStorage.setItem('sono_n_zerou', '1');
+      if (typeof modoJogo !== 'undefined' && modoJogo === 'normal') noiteMax = Math.max(noiteMax, NOITES_NORMAL);
+      S.fase = 1; grava();
+    } catch (e) {}
+  }
+  contaEspecial(); setInterval(contaEspecial, 1500);
   window._ellen = { travado: () => S.fase === 1, entra, sai, estado: () => ({ ...S }), _set: o => { Object.assign(S, o); grava(); } };
 })();

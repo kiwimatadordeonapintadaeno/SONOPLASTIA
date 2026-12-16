@@ -63,6 +63,6 @@ function loop() {
     try { f(dt); } catch (e) { if (!f._avisou) { f._avisou = true; console.error('erro num quadro:', e); } }
   });
   else if (estado === 'contagem') (window.visualInicial || []).forEach(f => { try { f(); } catch (e) {} });   // na contagem: nada da noite passada aparece
-  try { renderer.render(scene, camera); } catch (e) { console.error(e); }
+  try { if (window._renderEspecial) window._renderEspecial(); else renderer.render(scene, camera); } catch (e) { console.error(e); window._renderEspecial = null; }
 }
 loop();

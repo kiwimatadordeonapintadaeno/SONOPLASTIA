@@ -219,6 +219,7 @@
     mapa.innerHTML = `<svg class="mpCenario" width="${W}" height="${H}">${deco}</svg>
       <svg class="mpLinhas" width="${W}" height="${H}"><g class="mpEstrSombra">${estrada}</g><g class="mpEstrBorda">${estrada}</g><g class="mpEstr">${estrada}</g><g class="mpOuro">${ouro}</g><g class="mpPont">${pont}</g></svg>
       <div class="mpNevoa" style="height:${Math.max(0, (posicoes[Math.min(max, NOITES.length - 1)] || posicoes[NOITES.length - 1]).y + (max >= NOITES.length ? -9999 : SP * 0.5))}px"></div>` + NOITES.map(([titulo, desc, quem], i) => {
+      const enig = i + 1 === NOITES_NORMAL && window._ellen && _ellen.travado();   // na etapa do enigma a noite 20 vira um '?'
       const n = i + 1, aberta = n <= max, feita = n < (feitaAte || max) || (n === NOITES_NORMAL && z), atual = n === max && !feita;
       const { x, y } = posicoes[i], ladoTxt = XS[i % 4] > 0.5 ? 'esq' : 'dir';
       const txtX = ladoTxt === 'dir' ? x + 48 : x - 48 - lw;
@@ -226,13 +227,13 @@
       const pct = feita ? 1 : atual && prog[n] ? prog[n] : 0;   // concluída: anel cheio (verde)
       const anel = pct ? anelHTML(feita ? estr[n] || 1 : 0, pct) : '';
       const perf = feita && estr[n] === 4;
-      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${perf ? ' perfeito' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
-          ${anel}${perf ? brilhinhos() : ''}<span class="niNum">${n}</span>${!aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
+      return `<button class="noiteItem mpBola${aberta ? '' : ' trancada'}${feita ? ' feita' : ''}${perf ? ' perfeito' : ''}${atual ? ' atual' : ''}${n === NOITES_NORMAL ? ' caos' : ''}${enig ? ' enigma' : ''}" data-n="${n}" style="left:${x}px;top:${y}px">
+          ${enig ? '' : anel}${perf && !enig ? brilhinhos() : ''}<span class="niNum">${enig ? '?' : n}</span>${enig ? '' : !aberta ? '<i class="mpCad">🔒</i>' : feita ? '<i class="mpOk">✓</i>' : ''}
         </button>
-        ${feita ? `<div class="mpEstrelas${perf ? ' perf' : ''}" data-n="${n}" style="left:${x}px;top:${y + 50}px">${estrelasHTML(estr[n] || 0)}</div>` : ''}
+        ${feita && !enig ? `<div class="mpEstrelas${perf ? ' perf' : ''}" data-n="${n}" style="left:${x}px;top:${y + 50}px">${estrelasHTML(estr[n] || 0)}</div>` : ''}
         <div class="mpTxt ${ladoTxt}${aberta ? '' : ' tranc'}${atual ? ' atual' : ''}" data-n="${n}" style="left:${txtX}px;top:${y}px;width:${lw}px">
-          <b>Noite ${n} · ${aberta ? titulo : '???'}</b>
-          <span>${aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque no cadeado pra ver uma pista 🔍`}</span>
+          <b>${enig ? '? ? ?' : `Noite ${n} · ${aberta ? titulo : '???'}`}</b>
+          <span>${enig ? 'Algo aqui ficou… diferente. ✦' : aberta ? (n === 1 || n === NOITES_NORMAL ? '' : '🆕 ') + desc : `Toque no cadeado pra ver uma pista 🔍`}</span>
           <small>⏱ ${segNoite(n)}s + final</small>
           ${window.ajudDaNoite ? ajudDaNoite(n, feita) : ''}
         </div>
