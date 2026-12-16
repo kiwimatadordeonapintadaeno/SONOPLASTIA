@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**', '.github/workflows/apk.yml']
 permissions:
   contents: write
+concurrency: { group: apk, cancel-in-progress: true }
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -15,6 +15,11 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Copia o jogo pra dentro do app (pra jogar offline)
+        run: |
+          mkdir -p android/app/src/main/assets/jogo
+          cp -r index.html js img android/app/src/main/assets/jogo/
+          curl -sSfL -o android/app/src/main/assets/jogo/three.min.js https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js
       - name: Monta o APK
         run: gradle -p android assembleRelease --no-daemon
       - name: Publica no link de download

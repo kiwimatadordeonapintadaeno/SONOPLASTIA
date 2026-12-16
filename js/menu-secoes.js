@@ -11,11 +11,14 @@
     const hall = novo('btnHall', '', '🏆 HALL DA FAMA<small>conquistas · personagens · melhores jogadores</small>', 'principal');
     const tJogar = document.createElement('div'); tJogar.className = 'menuTitSec'; tJogar.dataset.sec = 'jogar'; tJogar.textContent = '▶ JOGAR';
     const tHall = document.createElement('div'); tHall.className = 'menuTitSec'; tHall.dataset.sec = 'hall'; tHall.textContent = '🏆 HALL DA FAMA';
+    // no app de Android: botão de sair do jogo
+    const sairApp = window.App && App.sair ? novo('btnSairApp', 'sairApp', '🚪 SAIR', 'principal') : null;
+    if (sairApp) sairApp.addEventListener('click', () => { try { bip(330, 0.06, 0.08, 'sine'); } catch (e) {} setTimeout(() => App.sair(), 120); });
     const volta1 = novo('btnVoltaJogar', 'voltaSec', '← VOLTAR', 'jogar');
     const volta2 = novo('btnVoltaHall', 'voltaSec', '← VOLTAR', 'hall');
     // ordem final de todos os botões
     const ordem = [
-      jogar, hall, $('btnLoja'), $('btnConfigMenu'),
+      jogar, hall, $('btnLoja'), $('btnConfigMenu'), sairApp,
       tJogar, $('btnNormal'), $('btnComecar'), $('btnOnline'), $('btnTutorial'), volta1,
       tHall, $('btnConquistas'), $('btnCartas'), $('btnRanking'), volta2,
     ];
