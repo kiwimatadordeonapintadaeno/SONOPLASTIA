@@ -242,6 +242,7 @@ function atualizaNPCs(dt) {
       const k = 1 - Math.max(0, n.levanta) / 0.55;
       g.position.y = ALT_SENTADO * (1 - k); g.rotation.y = Math.PI * (1 - k);
       animaFoto(n, false);
+      if (n.voltando) { n.levanta = 0; n.rota = []; continue; }   // mandaram embora enquanto levantava: senta de volta ali mesmo (não vai pra frente da mesa)
       if (n.levanta <= 0) { n.levanta = 0; n.rota = caminhoIda(n.assento, n.vaga); }
       n.balao.style.display = 'none';
       continue;
