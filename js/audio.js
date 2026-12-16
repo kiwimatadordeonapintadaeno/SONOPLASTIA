@@ -53,17 +53,17 @@ const erroSom = () => { bip(180, 0.25, 0.2, 'sawtooth'); };
 // microfonia: apito agudo contínuo
 let micOsc = null, micGain = null;
 function microfoniaSom(ligar) {
-  if (!ctxAudio || ctxAudio.state === 'suspended') return;
+  if (!ctxAudio) return;
   const t = ctxAudio.currentTime;
+  // desligar SEMPRE funciona (antes, sair da fase pausado deixava o apito ligado e ele voltava na fase seguinte)
+  if (!ligar) { if (micOsc) { const o = micOsc, g = micGain; micOsc = null; micGain = null; try { g.gain.cancelScheduledValues(t); g.gain.value = 0; g.disconnect(); } catch (e) {} try { o.stop(); } catch (e) {} } return; }
+  if (ctxAudio.state === 'suspended') return;
   if (ligar && !micOsc) {
     micOsc = ctxAudio.createOscillator(); micOsc.type = 'sine';
     micOsc.frequency.value = 2400 + Math.random() * 900;
     micGain = ctxAudio.createGain(); micGain.gain.value = 0;
     micGain.gain.linearRampToValueAtTime(0.12, t + 0.8);
     micOsc.connect(micGain); micGain.connect(master); micOsc.start();
-  } else if (!ligar && micOsc) {
-    micGain.gain.linearRampToValueAtTime(0, t + 0.1);
-    micOsc.stop(t + 0.15); micOsc = null;
   }
 }
 
@@ -96,6 +96,7 @@ function interferenciaSom(ligar) {
         intGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
       }
       intSrc.stop(t + 0.09);
+      if (ctxAudio && ctxAudio.state === 'suspended' && intGain) intGain.disconnect();   // pausado: corta na hora
     } catch (e) {}
     intSrc = null;
     intGain = null;

@@ -404,10 +404,13 @@
       if (!foi) {
         foi = true; g.position.y = 0;
         todosEmbora();
+        problemasSom().forEach(p => { try { p.arruma(); } catch (e) { console.error(e); } });   // e todos os problemas se resolvem
+        try { atualizaSetas(); } catch (e) {}
         window._pacInfAte = performance.now() + 10000;
         paciencia = 100;
-        disparaPopup('✨ PAZ NA IGREJA! ✨');
-        aviso('✨ Ellen G. White: todo mundo foi embora e a paciência tá INFINITA por 10s!', false, true);
+        const fx = document.createElement('div'); fx.className = 'ellenFx';
+        fx.innerHTML = '<b>✨ PACIÊNCIA INFINITA ✨</b><span>TODOS OS PROBLEMAS RESOLVIDOS</span>';
+        document.body.appendChild(fx); setTimeout(() => fx.remove(), 3200);
         try { shakeCamera(0.08); } catch (e) {}
       }
       g.userData.mola.position.y = Math.sin(t * 3) * 0.03;
