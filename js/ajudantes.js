@@ -391,6 +391,21 @@
     try { window._mauricio && _mauricio.some(); } catch (e) {}
     try { window._janelaRede && _janelaRede.some && _janelaRede.some(); } catch (e) {}
   }
+  function impactoEllen() {   // PÁ! impacto grave + brilho
+    try {
+      const c = ctxAudio; if (!c || c.state !== 'running') return; const t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(32, t + 0.9);
+      g.gain.setValueAtTime(0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.1);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + 1.2);
+      const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(4000, t); f.frequency.exponentialRampToValueAtTime(150, t + 0.5);
+      const ng = c.createGain(); ng.gain.value = 0.5; n.buffer = b; n.connect(f); f.connect(ng); ng.connect(master); n.start(t);
+      [1047, 1319, 1568, 2093].forEach((fr, i) => { const s = c.createOscillator(), sg = c.createGain(); s.frequency.value = fr; sg.gain.setValueAtTime(0.0001, t + 0.05 + i * 0.05); sg.gain.exponentialRampToValueAtTime(0.06, t + 0.08 + i * 0.05); sg.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); s.connect(sg); sg.connect(master); s.start(t); s.stop(t + 1.3); });
+    } catch (e) {}
+    try { shakeCamera(0.35); } catch (e) {}
+  }
   function chamaEllen() {
     const g = fotoAjud('ellen', 1.62, '#facc15');
     const Y0 = -1.7;
@@ -408,9 +423,13 @@
         try { atualizaSetas(); } catch (e) {}
         window._pacInfAte = performance.now() + 10000;
         paciencia = 100;
+        impactoEllen();
+        // uma coisa de cada vez: primeiro a paciência, depois os problemas
         const fx = document.createElement('div'); fx.className = 'ellenFx';
         fx.innerHTML = '<b>✨ PACIÊNCIA INFINITA ✨</b><span>TODOS OS PROBLEMAS RESOLVIDOS</span>';
-        document.body.appendChild(fx); setTimeout(() => fx.remove(), 3200);
+        document.body.appendChild(fx);
+        setTimeout(() => { fx.classList.add('dois'); try { [784, 988, 1175].forEach((f, i) => setTimeout(() => bip(f, 0.18, 0.08, 'triangle'), i * 70)); } catch (e) {} }, 900);
+        setTimeout(() => fx.remove(), 3600);
         try { shakeCamera(0.08); } catch (e) {}
       }
       g.userData.mola.position.y = Math.sin(t * 3) * 0.03;
@@ -636,7 +655,7 @@
   }
 
   // ---------- limpeza ----------
-  function limpa() { for (const k in cenas) { try { cenas[k].limpa && cenas[k].limpa(); } catch (e) {} delete cenas[k]; } for (const k in esperas) esperas[k] = 0; }
+  function limpa() { for (const k in cenas) { try { cenas[k].limpa && cenas[k].limpa(); } catch (e) {} delete cenas[k]; } for (const k in esperas) esperas[k] = 0; esperas.ellen = 7; }   // a Ellen começa a noite com 7s de espera
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = function () { const r = zera.apply(this, arguments); limpa(); return r; };
   (window.limpezas = window.limpezas || []).push(limpa);
