@@ -66,7 +66,7 @@ const rn = k => {
   const tab = RITMO_NOITE[k], d = Math.max(1, Math.min(7, nd())), a = Math.floor(d), b = Math.min(7, a + 1), f = d - a;
   let v = tab[a] + (tab[b] - tab[a]) * f;
   if (k === 'maxImp' || k === 'porTipo') v = Math.floor(v + 0.15);
-  if (noiteCaos() && CAOS20[k]) v = CAOS20[k](v);   // noite 20: CAOS de verdade desde o começo
+  if (noiteCaos() && CAOS20[k] && !ultimosDez()) v = CAOS20[k](v);   // nos 15 finais da 20 não empilha com os ULTIMOS10   // noite 20: CAOS de verdade desde o começo
   return ultimosDez() && ULTIMOS10[k] ? ULTIMOS10[k](v) : v; };
 // noite 1: até o finalzinho é uma pessoa por vez, com uma pausa entre uma e outra
 const noite1Calma = () => noite <= (ehNormal() ? 2 : 1) && !modoTutorial && (typeof minuto === 'undefined' || minuto < 110);
@@ -483,8 +483,22 @@ function resolveFalhaProjetor() {
   if (t) { t.feita = true; }
 }
 
+// fez quase tudo do pedido mas falta um detalhe: avisa o quê (senão parece que "não contou")
+function dicaPedido(t) {
+  if (tempoReal - (t._dicaEm || -99) < 6) return;
+  const MIC = { mic1: 'MIC 1', mic2: 'MIC 2', pulpito: 'PÚLPITO' }, ch = t.chave || '';
+  const c = /MIC 2/.test(ch) ? 'mic2' : /MIC 1/.test(ch) ? 'mic1' : /PÚLPITO/.test(ch) ? 'pulpito' : null;
+  let d = null;
+  if (c && !mutados[c] && (niveis[c] < 30 || niveis[c] > 70)) d = `Deixe o ${MIC[c]} entre 30 e 70 na mesa (tá em ${Math.round(niveis[c])})`;
+  else if (c && c !== 'pulpito' && !mutados[c] && mics[c === 'mic1' ? 0 : 1].bateria <= 0) d = `O ${MIC[c]} tá sem pilha!`;
+  else if (t.hinoAlvo && tocando === t.hinoAlvo && (mutados.pc || niveis.pc < 30)) d = 'O hino tá tocando, mas o canal do Computador tá baixo/mutado: suba pra 30+';
+  else if (t.hinoAlvo && tocando === t.hinoAlvo && projetorFalhando) d = 'O hino tá certo, mas o projetor tá sem sinal!';
+  else if (c && canalAtivo(c) && t.tipo === 'microfone' && !t.ok() && !fundoSuaveOk()) d = 'Abaixe a música do Computador (≤ 25) pra pessoa falar';
+  else if (t.hinoAlvo && c && tocando === t.hinoAlvo && mutados[c]) d = `O hino tá certo! Agora ligue o ${MIC[c]} na mesa`;
+  if (d) { t._dicaEm = tempoReal; aviso(`💡 ${t.pessoa.nome}: ${d}`, true); }
+}
 function perde(qtd, msg) {
-  if (ultimosDez()) qtd *= 1.5;   // últimos 15 minutos: a igreja perde a paciência mais rápido
+  if (ultimosDez()) qtd *= noiteCaos() ? 1.2 : 1.5;   // últimos 15 minutos: a igreja perde a paciência mais rápido
   if (window._anciaoOlhando && window._anciaoOlhando()) qtd *= 2;   // o Ancião de olho: tudo pesa o dobro
   qtd *= 1 - 0.05 * nivel('jo');   // loja: Paciência de Jó (5% por nível)
   paciencia = Math.max(0, paciencia - qtd);
@@ -592,7 +606,7 @@ function atualizaHUD() {
   if ($('tarefas').dataset.h !== htmlTarefas) $('tarefas').innerHTML = $('tarefas').dataset.h = htmlTarefas;
 
   const alertas = [];
-  if (microfonia) alertas.push('📢 MICROFONIA! Abaixe o canal na mesa de som');
+  if (microfonia) alertas.push(`📢 MICROFONIA no ${microfonia.canal === 'pulpito' ? 'PÚLPITO' : microfonia.canal.toUpperCase()}! Abaixe esse canal na mesa de som`);
   if (interferencia) alertas.push(`⚡ INTERFERÊNCIA no ${interferencia.canal.toUpperCase()}! MUTE e LIGUE de novo`);
   if (motivoQueixa) alertas.push('🔊 Música alta na pregação/oração!');
   if (projetorFalhando) alertas.push('📺 PROJETOR SEM SINAL! Reinicie no computador');
@@ -864,8 +878,10 @@ atualizacoes.push(dt => {
         if (tempoReal - (window._avisoFila || -99) > 25) { window._avisoFila = tempoReal; aviso('😤 A fila tá ficando impaciente! Atenda logo o da frente.', true); }
       }
     }
-    // só conta depois que a pessoa chegou na cabine (e é a vez dela)
-    if (t.npc.chegou && vez && t.ok()) {
+    // só conta depois que a pessoa chegou na cabine; quem ainda não é o primeiro da fila também conta se ficar feito um instante
+    const okAgora = t.npc.chegou && t.ok();
+    t.okFora = okAgora && !vez ? (t.okFora || 0) + dt : 0;
+    if (okAgora && (vez || t.okFora > 1.2)) {
       t.feita = true;
       combo++;
       stats.tarefasConcluidas++;
@@ -881,6 +897,7 @@ atualizacoes.push(dt => {
       dispensaNPC(t.npc, t.tipo === 'pilha' ? 'Valeu pela pilha!' : 'Perfeito, obrigado!');
       continue;
     }
+    if (t.npc.chegou && vez && t.visto) dicaPedido(t);
     if (t.npc.chegou && vez && !pausaOracaoAtiva && !(t.segura && t.segura()) && !(window._mauricio && _mauricio.ativo())) t.prazo -= dtPrazo * ritmo();   // com o Maurício bagunçando, a fila espera   // na oração o tempo dos pedidos para   // pendrive: o tempo não corre enquanto copia
     if (t.muda && t.visto && t.prazo < t.prazoInicial * .7) {
       const h = sorteia(HINOS.filter(x => x.id !== t.hinoAlvo && x.id !== tocando));
@@ -957,6 +974,7 @@ atualizacoes.push(dt => {
     }
   }
 
+  if (telaAberta === 'mixer') sincronizaMixer();
   if (!projetorFalhando && minuto >= proxProjetorFalha && liberado('projetor') && podeImprevisto('projetor')) {
     apresenta('projetor', 'O PROJETOR pode perder o sinal: reinicie pelo computador.');
     setFalhaProjetor(true);

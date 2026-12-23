@@ -3,7 +3,7 @@
   const el = id => { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); return d; };
   const placar = el('pontos'); el('vinheta');
   const MODS = [['Pilhas velhas','as pilhas gastam o dobro'],['Cabos ruins','mais interferência'],['Pastor apressado','mais pedidos'],['Projetor cansado','o sinal cai mais']];
-  let mod, pontos, feitas, surtos, emSurto, bate, recorde = 0, partes = {}, maxCombo = 0;
+  let recIni = 0, mod, pontos, feitas, surtos, emSurto, bate, recorde = 0, partes = {}, maxCombo = 0;
   const base = mics.map(m => m.gasto);
   // recorde e pontos acumulados só existem no modo infinito (a soma das noites da sequência)
   const ehInf = () => typeof modoJogo !== 'undefined' && modoJogo === 'infinito' && !window.modoCoop && !modoTutorial;
@@ -29,7 +29,7 @@
   const zera = resetarEstadoPartida;
   resetarEstadoPartida = () => {
     zera();
-    mod = sorteia(MODS); pontos = feitas = bate = maxCombo = 0; emSurto = false;
+    mod = sorteia(MODS); pontos = feitas = bate = maxCombo = 0; emSurto = false; recIni = recorde = lsN('sono_recInf');
     partes = { nPed: 0, velocidade: 0, surtos: 0, nSurtos: 0 };   // de onde veio cada ponto (aparece no fim da noite)
     // noite 7 (e depois): três surtos, é o caos
     (window._agenda = window._agenda || {}).caos = m => { if (surtos.length) surtos[0] = m; };
@@ -45,12 +45,12 @@
     const c = calcula(); pontos = c.total;
     const inf = ehInf(), antes = inf ? acumulado() : 0, soma = antes + pontos;
     window.ultimosPontos = pontos; window.ultimasPartes = c; window.ptsInfinito = inf;
-    window.ptsAcumAntes = antes; window.recordeAntes = inf ? recorde : 0;
+    window.ptsAcumAntes = antes; window.recordeAntes = inf ? recIni : 0;
     acaba(venceu);
     let novo = false;
     if (inf) {
       lsS('sono_ptsRun', venceu ? soma : 0);   // perdeu: a sequência (e a soma) recomeça
-      novo = soma > recorde; if (novo) { recorde = soma; lsS('sono_recInf', recorde); }
+      novo = soma > recIni; if (soma > recorde) recorde = soma; lsS('sono_recInf', recorde);
     }
     document.body.classList.remove('surto');
     $('fimRelatorio').insertAdjacentHTML('afterbegin', `<div class="notaGeral ptsBloco"><b>${soma} pontos</b><span>${inf ? (novo ? '🏆 Novo recorde!' : `Faltaram ${recorde - soma} pro recorde`) : ''}</span></div>`);
@@ -65,6 +65,8 @@
     }
     maxCombo = Math.max(maxCombo, combo);
     pontos = calcula().total;
+    // infinito: o recorde é salvo na hora (se fechar o app no meio da noite, os pontos não somem)
+    if (ehInf() && acumulado() + pontos > recorde) { recorde = Math.round(acumulado() + pontos); lsS('sono_recInf', recorde); }
     if (surtos.length && minuto >= surtos[0] && liberado('caos')) {
       surtos.shift(); emSurto = true;
       proxMicrofonia = proxInterferencia = proxProjetorFalha = minuto;

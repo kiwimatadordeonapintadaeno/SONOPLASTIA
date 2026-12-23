@@ -39,7 +39,7 @@
       cli.once('error', () => { clearTimeout(t); try { cli.end(true); } catch (e) {} ok(null); });
     });
   }
-  const valido = d => d && typeof d.nick === 'string' && d.nick.length >= 3 && d.nick.length <= 16 && Number.isFinite(d.pts) && d.pts >= 0 && d.pts < 200000;
+  const valido = d => d && typeof d.nick === 'string' && d.nick.length >= 3 && d.nick.length <= 16 && Number.isFinite(d.pts) && d.pts >= 0 && d.pts < 1e8;
 
   // grava o meu recorde (em todos os servidores, pra não depender de um só)
   async function publica() {
@@ -157,8 +157,9 @@
   // fim da noite: bateu o recorde? manda pro ranking (ou lembra de criar o nick)
   const acaba = fim;
   fim = venceu => {
-    const antes = meuRecorde();
+    let antes = meuRecorde();
     acaba(venceu);
+    if (window.ptsInfinito) antes = window.recordeAntes || 0;   // o recorde do infinito agora sobe durante a noite: compara com o do começo
     if (modoTutorial) return;
     // avançou no Modo Normal: atualiza a bandeira no mapa dos outros
     if (meuNick() && noiteNormal() > (+ls('sono_n_publicada') || 0)) { ls('sono_n_publicada', noiteNormal()); if (meuRecorde() <= antes) { publica(); return; } }

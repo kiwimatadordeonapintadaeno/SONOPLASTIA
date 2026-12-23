@@ -24,6 +24,15 @@ elMixer.innerHTML = `
     </div>
   </div>`;
 
+// a mesa aberta acompanha o que muda sozinho (Maurício, ajudantes, microfonia nova...) sem brigar com o dedo no slider
+let mixArrasta = false, mixSig = '';
+elMixer.addEventListener('pointerdown', e => { if (e.target.matches('input[type=range]')) mixArrasta = true; });
+addEventListener('pointerup', () => { mixArrasta = false; }); addEventListener('pointercancel', () => { mixArrasta = false; });
+function sincronizaMixer() {
+  const sig = CANAIS.map(([id]) => Math.round(niveis[id]) + (mutados[id] ? 'm' : '')).join() + '|' + (microfonia ? microfonia.canal : '') + '|' + (interferencia ? interferencia.canal : '');
+  if (sig === mixSig) return;
+  mixSig = sig; atualizaMixerUI(mixArrasta);
+}
 elMixer.addEventListener('input', e => {
   const c = e.target.dataset.c;
   if (c) {
